@@ -832,28 +832,28 @@
         );
       }
       onBhRipLaunch(charKey) {
-        const nm = CHAR_META[charKey]?.name || '張本智和';
+        const nm = CHAR_META[charKey]?.name || '樊振東';
         this.say(
-          `LIGHTNING BACKHAND RIP by ${nm}! Low squat, coiled wrist, and an explosive snap right off the bounce!`,
-          `⚡ ${nm}發動「反手快撕」！極限深蹲蓄力，反手瞬間撕穿防線！`,
+          `EXPLOSIVE BACKHAND BANANA FLICK by ${nm}! Step under the table, elbow up, full kinetic chain snap!`,
+          `⚡ ${nm}發動「反手檸拉」！上步清台、抬肘勾腕，全身發力鏈爆擰撕穿！`,
           true
         );
       }
       onWangUltDefense(defKey, skillName = '王之爆衝') {
         const nm = CHAR_META[defKey]?.name || '對手';
-        const isRip = skillName === '反手快撕';
+        const isRip = skillName === '反手檸拉';
         this.say(
-          `UNBELIEVABLE! ${nm} somehow blocks ${isRip ? "the lightning Backhand Rip" : "the King's Bomb"} back onto the table!`,
+          `UNBELIEVABLE! ${nm} somehow blocks ${isRip ? "the wicked Backhand Banana Flick" : "the King's Bomb"} back onto the table!`,
           `🛡️ 不可思議！${nm}居然奇蹟防住了「${skillName}」！快銜接下一板！`,
           true
         );
       }
       onWangUltWinner(charKey, skillName = '王之爆衝') {
         const nm = CHAR_META[charKey]?.name || '王楚欽';
-        if (skillName === '反手快撕') {
+        if (skillName === '反手檸拉') {
           this.say(
-            `PURE LIGHTNING! ${nm}'s Backhand Rapid Rip leaves the opponent frozen — zero chance!`,
-            `⚡ 反手快撕一板撕穿！速度快到對手毫無反應，全場沸騰！`,
+            `PURE BANANA MAGIC! ${nm}'s Backhand Flick curves right past the opponent — zero chance!`,
+            `⚡ 反手檸拉一板爆擰！強側旋拐彎直接打穿防線，全場沸騰！`,
             true
           );
         } else {
@@ -3428,6 +3428,10 @@
       }
     }
 
+    function isBallOnBackhandSide(rig, ballX, margin = 0) {
+      return (ballX - rig.pos.x) * (rig.leftHanded ? -1 : 1) * rig.facingZ > margin;
+    }
+
     function triggerSwingAnim(rig, type, impactPos, spinType = 'Topspin') {
       rig.swingType = type;
       rig.serveSpinType = spinType;
@@ -3435,6 +3439,8 @@
       rig.dustSpawnedInSwing = false;
       rig.serveStompPlayed = false;
       rig.serveSplitPlayed = false;
+      rig.strokeStompPlayed = false;
+      rig.strokeSplitPlayed = false;
       rig.paddleRibbon.history = [];
       const durations = {
         wang_ultimate_3s: 3.00,
@@ -3443,8 +3449,10 @@
         falling_loop: 0.98,
         serve_1500: SERVE_ANIM_DURATION,
         serve_pendulum: 0.50,
-        forehand: 0.48,
-        backhand: 0.42,
+        forehand_counter: 0.40,
+        forehand: 0.46,
+        forehand_far: 0.56,
+        backhand: 0.40,
         flick: 0.44,
         celebrate_win_5s: 5.00,
         celebrate_roar: 1.15,
@@ -3781,110 +3789,118 @@
           bladeClose = THREE.MathUtils.lerp(0.65, 0.0, kRec);
         }
       } else if (rig.swingType === 'bh_rapid_rip_2s') {
-        // SLOW-MOTION FRAME-EXACT 2.0s 「反手快撕」 (Harimoto Asian Games 00:01.0-00:10.75)
-        // Stage 1 (0.00-0.16): High-chest ready & foot plant (matches 00:02.32 photo)
-        // Stage 2 (0.16-0.42): Deep squat (蹲下 0.50m) + lateral off-leg shift + closed torso coil + playing-side shoulder tilt
-        // Stage 3 (0.42-0.62): Explosive dual-leg upward/lateral thrust onto playing leg + chest snap-open (launch at p=0.46)
-        // Stage 4 (0.62-0.84): Wide symmetric T-wing athletic plant hold (00:08.75-00:10.25)
-        // Stage 5 (0.84-1.00): Crisp snap recovery to RECEIVE_CROUCH
-        showPaddleRibbon = p > 0.38 && p < 0.72;
+        // 2.0s 「反手檸拉」 — Fan Zhendong Backhand Flick: Follow the Chain (Chiquita / Banana Flick)
+        // Stage 1 (0.00-0.18): Explosive playing-foot step-in under table (上步清台, stanceStaggerZ -> -0.44)
+        // Stage 2 (0.18-0.44): Deep low forward lunge + closed shoulder coil + high-elbow inward wrist cock (抬肘勾腕)
+        // Stage 3 (0.44-0.58): Sequential kinetic chain: leg stomp -> hip -> torso -> forearm/wrist banana whip (launch at p=0.46)
+        // Stage 4 (0.58-0.78): High-forward banana-flick brake & balanced athletic hold (制動收拍)
+        // Stage 5 (0.78-1.00): Explosive push-off step-back out from under table + split-step (蹬地退步還原)
+        showPaddleRibbon = p > 0.36 && p < 0.72;
         paddleRibbonColor = 0x06b6d4;
-        if (p < 0.16) {
-          const k = easeInOutCubic(p / 0.16);
-          basePelY = THREE.MathUtils.lerp(0.68, 0.62, k);
-          targetPelvisYaw = rig.baseYaw - 0.18 * sideYawSign * k;
-          torsoTwist = -0.22 * sideYawSign * k;
+        if (p < 0.18) {
+          const k = easeOutCubic(p / 0.18);
+          basePelY = THREE.MathUtils.lerp(0.68, 0.59, k);
+          targetPelvisYaw = rig.baseYaw + THREE.MathUtils.lerp(0.10, -0.18, k) * sideYawSign;
+          torsoTwist = -0.20 * sideYawSign * k;
           chestExtraTwist = -0.12 * sideYawSign * k;
-          torsoPitch = THREE.MathUtils.lerp(0.54, 0.60, k);
+          torsoPitch = THREE.MathUtils.lerp(0.56, 0.72, k);
+          chestExtraPitch = THREE.MathUtils.lerp(0.11, 0.14, k);
           pelRollLocalZ = 0.08 * playLocalX * k;
-          pelShiftLocalX = -0.08 * playLocalX * k;
-          pelShiftLocalZ = 0.04 * k;
-          stanceW = THREE.MathUtils.lerp(0.86, 0.96, k);
-          stanceStaggerZ = THREE.MathUtils.lerp(0.22, 0.14, k);
-          kneeDropWeight = 0.14 * k;
-          backFootPitch = 0.04 * k;
-          wristCock = -0.35 * k;
-          forearmRoll = -0.22 * playLocalX * k;
-          bladeClose = 0.35 * k;
-        } else if (p < 0.42) {
-          // Deep squat + full lateral shift onto off-side leg + deep cross-belly coil (00:03.25-00:07.00)
-          const k = easeInOutCubic((p - 0.16) / 0.26);
-          basePelY = THREE.MathUtils.lerp(0.62, 0.50, k);
-          targetPelvisYaw = rig.baseYaw + THREE.MathUtils.lerp(-0.18, -0.62, k) * sideYawSign;
-          torsoTwist = THREE.MathUtils.lerp(-0.22, -0.80, k) * sideYawSign;
-          chestExtraTwist = THREE.MathUtils.lerp(-0.12, -0.46, k) * sideYawSign;
-          torsoPitch = THREE.MathUtils.lerp(0.60, 0.74, k);
-          pelRollLocalZ = THREE.MathUtils.lerp(0.08, 0.24, k) * playLocalX; // Torso tilts toward playing side over table
-          pelShiftLocalX = THREE.MathUtils.lerp(-0.08, -0.28, k) * playLocalX; // Heavy load on off-side leg
-          pelShiftLocalZ = THREE.MathUtils.lerp(0.04, 0.10, k);
-          stanceW = THREE.MathUtils.lerp(0.96, 1.04, k); // Deep wide athletic base
-          stanceStaggerZ = 0.14; // Parallel-square close-table feet
-          kneeDropWeight = THREE.MathUtils.lerp(0.14, 0.40, k);
-          backFootPitch = 0.04 + 0.12 * k;
-          wristCock = THREE.MathUtils.lerp(-0.35, -0.95, k); // Maximal inward wrist cock
-          forearmRoll = THREE.MathUtils.lerp(-0.22, -0.64, k) * playLocalX;
-          bladeClose = THREE.MathUtils.lerp(0.35, 0.90, k);
-        } else if (p < 0.62) {
-          // Explosive leg-arm synchronized upward & lateral thrust + chest snap open (00:07.25-00:08.75)
-          const u = (p - 0.42) / 0.20;
-          const kLeg = easeOutCubic(Math.min(1, u * 1.25));
-          const kSnap = easeOutCubic(Math.max(0, Math.min(1, (u - 0.06) / 0.94)));
-          basePelY = THREE.MathUtils.lerp(0.50, 0.78, kLeg); // Powerful upward leg spring!
-          targetPelvisYaw = rig.baseYaw + THREE.MathUtils.lerp(-0.62, 0.36, kLeg) * sideYawSign;
-          torsoTwist = THREE.MathUtils.lerp(-0.80, 0.64, kSnap) * sideYawSign;
-          chestExtraTwist = THREE.MathUtils.lerp(-0.46, 0.38, kSnap) * sideYawSign;
-          torsoPitch = THREE.MathUtils.lerp(0.74, 0.20, kLeg); // Chest pops upright and open
-          pelRollLocalZ = THREE.MathUtils.lerp(0.24, -0.10, kSnap) * playLocalX;
-          pelShiftLocalX = THREE.MathUtils.lerp(-0.28, 0.30, kLeg) * playLocalX; // Explosive weight shift to playing leg!
-          pelShiftLocalZ = THREE.MathUtils.lerp(0.10, 0.22, kLeg);
-          stanceW = THREE.MathUtils.lerp(1.04, 1.06, kLeg);
-          stanceStaggerZ = THREE.MathUtils.lerp(0.14, 0.22, kLeg);
-          kneeDropWeight = THREE.MathUtils.lerp(0.40, 0.04, kLeg);
-          backFootPitch = 0.16 + 0.30 * kLeg;
-          wristCock = THREE.MathUtils.lerp(-0.95, 0.84, kSnap); // Violent horizontal wrist whip!
-          forearmRoll = THREE.MathUtils.lerp(-0.64, 0.78, kSnap) * playLocalX;
-          bladeClose = THREE.MathUtils.lerp(0.90, 0.58, kSnap);
-          if (p >= 0.44 && !rig.dustSpawnedInSwing) {
+          pelShiftLocalX = -0.05 * playLocalX * k;
+          pelShiftLocalZ = 0.18 * k;
+          stanceW = THREE.MathUtils.lerp(0.84, 0.80, k);
+          stanceStaggerZ = THREE.MathUtils.lerp(0.18, -0.34, k); // Playing foot lunges deep under table!
+          backFootPitch = 0.08 * k;
+          wristCock = -0.58 * k;
+          forearmRoll = -0.38 * playLocalX * k;
+          bladeClose = THREE.MathUtils.lerp(0.25, 0.18, k);
+        } else if (p < 0.44) {
+          const k = easeInOutCubic((p - 0.18) / 0.26);
+          basePelY = THREE.MathUtils.lerp(0.59, 0.49, k);
+          targetPelvisYaw = rig.baseYaw + THREE.MathUtils.lerp(-0.18, -0.38, k) * sideYawSign;
+          torsoTwist = THREE.MathUtils.lerp(-0.20, -0.44, k) * sideYawSign;
+          chestExtraTwist = THREE.MathUtils.lerp(-0.12, -0.28, k) * sideYawSign;
+          torsoPitch = THREE.MathUtils.lerp(0.72, 0.86, k); // Chest drops low right behind the ball
+          chestExtraPitch = THREE.MathUtils.lerp(0.14, 0.16, k);
+          pelRollLocalZ = THREE.MathUtils.lerp(0.08, 0.18, k) * playLocalX;
+          pelShiftLocalX = THREE.MathUtils.lerp(-0.05, -0.12, k) * playLocalX; // Coil onto off-side hip
+          pelShiftLocalZ = THREE.MathUtils.lerp(0.18, 0.28, k); // Deep forward weight over planted playing foot
+          stanceW = THREE.MathUtils.lerp(0.80, 0.86, k);
+          stanceStaggerZ = THREE.MathUtils.lerp(-0.34, -0.44, k);
+          kneeDropWeight = 0.18 * k;
+          backFootPitch = THREE.MathUtils.lerp(0.08, 0.22, k);
+          wristCock = THREE.MathUtils.lerp(-0.58, -1.32, k); // Deep inward banana-flick cock!
+          forearmRoll = THREE.MathUtils.lerp(-0.38, -0.92, k) * playLocalX;
+          bladeClose = THREE.MathUtils.lerp(0.18, 0.16, k);
+        } else if (p < 0.58) {
+          // Sequential kinetic chain lag: Legs -> Hips -> Torso -> Forearm/Wrist!
+          const u = (p - 0.44) / 0.14;
+          const kLeg   = easeOutCubic(Math.min(1, u / 0.48));
+          const kHip   = easeOutCubic(THREE.MathUtils.clamp((u - 0.08) / 0.56, 0, 1));
+          const kTorso = easeOutCubic(THREE.MathUtils.clamp((u - 0.18) / 0.62, 0, 1));
+          const kWrist = easeOutCubic(THREE.MathUtils.clamp((u - 0.26) / 0.74, 0, 1));
+          basePelY = THREE.MathUtils.lerp(0.49, 0.71, kLeg);
+          targetPelvisYaw = rig.baseYaw + THREE.MathUtils.lerp(-0.38, 0.30, kHip) * sideYawSign;
+          torsoTwist = THREE.MathUtils.lerp(-0.44, 0.54, kTorso) * sideYawSign;
+          chestExtraTwist = THREE.MathUtils.lerp(-0.28, 0.36, kTorso) * sideYawSign;
+          torsoPitch = THREE.MathUtils.lerp(0.86, 0.34, kTorso);
+          chestExtraPitch = THREE.MathUtils.lerp(0.16, 0.06, kTorso);
+          pelRollLocalZ = THREE.MathUtils.lerp(0.18, -0.14, kTorso) * playLocalX;
+          pelShiftLocalX = THREE.MathUtils.lerp(-0.12, 0.24, kLeg) * playLocalX; // Drive onto playing-side leg
+          pelShiftLocalZ = THREE.MathUtils.lerp(0.28, 0.34, kLeg);
+          stanceW = THREE.MathUtils.lerp(0.86, 0.94, kLeg);
+          stanceStaggerZ = THREE.MathUtils.lerp(-0.44, -0.38, kLeg);
+          kneeDropWeight = THREE.MathUtils.lerp(0.18, 0.0, kLeg);
+          backFootPitch = THREE.MathUtils.lerp(0.22, 0.44, kLeg);
+          backFootLiftY = 0.045 * kLeg;
+          wristCock = THREE.MathUtils.lerp(-1.32, 1.12, kWrist); // Explosive banana-flick wrist snap!
+          forearmRoll = THREE.MathUtils.lerp(-0.92, 1.08, kWrist) * playLocalX; // Outward pronation hook
+          bladeClose = THREE.MathUtils.lerp(0.16, 0.74, kWrist);
+          if (p >= 0.45 && !rig.dustSpawnedInSwing) {
             rig.dustSpawnedInSwing = true;
-            const lf = rig.leftHanded ? rig.anatRightFoot.pos : rig.anatLeftFoot.pos;
-            spawnCourtDust(lf, 14, 0x38bdf8);
+            const playFoot = rig.leftHanded ? rig.anatLeftFoot.pos : rig.anatRightFoot.pos;
+            spawnCourtDust(playFoot, 14, 0x38bdf8);
+            if (typeof sfx !== 'undefined' && sfx.playTableThud) sfx.playTableThud();
           }
-        } else if (p < 0.84) {
-          // Wide open-chest athletic plant hold (00:08.75-00:10.25)
-          const kHold = easeOutCubic((p - 0.62) / 0.22);
-          basePelY = THREE.MathUtils.lerp(0.78, 0.72, kHold);
-          targetPelvisYaw = rig.baseYaw + THREE.MathUtils.lerp(0.36, 0.26, kHold) * sideYawSign;
-          torsoTwist = THREE.MathUtils.lerp(0.64, 0.44, kHold) * sideYawSign;
-          chestExtraTwist = THREE.MathUtils.lerp(0.38, 0.24, kHold) * sideYawSign;
-          torsoPitch = THREE.MathUtils.lerp(0.20, 0.30, kHold);
-          pelRollLocalZ = THREE.MathUtils.lerp(-0.10, -0.06, kHold) * playLocalX;
-          pelShiftLocalX = THREE.MathUtils.lerp(0.30, 0.22, kHold) * playLocalX;
-          pelShiftLocalZ = THREE.MathUtils.lerp(0.22, 0.14, kHold);
-          stanceW = 1.04;
-          stanceStaggerZ = 0.22;
-          kneeDropWeight = 0.08;
-          backFootPitch = THREE.MathUtils.lerp(0.46, 0.18, kHold);
-          wristCock = THREE.MathUtils.lerp(0.84, 0.52, kHold);
-          forearmRoll = THREE.MathUtils.lerp(0.78, 0.56, kHold) * playLocalX;
-          bladeClose = 0.52;
+        } else if (p < 0.78) {
+          const kHold = easeOutCubic((p - 0.58) / 0.20);
+          basePelY = THREE.MathUtils.lerp(0.71, 0.68, kHold);
+          targetPelvisYaw = rig.baseYaw + THREE.MathUtils.lerp(0.30, 0.22, kHold) * sideYawSign;
+          torsoTwist = THREE.MathUtils.lerp(0.54, 0.36, kHold) * sideYawSign;
+          chestExtraTwist = THREE.MathUtils.lerp(0.36, 0.22, kHold) * sideYawSign;
+          torsoPitch = THREE.MathUtils.lerp(0.34, 0.42, kHold);
+          chestExtraPitch = THREE.MathUtils.lerp(0.06, 0.09, kHold);
+          pelRollLocalZ = THREE.MathUtils.lerp(-0.14, -0.06, kHold) * playLocalX;
+          pelShiftLocalX = THREE.MathUtils.lerp(0.24, 0.14, kHold) * playLocalX;
+          pelShiftLocalZ = THREE.MathUtils.lerp(0.34, 0.18, kHold);
+          stanceW = 0.92;
+          stanceStaggerZ = THREE.MathUtils.lerp(-0.38, -0.22, kHold);
+          backFootPitch = THREE.MathUtils.lerp(0.44, 0.18, kHold);
+          backFootLiftY = 0.045 * (1 - kHold);
+          wristCock = THREE.MathUtils.lerp(1.12, 0.62, kHold);
+          forearmRoll = THREE.MathUtils.lerp(1.08, 0.58, kHold) * playLocalX;
+          bladeClose = 0.60;
         } else {
-          // Crisp recovery into deep RECEIVE_CROUCH
-          const kRec = smoothstep((p - 0.84) / 0.16);
-          basePelY = THREE.MathUtils.lerp(0.72, 0.67, kRec);
-          targetPelvisYaw = rig.baseYaw + THREE.MathUtils.lerp(0.26, 0.0, kRec) * sideYawSign;
-          torsoTwist = THREE.MathUtils.lerp(0.44, 0.0, kRec) * sideYawSign;
-          chestExtraTwist = THREE.MathUtils.lerp(0.24, 0.0, kRec) * sideYawSign;
-          torsoPitch = THREE.MathUtils.lerp(0.30, 0.58, kRec);
+          const kRec = smoothstep((p - 0.78) / 0.22);
+          basePelY = THREE.MathUtils.lerp(0.68, 0.67, kRec);
+          targetPelvisYaw = rig.baseYaw + THREE.MathUtils.lerp(0.22, 0.20, kRec) * sideYawSign;
+          torsoTwist = THREE.MathUtils.lerp(0.36, 0.0, kRec) * sideYawSign;
+          chestExtraTwist = THREE.MathUtils.lerp(0.22, 0.0, kRec) * sideYawSign;
+          torsoPitch = THREE.MathUtils.lerp(0.42, 0.58, kRec);
+          chestExtraPitch = 0.11;
           pelRollLocalZ = THREE.MathUtils.lerp(-0.06, 0.0, kRec) * playLocalX;
-          pelShiftLocalX = THREE.MathUtils.lerp(0.22, 0.0, kRec) * playLocalX;
-          pelShiftLocalZ = THREE.MathUtils.lerp(0.14, 0.0, kRec);
-          stanceW = THREE.MathUtils.lerp(1.04, 0.86, kRec);
-          stanceStaggerZ = THREE.MathUtils.lerp(0.22, 0.24, kRec);
-          kneeDropWeight = THREE.MathUtils.lerp(0.08, 0.0, kRec);
+          pelShiftLocalX = THREE.MathUtils.lerp(0.14, 0.0, kRec) * playLocalX;
+          pelShiftLocalZ = THREE.MathUtils.lerp(0.18, 0.0, kRec);
+          stanceW = THREE.MathUtils.lerp(0.92, 0.86, kRec);
+          stanceStaggerZ = THREE.MathUtils.lerp(-0.22, 0.18, kRec); // Step back out from under table
           backFootPitch = THREE.MathUtils.lerp(0.18, 0.0, kRec);
-          wristCock = THREE.MathUtils.lerp(0.52, 0.0, kRec);
-          forearmRoll = THREE.MathUtils.lerp(0.56, 0.0, kRec) * playLocalX;
-          bladeClose = THREE.MathUtils.lerp(0.52, 0.0, kRec);
+          wristCock = THREE.MathUtils.lerp(0.62, 0.0, kRec);
+          forearmRoll = THREE.MathUtils.lerp(0.58, 0.0, kRec) * playLocalX;
+          bladeClose = THREE.MathUtils.lerp(0.60, 0.18, kRec);
+          if (p >= 0.94 && !rig.strokeSplitPlayed) {
+            rig.strokeSplitPlayed = true;
+            triggerSplitStep(rig);
+          }
         }
       } else if (rig.swingType === 'falling_loop') {
         const s = sampleTrack(MOCAP_TRACKS.falling_loop, p);
@@ -3910,86 +3926,238 @@
           const kf = rig.leftHanded ? rig.lKneeWorld : rig.rKneeWorld;
           spawnCourtDust(new THREE.Vector3(kf.x, 0.03, kf.z), 12, 0xfca5a5);
         }
-      } else if (rig.swingType === 'forehand') {
-        // HUGE Full-Body Forehand Loop: Deep squat load -> Explosive leg/hip/torso whip -> High cross-body follow-through!
-        showPaddleRibbon = p > 0.22 && p < 0.74;
-        paddleRibbonColor = 0xfb923c;
-        if (p < 0.28) {
-          const k = easeInOutCubic(p / 0.28);
-          basePelY -= 0.11 * k;
-          targetPelvisYaw = rig.baseYaw + (1.18 + 0.48 * k) * sideYawSign;
-          torsoTwist = 0.68 * sideYawSign * k;
-          chestExtraTwist = 0.42 * sideYawSign * k;
-          torsoPitch += 0.18 * k;
-          pelRollLocalZ = 0.24 * playLocalX * k;
-          pelShiftLocalX = 0.22 * playLocalX * k;
-          pelShiftLocalZ = -0.10 * k;
-          stanceW = 0.96;
-          stanceStaggerZ = 0.32;
-          wristCock = -0.68 * k;
-        } else if (p < 0.66) {
-          const kHip = easeOutCubic((p - 0.28) / 0.24);
-          const kTorso = easeOutCubic((p - 0.34) / 0.30);
-          basePelY += (-0.11 + 0.20 * kHip);
-          targetPelvisYaw = rig.baseYaw + (1.66 - 2.38 * kHip) * sideYawSign;
-          torsoTwist = (0.68 - 1.82 * kTorso) * sideYawSign;
-          chestExtraTwist = (0.42 - 1.08 * kTorso) * sideYawSign;
-          torsoPitch += (0.18 - 0.30 * kTorso);
-          pelRollLocalZ = (0.24 - 0.44 * kHip) * playLocalX;
-          pelShiftLocalX = (0.22 - 0.46 * kHip) * playLocalX;
-          pelShiftLocalZ = -0.10 + 0.36 * kHip;
-          stanceW = 0.98;
-          stanceStaggerZ = 0.32;
-          backFootPitch = 0.58 * kHip;
-          backFootLiftY = 0.085 * kHip;
-          backFootYawPivot = 0.55 * kHip * playLocalX;
-          wristCock = -0.68 + 1.55 * kTorso;
-          forearmRoll = 1.05 * playLocalX * kTorso;
-        } else {
-          const k = smoothstep((p - 0.66) / 0.34);
-          basePelY += 0.09 * (1 - k);
-          targetPelvisYaw = rig.baseYaw + (-0.72 * (1 - k) + 0.24 * k) * sideYawSign;
-          torsoTwist = -1.14 * sideYawSign * (1 - k);
-          chestExtraTwist = -0.66 * sideYawSign * (1 - k);
-          pelShiftLocalX = -0.24 * playLocalX * (1 - k);
-          pelShiftLocalZ = 0.26 * (1 - k);
-          stanceW = 0.92;
-        }
-      } else if (rig.swingType === 'backhand' || rig.swingType === 'flick') {
-        // HUGE Full-Body Backhand / Banana Flick: Deep crouch coil into belly -> Explosive chest-open snap & forward lunge!
-        showPaddleRibbon = p > 0.26 && p < 0.72;
-        paddleRibbonColor = rig.swingType === 'flick' ? 0xa855f7 : 0x38bdf8;
-        if (p < 0.28) {
-          const k = easeInOutCubic(p / 0.28);
-          basePelY -= 0.10 * k;
-          targetPelvisYaw = rig.baseYaw + (0.22 - 0.56 * k) * sideYawSign;
-          torsoTwist = -0.54 * sideYawSign * k;
-          chestExtraTwist = -0.34 * sideYawSign * k;
-          torsoPitch += 0.24 * k;
-          pelShiftLocalX = -0.14 * playLocalX * k;
-          pelShiftLocalZ = (rig.swingType === 'flick' ? 0.16 : 0.06) * k;
+      } else if (rig.swingType === 'forehand_counter') {
+        // Fan Zhendong Forehand Counter (近台反拉: Load, Contact, Finish — compact, closed bat, forward-through, snappy recovery)
+        const spin = rig.serveSpinType || 'Topspin';
+        showPaddleRibbon = p > 0.18 && p < 0.62;
+        paddleRibbonColor = 0xfacc15;
+        if (p < 0.22) {
+          const k = easeOutCubic(p / 0.22);
+          basePelY -= 0.065 * k;
+          targetPelvisYaw = rig.baseYaw + THREE.MathUtils.lerp(0.24, 0.90, k) * sideYawSign;
+          torsoTwist = 0.40 * sideYawSign * k;
+          chestExtraTwist = 0.24 * sideYawSign * k;
+          torsoPitch += 0.12 * k;
+          pelRollLocalZ = 0.14 * playLocalX * k;
+          pelShiftLocalX = 0.16 * playLocalX * k;
+          pelShiftLocalZ = -0.04 * k;
           stanceW = 0.90;
-          wristCock = -0.88 * k;
-        } else if (p < 0.66) {
-          const k = easeOutCubic((p - 0.28) / 0.38);
-          basePelY += (-0.10 + 0.18 * k);
-          targetPelvisYaw = rig.baseYaw + (-0.34 + 0.92 * k) * sideYawSign;
-          torsoTwist = (-0.54 + 1.16 * k) * sideYawSign;
-          chestExtraTwist = (-0.34 + 0.78 * k) * sideYawSign;
-          torsoPitch += (0.24 - 0.32 * k);
-          pelRollLocalZ = -0.18 * playLocalX * k;
-          pelShiftLocalX = (-0.14 + 0.30 * k) * playLocalX;
-          pelShiftLocalZ = (rig.swingType === 'flick' ? 0.30 : 0.20) * k;
-          stanceW = 0.94;
-          backFootPitch = 0.38 * k;
-          wristCock = -0.88 + 1.85 * k;
-          forearmRoll = -0.95 * playLocalX * k;
+          stanceStaggerZ = 0.24;
+          wristCock = -0.34 * k;
+          bladeClose = THREE.MathUtils.lerp(0.35, 0.72, k); // Closed bat to control incoming heavy topspin!
+        } else if (p < 0.54) {
+          const u = (p - 0.22) / 0.32;
+          const kHip = easeOutCubic(Math.min(1, u / 0.62));
+          const kTorso = easeOutCubic(THREE.MathUtils.clamp((u - 0.12) / 0.72, 0, 1));
+          const kArm = easeOutCubic(THREE.MathUtils.clamp((u - 0.20) / 0.80, 0, 1));
+          basePelY += (-0.065 + 0.11 * kHip);
+          targetPelvisYaw = rig.baseYaw + THREE.MathUtils.lerp(0.90, -0.38, kHip) * sideYawSign;
+          torsoTwist = THREE.MathUtils.lerp(0.40, -0.92, kTorso) * sideYawSign;
+          chestExtraTwist = THREE.MathUtils.lerp(0.24, -0.54, kTorso) * sideYawSign;
+          torsoPitch += (0.12 - 0.16 * kTorso);
+          pelRollLocalZ = THREE.MathUtils.lerp(0.14, -0.18, kTorso) * playLocalX;
+          pelShiftLocalX = THREE.MathUtils.lerp(0.16, -0.24, kHip) * playLocalX;
+          pelShiftLocalZ = -0.04 + 0.22 * kHip; // Forward-through punch!
+          stanceW = 0.92;
+          stanceStaggerZ = 0.26;
+          backFootPitch = 0.42 * kHip;
+          backFootLiftY = 0.042 * kHip;
+          backFootYawPivot = 0.40 * kHip * playLocalX;
+          wristCock = THREE.MathUtils.lerp(-0.34, 0.62, kArm);
+          forearmRoll = 0.78 * playLocalX * kArm;
+          bladeClose = spin === 'Backspin' ? 0.42 : 0.78;
+          if (p >= 0.32 && !rig.strokeStompPlayed) {
+            rig.strokeStompPlayed = true;
+            const outFoot = rig.leftHanded ? rig.anatLeftFoot.pos : rig.anatRightFoot.pos;
+            spawnCourtDust(outFoot, 6, 0xfde68a);
+          }
         } else {
-          const k = smoothstep((p - 0.66) / 0.34);
-          targetPelvisYaw = rig.baseYaw + (0.58 * (1 - k) + 0.24 * k) * sideYawSign;
-          torsoTwist = 0.62 * sideYawSign * (1 - k);
-          chestExtraTwist = 0.44 * sideYawSign * (1 - k);
-          pelShiftLocalZ = (rig.swingType === 'flick' ? 0.30 : 0.20) * (1 - k);
+          // Explosive outside-foot push-off straight back to ready!
+          const k = easeOutCubic((p - 0.54) / 0.46);
+          basePelY += 0.045 * (1 - k);
+          targetPelvisYaw = rig.baseYaw + THREE.MathUtils.lerp(-0.38, 0.22, k) * sideYawSign;
+          torsoTwist = -0.92 * sideYawSign * (1 - k);
+          chestExtraTwist = -0.54 * sideYawSign * (1 - k);
+          pelRollLocalZ = -0.18 * playLocalX * (1 - k);
+          pelShiftLocalX = -0.24 * playLocalX * (1 - k);
+          pelShiftLocalZ = 0.18 * (1 - k);
+          backFootPitch = 0.42 * (1 - k);
+          stanceW = 0.88;
+        }
+      } else if (rig.swingType === 'forehand' || rig.swingType === 'forehand_far') {
+        // forehand = 中台對拉 (full loop + explosive outside-foot push-off recovery, don't watch your shot!)
+        // forehand_far = 遠台對拉 (deeper squat, wider stance, steep low-to-high brush for high net clearance!)
+        const isFar = rig.swingType === 'forehand_far';
+        const spin = rig.serveSpinType || 'Topspin';
+        showPaddleRibbon = p > 0.20 && p < (isFar ? 0.76 : 0.66);
+        paddleRibbonColor = isFar ? 0xf43f5e : 0xfb923c;
+        const loadEnd = isFar ? 0.32 : 0.26;
+        const hitEnd = isFar ? 0.66 : 0.58;
+        if (p < loadEnd) {
+          const k = easeInOutCubic(p / loadEnd);
+          basePelY -= (isFar ? 0.16 : 0.11) * k;
+          targetPelvisYaw = rig.baseYaw + THREE.MathUtils.lerp(0.60, isFar ? 1.56 : 1.38, k) * sideYawSign;
+          torsoTwist = (isFar ? 0.76 : 0.62) * sideYawSign * k;
+          chestExtraTwist = (isFar ? 0.48 : 0.38) * sideYawSign * k;
+          torsoPitch += (isFar ? 0.24 : 0.16) * k;
+          pelRollLocalZ = (isFar ? 0.32 : 0.22) * playLocalX * k;
+          pelShiftLocalX = (isFar ? 0.26 : 0.22) * playLocalX * k;
+          pelShiftLocalZ = (isFar ? -0.14 : -0.09) * k;
+          stanceW = isFar ? 1.04 : 0.96;
+          stanceStaggerZ = isFar ? 0.38 : 0.30;
+          wristCock = (isFar ? -0.82 : -0.64) * k;
+          bladeClose = spin === 'Backspin' ? -0.12 : (isFar ? 0.28 : 0.38);
+        } else if (p < hitEnd) {
+          const u = (p - loadEnd) / (hitEnd - loadEnd);
+          const kHip = easeOutCubic(Math.min(1, u / 0.58));
+          const kTorso = easeOutCubic(THREE.MathUtils.clamp((u - 0.12) / 0.70, 0, 1));
+          const kArm = easeOutCubic(THREE.MathUtils.clamp((u - 0.22) / 0.78, 0, 1));
+          const dip = isFar ? 0.16 : 0.11;
+          basePelY += (-dip + (isFar ? 0.30 : 0.20) * kHip);
+          targetPelvisYaw = rig.baseYaw + THREE.MathUtils.lerp(isFar ? 1.56 : 1.38, isFar ? -0.82 : -0.66, kHip) * sideYawSign;
+          torsoTwist = THREE.MathUtils.lerp(isFar ? 0.76 : 0.62, isFar ? -1.24 : -1.06, kTorso) * sideYawSign;
+          chestExtraTwist = THREE.MathUtils.lerp(isFar ? 0.48 : 0.38, isFar ? -0.74 : -0.62, kTorso) * sideYawSign;
+          torsoPitch += ((isFar ? 0.24 : 0.16) - (isFar ? 0.40 : 0.28) * kTorso);
+          pelRollLocalZ = THREE.MathUtils.lerp(isFar ? 0.32 : 0.22, isFar ? -0.26 : -0.20, kTorso) * playLocalX;
+          pelShiftLocalX = THREE.MathUtils.lerp(isFar ? 0.26 : 0.22, isFar ? -0.26 : -0.24, kHip) * playLocalX;
+          pelShiftLocalZ = (isFar ? -0.14 : -0.09) + (isFar ? 0.42 : 0.32) * kHip;
+          stanceW = isFar ? 1.06 : 0.98;
+          stanceStaggerZ = isFar ? 0.38 : 0.30;
+          backFootPitch = (isFar ? 0.66 : 0.56) * kHip;
+          backFootLiftY = (isFar ? 0.095 : 0.075) * kHip;
+          backFootYawPivot = (isFar ? 0.62 : 0.52) * kHip * playLocalX;
+          wristCock = THREE.MathUtils.lerp(isFar ? -0.82 : -0.64, isFar ? 0.96 : 0.84, kArm);
+          forearmRoll = (isFar ? 1.18 : 1.02) * playLocalX * kArm;
+          bladeClose = spin === 'Backspin' ? 0.22 : (isFar ? 0.62 : 0.72);
+          if (p >= loadEnd + 0.10 && !rig.strokeStompPlayed) {
+            rig.strokeStompPlayed = true;
+            const outFoot = rig.leftHanded ? rig.anatLeftFoot.pos : rig.anatRightFoot.pos;
+            spawnCourtDust(outFoot, isFar ? 11 : 7, isFar ? 0xfda4af : 0xfdba74);
+            if (isFar && typeof sfx !== 'undefined' && sfx.playTableThud) sfx.playTableThud();
+          }
+        } else {
+          // Fast, crisp push-off recovery straight back to ready before opponent strikes!
+          const k = easeOutCubic((p - hitEnd) / (1 - hitEnd));
+          basePelY += (isFar ? 0.14 : 0.09) * (1 - k);
+          targetPelvisYaw = rig.baseYaw + THREE.MathUtils.lerp(isFar ? -0.82 : -0.66, 0.24, k) * sideYawSign;
+          torsoTwist = (isFar ? -1.24 : -1.06) * sideYawSign * (1 - k);
+          chestExtraTwist = (isFar ? -0.74 : -0.62) * sideYawSign * (1 - k);
+          pelRollLocalZ = (isFar ? -0.26 : -0.20) * playLocalX * (1 - k);
+          pelShiftLocalX = (isFar ? -0.26 : -0.24) * playLocalX * (1 - k);
+          pelShiftLocalZ = (isFar ? 0.28 : 0.23) * (1 - k);
+          backFootPitch = (isFar ? 0.66 : 0.56) * (1 - k);
+          stanceW = THREE.MathUtils.lerp(isFar ? 1.02 : 0.94, 0.88, k);
+        }
+      } else if (rig.swingType === 'backhand') {
+        // Fan Zhendong Backhand Broken Down: square athletic stance, load into navel, sequential chain, sharp brake & instant recovery!
+        const spin = rig.serveSpinType || 'Topspin';
+        showPaddleRibbon = p > 0.22 && p < 0.64;
+        paddleRibbonColor = 0x38bdf8;
+        if (p < 0.25) {
+          const k = easeInOutCubic(p / 0.25);
+          basePelY -= 0.085 * k;
+          targetPelvisYaw = rig.baseYaw + THREE.MathUtils.lerp(0.10, -0.32, k) * sideYawSign;
+          torsoTwist = -0.38 * sideYawSign * k;
+          chestExtraTwist = -0.24 * sideYawSign * k;
+          torsoPitch += 0.16 * k;
+          pelRollLocalZ = 0.12 * playLocalX * k;
+          pelShiftLocalX = -0.14 * playLocalX * k; // Load onto off-side hip
+          pelShiftLocalZ = 0.05 * k;
+          stanceW = 0.90;
+          stanceStaggerZ = 0.12; // Near-square parallel backhand stance!
+          wristCock = -0.82 * k; // Cocked inward toward navel
+          forearmRoll = -0.52 * playLocalX * k;
+          bladeClose = spin === 'Backspin' ? -0.18 : 0.42;
+        } else if (p < 0.58) {
+          const u = (p - 0.25) / 0.33;
+          const kLeg = easeOutCubic(Math.min(1, u / 0.55));
+          const kTorso = easeOutCubic(THREE.MathUtils.clamp((u - 0.12) / 0.70, 0, 1));
+          const kWrist = easeOutCubic(THREE.MathUtils.clamp((u - 0.22) / 0.78, 0, 1));
+          basePelY += (-0.085 + 0.14 * kLeg);
+          targetPelvisYaw = rig.baseYaw + THREE.MathUtils.lerp(-0.32, 0.34, kLeg) * sideYawSign;
+          torsoTwist = THREE.MathUtils.lerp(-0.38, 0.56, kTorso) * sideYawSign;
+          chestExtraTwist = THREE.MathUtils.lerp(-0.24, 0.38, kTorso) * sideYawSign;
+          torsoPitch += (0.16 - 0.24 * kTorso);
+          pelRollLocalZ = THREE.MathUtils.lerp(0.12, -0.14, kTorso) * playLocalX;
+          pelShiftLocalX = THREE.MathUtils.lerp(-0.14, 0.18, kLeg) * playLocalX; // Transfer to playing leg
+          pelShiftLocalZ = 0.05 + 0.16 * kLeg;
+          stanceW = 0.94;
+          stanceStaggerZ = 0.14;
+          backFootPitch = 0.26 * kLeg;
+          wristCock = THREE.MathUtils.lerp(-0.82, 0.92, kWrist);
+          forearmRoll = THREE.MathUtils.lerp(-0.52, 0.88, kWrist) * playLocalX; // Correct outward pronation!
+          bladeClose = spin === 'Backspin' ? 0.18 : 0.72;
+          if (p >= 0.34 && !rig.strokeStompPlayed) {
+            rig.strokeStompPlayed = true;
+            const playFoot = rig.leftHanded ? rig.anatLeftFoot.pos : rig.anatRightFoot.pos;
+            spawnCourtDust(playFoot, 6, 0xbae6fd);
+          }
+        } else {
+          // Sharp brake & instant return to center ready!
+          const k = easeOutCubic((p - 0.58) / 0.42);
+          basePelY += 0.055 * (1 - k);
+          targetPelvisYaw = rig.baseYaw + THREE.MathUtils.lerp(0.34, 0.18, k) * sideYawSign;
+          torsoTwist = 0.56 * sideYawSign * (1 - k);
+          chestExtraTwist = 0.38 * sideYawSign * (1 - k);
+          pelRollLocalZ = -0.14 * playLocalX * (1 - k);
+          pelShiftLocalX = 0.18 * playLocalX * (1 - k);
+          pelShiftLocalZ = 0.21 * (1 - k);
+          backFootPitch = 0.26 * (1 - k);
+          stanceW = 0.88;
+        }
+      } else if (rig.swingType === 'flick') {
+        // Over-table Mini Banana Flick (台內反手檸拉): playing foot steps under table, elbow up, deep wrist whip, quick step-back!
+        showPaddleRibbon = p > 0.24 && p < 0.68;
+        paddleRibbonColor = 0xa855f7;
+        if (p < 0.28) {
+          const k = easeInOutCubic(p / 0.28);
+          basePelY -= 0.12 * k;
+          targetPelvisYaw = rig.baseYaw + THREE.MathUtils.lerp(0.10, -0.34, k) * sideYawSign;
+          torsoTwist = -0.40 * sideYawSign * k;
+          chestExtraTwist = -0.26 * sideYawSign * k;
+          torsoPitch += 0.24 * k;
+          pelRollLocalZ = 0.15 * playLocalX * k;
+          pelShiftLocalX = -0.10 * playLocalX * k;
+          pelShiftLocalZ = 0.24 * k;
+          stanceW = 0.84;
+          stanceStaggerZ = THREE.MathUtils.lerp(0.18, -0.40, k); // Step playing foot under table!
+          wristCock = -1.16 * k;
+          forearmRoll = -0.80 * playLocalX * k;
+          bladeClose = 0.16;
+        } else if (p < 0.60) {
+          const u = (p - 0.28) / 0.32;
+          const kLeg = easeOutCubic(Math.min(1, u / 0.55));
+          const kWrist = easeOutCubic(THREE.MathUtils.clamp((u - 0.20) / 0.80, 0, 1));
+          basePelY += (-0.12 + 0.18 * kLeg);
+          targetPelvisYaw = rig.baseYaw + THREE.MathUtils.lerp(-0.34, 0.28, kLeg) * sideYawSign;
+          torsoTwist = THREE.MathUtils.lerp(-0.40, 0.50, kLeg) * sideYawSign;
+          chestExtraTwist = THREE.MathUtils.lerp(-0.26, 0.34, kLeg) * sideYawSign;
+          torsoPitch += (0.24 - 0.32 * kLeg);
+          pelRollLocalZ = THREE.MathUtils.lerp(0.15, -0.12, kLeg) * playLocalX;
+          pelShiftLocalX = THREE.MathUtils.lerp(-0.10, 0.20, kLeg) * playLocalX;
+          pelShiftLocalZ = 0.24 + 0.10 * kLeg;
+          stanceW = 0.88;
+          stanceStaggerZ = -0.36;
+          backFootPitch = 0.34 * kLeg;
+          wristCock = THREE.MathUtils.lerp(-1.16, 1.04, kWrist);
+          forearmRoll = THREE.MathUtils.lerp(-0.80, 0.98, kWrist) * playLocalX;
+          bladeClose = THREE.MathUtils.lerp(0.16, 0.68, kWrist);
+          if (p >= 0.36 && !rig.strokeStompPlayed) {
+            rig.strokeStompPlayed = true;
+            const playFoot = rig.leftHanded ? rig.anatLeftFoot.pos : rig.anatRightFoot.pos;
+            spawnCourtDust(playFoot, 7, 0xd8b4fe);
+          }
+        } else {
+          const k = easeOutCubic((p - 0.60) / 0.40);
+          basePelY += 0.06 * (1 - k);
+          targetPelvisYaw = rig.baseYaw + THREE.MathUtils.lerp(0.28, 0.20, k) * sideYawSign;
+          torsoTwist = 0.50 * sideYawSign * (1 - k);
+          chestExtraTwist = 0.34 * sideYawSign * (1 - k);
+          pelRollLocalZ = -0.12 * playLocalX * (1 - k);
+          pelShiftLocalX = 0.20 * playLocalX * (1 - k);
+          pelShiftLocalZ = 0.34 * (1 - k);
+          stanceStaggerZ = THREE.MathUtils.lerp(-0.36, 0.18, k); // Step back out!
+          backFootPitch = 0.34 * (1 - k);
         }
       } else if (rig.swingType === 'celebrate_win_5s') {
         // VIDEO-EXACT 5.0s POST-MATCH CELEBRATION (Harimoto Asian Games 00:02.0-00:16.0, ALWAYS screen-left arm!)
@@ -4225,7 +4393,7 @@
 
       // Active Clavicle Protraction & Elevation during swings (natural shoulder-blade glide!)
       const clavWhip = THREE.MathUtils.clamp(-rig.chestTwist * sideYawSign * 0.26, -0.14, 0.18);
-      const clavLift = (rig.swingType === 'wang_ultimate_3s' || rig.swingType === 'bh_rapid_rip_2s' || rig.swingType === 'wang_boom' || rig.swingType === 'falling_loop') && p > 0.30 && p < 0.80 ? 0.13 : 0.0;
+      const clavLift = (rig.swingType === 'wang_ultimate_3s' || rig.swingType === 'bh_rapid_rip_2s' || rig.swingType === 'wang_boom' || rig.swingType === 'falling_loop' || rig.swingType === 'forehand_far') && p > 0.30 && p < 0.80 ? 0.13 : 0.0;
       if (rig.leftHanded) {
         bLClav.rotation.set(0, -clavWhip,  clavLift, 'YXZ');
         bRClav.rotation.set(0,  clavWhip * 0.55, -0.02, 'YXZ');
@@ -4247,12 +4415,13 @@
         const toBallYaw = Math.atan2(state.ball.pos.x - rig.headWorldPos.x, state.ball.pos.z - rig.headWorldPos.z);
         const relHeadYaw = THREE.MathUtils.clamp(lerpAngle(0, toBallYaw - (rig.pelvisYaw + rig.spineTwist + rig.chestTwist), 1), -1.58, 1.58);
         let levelPitch = -(rig.spinePitch + rig.chestPitch) * 0.68;
-        if (rig.swingType === 'serve_1500' && p < 0.72) {
+        const trackBallPitch = rig.swingType === 'serve_1500' || rig.swingType === 'bh_rapid_rip_2s' || rig.swingType === 'flick' || rig.swingType === 'backhand' || rig.swingType === 'forehand_counter' || rig.swingType === 'forehand' || rig.swingType === 'forehand_far';
+        if (trackBallPitch && p < 0.72) {
           const dy = state.ball.pos.y - rig.headWorldPos.y;
           const dh = Math.max(0.25, Math.hypot(state.ball.pos.x - rig.headWorldPos.x, state.ball.pos.z - rig.headWorldPos.z));
-          const lookPitch = THREE.MathUtils.clamp(-Math.atan2(dy, dh) * 0.78, -0.78, 0.35);
-          const w = p < 0.66 ? 1.0 : (1 - (p - 0.66) / 0.06);
-          levelPitch = THREE.MathUtils.lerp(levelPitch, levelPitch * 0.45 + lookPitch, w);
+          const lookPitch = THREE.MathUtils.clamp(-Math.atan2(dy, dh) * (rig.swingType === 'serve_1500' ? 0.78 : 0.56), -0.78, 0.42);
+          const w = p < 0.64 ? 1.0 : (1 - (p - 0.64) / 0.08);
+          levelPitch = THREE.MathUtils.lerp(levelPitch, levelPitch * 0.50 + lookPitch, w);
         }
         bNeck.rotation.y = THREE.MathUtils.lerp(bNeck.rotation.y, relHeadYaw * 0.40, damp);
         bNeck.rotation.x = THREE.MathUtils.lerp(bNeck.rotation.x, levelPitch * 0.40, damp);
@@ -4469,48 +4638,50 @@
           offWrist.lerpVectors(offFloorBrace, offReadyPos, kRec);
         }
       } else if (rig.swingType === 'bh_rapid_rip_2s') {
-        // SLOW-MOTION EXACT ARMS (Harimoto 00:02.32 photo & 00:01.0-00:10.75 slow-mo):
-        // Playing arm: High-chest ready -> Deep cross-belly/opposite-hip tuck -> Horizontal outward whip-slash -> Straight horizontal wing!
-        // Off-hand: High face/shoulder open-palm guard during load -> Straight horizontal off-side wing (symmetric T-shape finish!)
-        const highChestReady = playSh.clone().addScaledVector(playW, -0.06).addScaledVector(fwdW, 0.34).add(new THREE.Vector3(0, -0.08, 0));
-        const deepBellyTuck  = playSh.clone().addScaledVector(playW, -0.56).addScaledVector(fwdW, 0.24).add(new THREE.Vector3(0, -0.34, 0));
-        const horizWingPeak  = playSh.clone().addScaledVector(playW,  0.82).addScaledVector(fwdW, 0.26).add(new THREE.Vector3(0,  0.02, 0));
-        const horizWingHold  = playSh.clone().addScaledVector(playW,  0.76).addScaledVector(fwdW, 0.22).add(new THREE.Vector3(0,  0.00, 0));
-        const readyPos       = playSh.clone().addScaledVector(playW,  0.14).addScaledVector(fwdW, 0.34).add(new THREE.Vector3(0, -0.14, 0));
+        // 2.0s 「反手檸拉」 Arms — Fan Zhendong Backhand Flick: Follow the Chain
+        // Playing arm: compact read -> deep inward navel/chest cock (elbow UP-forward!) -> C-arc banana whip around ball -> high-forward finish above playing shoulder
+        // Off-hand: compact balance guard -> drops slightly back/out for counter-rotation (NOT a flat T-wing)
+        const flickRead    = playSh.clone().addScaledVector(playW, -0.10).addScaledVector(fwdW, 0.34).add(new THREE.Vector3(0, -0.06, 0));
+        const flickCock    = playSh.clone().addScaledVector(playW, -0.34).addScaledVector(fwdW, 0.30).add(new THREE.Vector3(0, -0.22, 0));
+        const flickFinish  = playSh.clone().addScaledVector(playW,  0.48).addScaledVector(fwdW, 0.44).add(new THREE.Vector3(0,  0.34, 0));
+        const flickHold    = playSh.clone().addScaledVector(playW,  0.42).addScaledVector(fwdW, 0.40).add(new THREE.Vector3(0,  0.28, 0));
+        const readyPos     = playSh.clone().addScaledVector(playW,  0.14).addScaledVector(fwdW, 0.34).add(new THREE.Vector3(0, -0.14, 0));
 
-        const offHighGuard   = offSh.clone().addScaledVector(offW, 0.44).addScaledVector(fwdW, 0.36).add(new THREE.Vector3(0,  0.08, 0));
-        const offLoadGuard   = offSh.clone().addScaledVector(offW, 0.48).addScaledVector(fwdW, 0.34).add(new THREE.Vector3(0,  0.05, 0));
-        const offWideWing    = offSh.clone().addScaledVector(offW, 0.68).addScaledVector(fwdW, 0.28).add(new THREE.Vector3(0, -0.04, 0));
-        const offWideHold    = offSh.clone().addScaledVector(offW, 0.64).addScaledVector(fwdW, 0.24).add(new THREE.Vector3(0, -0.05, 0));
-        const offReadyPos    = offSh.clone().addScaledVector(offW, 0.18).addScaledVector(fwdW, 0.26).add(new THREE.Vector3(0, -0.16, 0));
+        const offGuard     = offSh.clone().addScaledVector(offW, 0.24).addScaledVector(fwdW, 0.24).add(new THREE.Vector3(0, -0.14, 0));
+        const offLoad      = offSh.clone().addScaledVector(offW, 0.34).addScaledVector(fwdW, 0.14).add(new THREE.Vector3(0, -0.24, 0));
+        const offCounter   = offSh.clone().addScaledVector(offW, 0.44).addScaledVector(fwdW, -0.14).add(new THREE.Vector3(0, -0.22, 0));
+        const offReadyPos  = offSh.clone().addScaledVector(offW, 0.14).addScaledVector(fwdW, 0.28).add(new THREE.Vector3(0, -0.14, 0));
 
-        if (p < 0.16) {
-          const k = easeInOutCubic(p / 0.16);
-          playWrist.lerp(highChestReady, k);
-          offWrist.lerp(offHighGuard, k);
-        } else if (p < 0.42) {
-          const k = easeInOutCubic((p - 0.16) / 0.26);
-          playWrist.lerpVectors(highChestReady, deepBellyTuck, k);
-          offWrist.lerpVectors(offHighGuard, offLoadGuard, k);
-        } else if (p < 0.62) {
-          const u = (p - 0.42) / 0.20;
-          if (u < 0.35) {
-            const k = easeOutCubic(u / 0.35);
-            playWrist.lerpVectors(deepBellyTuck, rig.impactTarget, k);
+        if (p < 0.18) {
+          const k = easeOutCubic(p / 0.18);
+          playWrist.lerp(flickRead, k);
+          offWrist.lerp(offGuard, k);
+        } else if (p < 0.44) {
+          const k = easeInOutCubic((p - 0.18) / 0.26);
+          playWrist.lerpVectors(flickRead, flickCock, k);
+          offWrist.lerpVectors(offGuard, offLoad, k);
+        } else if (p < 0.58) {
+          const u = (p - 0.44) / 0.14;
+          if (u < 0.34) {
+            const k = easeOutCubic(u / 0.34);
+            playWrist.lerpVectors(flickCock, rig.impactTarget, k);
+            // Subtle upward-outward banana C-curve right into contact!
+            playWrist.y -= Math.sin(k * Math.PI) * 0.08;
+            playWrist.addScaledVector(playW, Math.sin(k * Math.PI) * 0.06);
           } else {
-            const k = easeOutCubic((u - 0.35) / 0.65);
-            playWrist.lerpVectors(rig.impactTarget, horizWingPeak, k);
+            const k = easeOutCubic((u - 0.34) / 0.66);
+            playWrist.lerpVectors(rig.impactTarget, flickFinish, k);
+            playWrist.y += Math.sin(k * Math.PI) * 0.06;
           }
-          // Non-playing hand expands horizontally outward-forward in sync (NO pulling behind back!)
-          offWrist.lerpVectors(offLoadGuard, offWideWing, easeOutCubic(u));
-        } else if (p < 0.84) {
-          const kHold = easeOutCubic((p - 0.62) / 0.22);
-          playWrist.lerpVectors(horizWingPeak, horizWingHold, kHold);
-          offWrist.lerpVectors(offWideWing, offWideHold, kHold);
+          offWrist.lerpVectors(offLoad, offCounter, easeOutCubic(u));
+        } else if (p < 0.78) {
+          const kHold = easeOutCubic((p - 0.58) / 0.20);
+          playWrist.lerpVectors(flickFinish, flickHold, kHold);
+          offWrist.copy(offCounter);
         } else {
-          const kRec = smoothstep((p - 0.84) / 0.16);
-          playWrist.lerpVectors(horizWingHold, readyPos, kRec);
-          offWrist.lerpVectors(offWideHold, offReadyPos, kRec);
+          const kRec = smoothstep((p - 0.78) / 0.22);
+          playWrist.lerpVectors(flickHold, readyPos, kRec);
+          offWrist.lerpVectors(offCounter, offReadyPos, kRec);
         }
       } else if (rig.swingType === 'falling_loop') {
         const floorLoadPos = playSh.clone().addScaledVector(playW, 0.60).addScaledVector(fwdW, -0.40).add(new THREE.Vector3(0, -0.44, 0));
@@ -4532,27 +4703,73 @@
           const k = smoothstep((p - 0.74) / 0.26);
           playWrist.lerpVectors(highFaceFinish, playSh.clone().addScaledVector(playW, 0.14).addScaledVector(fwdW, 0.34).add(new THREE.Vector3(0, -0.14, 0)), k);
         }
-      } else if (rig.swingType === 'forehand' || rig.swingType === 'backhand' || rig.swingType === 'flick') {
-        // SIGNIFICANTLY LARGER Full-Arm Forehand & Backhand/Flick Swing Arcs!
-        const fhBackPos = playSh.clone().addScaledVector(playW, 0.54).addScaledVector(fwdW, -0.44).add(new THREE.Vector3(0, -0.34, 0));
-        const fhFinishPos = rig.headWorldPos.clone().addScaledVector(offW, 0.34).addScaledVector(fwdW, 0.36).add(new THREE.Vector3(0, 0.32, 0));
-        const bhBackPos = playSh.clone().addScaledVector(playW, -0.36).addScaledVector(fwdW, -0.26).add(new THREE.Vector3(0, -0.24, 0));
-        const bhFinishPos = playSh.clone().addScaledVector(playW, 0.44).addScaledVector(fwdW, 0.44).add(new THREE.Vector3(0, 0.38, 0));
-        if (p < 0.28) {
-          const k = easeInOutCubic(p / 0.28);
-          playWrist.lerp(rig.swingType === 'forehand' ? fhBackPos : bhBackPos, k);
-          offWrist.addScaledVector(fwdW, 0.28 * k).addScaledVector(playW, (rig.swingType === 'forehand' ? 0.14 : -0.10) * k).add(new THREE.Vector3(0, 0.06 * k, 0));
-        } else if (p < 0.56) {
-          const k = easeOutCubic((p - 0.28) / 0.28);
-          playWrist.lerpVectors(rig.swingType === 'forehand' ? fhBackPos : bhBackPos, rig.impactTarget, Math.min(1, k * 1.18));
-          offWrist.addScaledVector(offW, 0.34 * k).addScaledVector(fwdW, -0.38 * k).add(new THREE.Vector3(0, -0.12 * k, 0));
-        } else if (p < 0.80) {
-          const k = easeOutCubic((p - 0.56) / 0.24);
-          playWrist.lerpVectors(rig.impactTarget, rig.swingType === 'forehand' ? fhFinishPos : bhFinishPos, k);
-          offWrist.addScaledVector(offW, 0.34).addScaledVector(fwdW, -0.36).add(new THREE.Vector3(0, -0.12, 0));
+      } else if (rig.swingType === 'forehand_counter' || rig.swingType === 'forehand' || rig.swingType === 'forehand_far') {
+        const isCounter = rig.swingType === 'forehand_counter';
+        const isFar = rig.swingType === 'forehand_far';
+        // Counter: compact waist-high backswing -> forward-through -> eyebrow finish
+        // Rally (對拉): medium loop -> quick high finish -> fast snap back
+        // Far (遠台對拉): deep low below-knee backswing -> steep upward brush -> high sweeping finish
+        const fhBackPos = isCounter
+          ? playSh.clone().addScaledVector(playW, 0.42).addScaledVector(fwdW, -0.20).add(new THREE.Vector3(0, -0.18, 0))
+          : (isFar
+            ? playSh.clone().addScaledVector(playW, 0.58).addScaledVector(fwdW, -0.48).add(new THREE.Vector3(0, -0.50, 0))
+            : playSh.clone().addScaledVector(playW, 0.52).addScaledVector(fwdW, -0.38).add(new THREE.Vector3(0, -0.30, 0)));
+        if (isFar) fhBackPos.y = Math.max(0.26, fhBackPos.y);
+        const fhFinishPos = isCounter
+          ? rig.headWorldPos.clone().addScaledVector(offW, 0.22).addScaledVector(fwdW, 0.34).add(new THREE.Vector3(0, 0.14, 0))
+          : (isFar
+            ? rig.headWorldPos.clone().addScaledVector(offW, 0.36).addScaledVector(fwdW, 0.32).add(new THREE.Vector3(0, 0.38, 0))
+            : rig.headWorldPos.clone().addScaledVector(offW, 0.30).addScaledVector(fwdW, 0.36).add(new THREE.Vector3(0, 0.24, 0)));
+        const readyPos = playSh.clone().addScaledVector(playW, 0.14).addScaledVector(fwdW, 0.34).add(new THREE.Vector3(0, -0.14, 0));
+        const loadEnd = isCounter ? 0.22 : (isFar ? 0.32 : 0.26);
+        const hitMid = isCounter ? 0.42 : (isFar ? 0.54 : 0.46);
+        const finEnd = isCounter ? 0.62 : (isFar ? 0.78 : 0.68);
+        if (p < loadEnd) {
+          const k = easeInOutCubic(p / loadEnd);
+          playWrist.lerp(fhBackPos, k);
+          offWrist.addScaledVector(fwdW, 0.26 * k).addScaledVector(playW, 0.16 * k).add(new THREE.Vector3(0, 0.04 * k, 0));
+        } else if (p < hitMid) {
+          const k = easeOutCubic((p - loadEnd) / (hitMid - loadEnd));
+          playWrist.lerpVectors(fhBackPos, rig.impactTarget, Math.min(1, k * 1.15));
+          if (isFar) playWrist.y -= Math.sin(k * Math.PI) * 0.10;
+          offWrist.addScaledVector(offW, 0.28 * k).addScaledVector(fwdW, -0.22 * k).add(new THREE.Vector3(0, -0.10 * k, 0));
+        } else if (p < finEnd) {
+          const k = easeOutCubic((p - hitMid) / (finEnd - hitMid));
+          playWrist.lerpVectors(rig.impactTarget, fhFinishPos, k);
+          offWrist.addScaledVector(offW, 0.28).addScaledVector(fwdW, -0.20).add(new THREE.Vector3(0, -0.10, 0));
         } else {
-          const k = smoothstep((p - 0.80) / 0.20);
-          playWrist.lerpVectors(rig.swingType === 'forehand' ? fhFinishPos : bhFinishPos, playSh.clone().addScaledVector(playW, 0.14).addScaledVector(fwdW, 0.34).add(new THREE.Vector3(0, -0.14, 0)), k);
+          const k = easeOutCubic((p - finEnd) / (1 - finEnd));
+          playWrist.lerpVectors(fhFinishPos, readyPos, k);
+        }
+      } else if (rig.swingType === 'backhand' || rig.swingType === 'flick') {
+        const isFlick = rig.swingType === 'flick';
+        // Fixed backhand backswing: in FRONT of the navel/front hip (NOT behind the body!)
+        const bhBackPos = isFlick
+          ? playSh.clone().addScaledVector(playW, -0.32).addScaledVector(fwdW, 0.28).add(new THREE.Vector3(0, -0.22, 0))
+          : playSh.clone().addScaledVector(playW, -0.28).addScaledVector(fwdW, 0.24).add(new THREE.Vector3(0, -0.28, 0));
+        const bhFinishPos = isFlick
+          ? playSh.clone().addScaledVector(playW, 0.44).addScaledVector(fwdW, 0.44).add(new THREE.Vector3(0, 0.30, 0))
+          : playSh.clone().addScaledVector(playW, 0.38).addScaledVector(fwdW, 0.46).add(new THREE.Vector3(0, 0.20, 0));
+        const readyPos = playSh.clone().addScaledVector(playW, 0.14).addScaledVector(fwdW, 0.34).add(new THREE.Vector3(0, -0.14, 0));
+        const loadEnd = isFlick ? 0.28 : 0.25;
+        const hitMid = isFlick ? 0.48 : 0.44;
+        const finEnd = isFlick ? 0.70 : 0.64;
+        if (p < loadEnd) {
+          const k = easeInOutCubic(p / loadEnd);
+          playWrist.lerp(bhBackPos, k);
+          offWrist.addScaledVector(offW, 0.14 * k).addScaledVector(fwdW, 0.10 * k).add(new THREE.Vector3(0, -0.10 * k, 0));
+        } else if (p < hitMid) {
+          const k = easeOutCubic((p - loadEnd) / (hitMid - loadEnd));
+          playWrist.lerpVectors(bhBackPos, rig.impactTarget, Math.min(1, k * 1.15));
+          if (isFlick) playWrist.y -= Math.sin(k * Math.PI) * 0.06;
+          offWrist.addScaledVector(offW, 0.26 * k).addScaledVector(fwdW, -0.06 * k).add(new THREE.Vector3(0, -0.14 * k, 0));
+        } else if (p < finEnd) {
+          const k = easeOutCubic((p - hitMid) / (finEnd - hitMid));
+          playWrist.lerpVectors(rig.impactTarget, bhFinishPos, k);
+          offWrist.addScaledVector(offW, 0.24).addScaledVector(fwdW, -0.04).add(new THREE.Vector3(0, -0.14, 0));
+        } else {
+          const k = easeOutCubic((p - finEnd) / (1 - finEnd));
+          playWrist.lerpVectors(bhFinishPos, readyPos, k);
         }
       } else if (rig.swingType === 'celebrate_win_5s') {
         // VIDEO-EXACT 5.0s ARMS: ALWAYS use screen-left arm (_aRShW) for Diagonal Point & 1-2-3 Salute!
@@ -4662,6 +4879,8 @@
       }
 
       const isBhRip = rig.swingType === 'bh_rapid_rip_2s';
+      const isBhFlick = isBhRip || rig.swingType === 'flick';
+      const isBhDrive = rig.swingType === 'backhand';
       const isWin5s = rig.swingType === 'celebrate_win_5s';
       const isServe15 = rig.swingType === 'serve_1500';
       const isServePose = isServe15 || rig.postureState === 'SERVE_SIDEWAYS' || rig.swingType === 'serve';
@@ -4673,15 +4892,19 @@
         // Right-handed Fan Zhendong: higher flared pendulum elbow during backswing & whip
         : playW.clone().multiplyScalar(0.76).addScaledVector(fwdW, -0.38).add(new THREE.Vector3(0, (isServe15 && p > 0.26 && p < 0.70) ? 0.16 : -0.28, 0));
       const serveOffPole = offW.clone().multiplyScalar(0.32).addScaledVector(fwdW, -0.18).add(new THREE.Vector3(0, -0.88, 0));
-      const playPole = isBhRip
-        ? playW.clone().multiplyScalar(0.78).addScaledVector(fwdW, p < 0.56 ? 0.54 : 0.10).add(new THREE.Vector3(0, -0.20, 0))
-        : (isWin5s
-          ? (rig.leftHanded ? lWinPole : rWinPole)
-          : (isServePose
-            ? servePlayPole
-            : playW.clone().multiplyScalar(0.45).addScaledVector(fwdW, -0.45).add(new THREE.Vector3(0, -0.58, 0))));
-      const offPole  = isBhRip
-        ? offW.clone().multiplyScalar(0.65).addScaledVector(fwdW, 0.14).add(new THREE.Vector3(0, -0.52, 0))
+      const playPole = isBhFlick
+        // Fan Zhendong Banana Flick (反手檸拉 / flick): HIGH forward-outward elbow pivot anchor!
+        ? playW.clone().multiplyScalar(0.74).addScaledVector(fwdW, (isBhRip ? p < 0.60 : p < 0.54) ? 0.66 : 0.24).add(new THREE.Vector3(0, (isBhRip ? (p > 0.16 && p < 0.66) : (p < 0.58)) ? 0.34 : 0.06, 0))
+        : (isBhDrive
+          // Fan Zhendong Backhand: elbow anchored forward-outward (NOT tucked behind ribs!)
+          ? playW.clone().multiplyScalar(0.68).addScaledVector(fwdW, p < 0.56 ? 0.48 : 0.18).add(new THREE.Vector3(0, p < 0.56 ? -0.06 : -0.22, 0))
+          : (isWin5s
+            ? (rig.leftHanded ? lWinPole : rWinPole)
+            : (isServePose
+              ? servePlayPole
+              : playW.clone().multiplyScalar(0.45).addScaledVector(fwdW, -0.45).add(new THREE.Vector3(0, -0.58, 0)))));
+      const offPole  = isBhFlick
+        ? offW.clone().multiplyScalar(0.54).addScaledVector(fwdW, -0.18).add(new THREE.Vector3(0, -0.68, 0))
         : (isWin5s
           ? (rig.leftHanded ? rWinPole : lWinPole)
           : (isServePose
@@ -5487,7 +5710,10 @@
       const isUlt = forceUlt || (m.p1Momentum >= 100 && dy > 0.78);
       const isSmash = isUlt || m.isOpportunityBall;
       const isOverTableShort = bz < 1.10;
+      const isFarDist = playerRig.pos.z >= 2.22;
       const isMidDist = playerRig.pos.z > 2.35;
+      const incomingSpin = state.ball.spinType || 'Flat';
+      const isP1Backhand = isBallOnBackhandSide(playerRig, state.ball.pos.x);
 
       const trappedPopUp = m.isHalfLongServe && bz > 1.88 && (spinType === 'Backspin' || spinType === 'Flat') && !isUlt;
       m.isHalfLongServe = false;
@@ -5498,12 +5724,21 @@
       } else if (isUlt || isSmash || (m.rallyHits === 3 && spinType === 'Topspin')) {
         animType = 'wang_boom';
         setPostureState(playerRig, 'FOREHAND_STEPAROUND');
-      } else if (isOverTableShort && (spinType === 'SidespinLeft' || spinType === 'SidespinRight' || state.ball.pos.x <= playerRig.pos.x)) {
+      } else if (isOverTableShort && (spinType === 'SidespinLeft' || spinType === 'SidespinRight' || isP1Backhand)) {
         animType = 'flick';
         setPostureState(playerRig, 'OVER_TABLE_FLICK');
+      } else if (isP1Backhand) {
+        animType = 'backhand';
+        setPostureState(playerRig, isFarDist ? 'MID_DISTANCE_RALLY' : 'RECEIVE_CROUCH');
+      } else if (isFarDist) {
+        animType = 'forehand_far';
+        setPostureState(playerRig, 'MID_DISTANCE_RALLY');
+      } else if (playerRig.pos.z < 2.00 && m.rallyHits >= 2 && incomingSpin !== 'Backspin') {
+        animType = 'forehand_counter';
+        setPostureState(playerRig, 'FOREHAND_STEPAROUND');
       } else {
-        animType = state.ball.pos.x < playerRig.pos.x ? 'backhand' : 'forehand';
-        setPostureState(playerRig, isMidDist ? 'MID_DISTANCE_RALLY' : (animType === 'forehand' ? 'FOREHAND_STEPAROUND' : 'RECEIVE_CROUCH'));
+        animType = 'forehand';
+        setPostureState(playerRig, 'FOREHAND_STEPAROUND');
       }
 
       triggerSwingAnim(playerRig, animType, state.ball.pos, spinType);
@@ -5667,7 +5902,7 @@
       // 0. DEDICATED DEFENSE CHECK AGAINST PLAYER'S CINEMATIC SKILL MOVE (王之爆衝 / 反手快撕)!
       if (state.ball.isWangUlt) {
         const skName = state.ball.ultSkillName || '王之爆衝';
-        const isRip = skName === '反手快撕';
+        const isRip = skName === '反手檸拉';
         const baseDef = state.difficulty === 'casual' ? 0.28 : (state.difficulty === 'pro' ? 0.50 : 0.74);
         const charBonus = isBoss ? 0.06 : (wangRig.charKey === 'fan' ? 0.08 : 0);
         const defProb = Math.min(0.78, baseDef + charBonus);
@@ -5696,7 +5931,7 @@
         } else {
           m.aiAttempted = true;
           triggerSwingAnim(wangRig, 'backhand', state.ball.pos, 'Flat');
-          showBanner(isRip ? '⚡ 反手快撕 • 一板撕穿！' : '🔥 王之爆衝 • 一板穿防！', isRip ? '近台極速反手爆撕，對手毫無反應！' : '帥是真帥，倒也是真倒！', 1.75);
+          showBanner(isRip ? '⚡ 反手檸拉 • 一板爆擰！' : '🔥 王之爆衝 • 一板穿防！', isRip ? '上步清台強側旋爆擰，對手毫無反應！' : '帥是真帥，倒也是真倒！', 1.75);
           grandstand.cheer();
           sfx.playCrowdRoar(0.85);
           commentary.onWangUltWinner(playerRig.charKey, skName);
@@ -5789,15 +6024,17 @@
         m.wangPlannedSkill === 'wang_boom' || Math.random() < Math.min(0.86, boomChance)
       );
 
-      const isBackhandSide = bx <= wangRig.pos.x + 0.04;
+      const isBackhandSide = isBallOnBackhandSide(wangRig, bx, -0.04);
       const isFlick = isShortBall && isBackhandSide;
+      const isAiFar = wangRig.pos.z <= -2.22;
+      const incomingAiSpin = state.ball.spinType || 'Flat';
 
       let animType, spinType, isPowerUlt = false;
       if (isBoss && Math.random() < 0.82) {
-        // 👑 FINAL BOSS LIU GUOLIANG DUAL-SKILL ARSENAL: BOTH ⚡ 反手快撕 AND 🔥 王之爆衝!
+        // 👑 FINAL BOSS LIU GUOLIANG DUAL-SKILL ARSENAL: BOTH ⚡ 反手檸拉 AND 🔥 王之爆衝!
         const useBhRip = isBackhandSide || Math.random() < 0.48;
         isPowerUlt = true;
-        spinType = 'Topspin';
+        spinType = useBhRip ? (wangRig.leftHanded ? 'SidespinRight' : 'SidespinLeft') : 'Topspin';
         m.wangPlannedSkill = null;
         m.wangRecoveryTimer = 0.28;
         state.slowMoTimer = 0.16;
@@ -5807,8 +6044,8 @@
           state.ball.isBossUlt = 'bh_rip';
           setPostureState(wangRig, 'OVER_TABLE_FLICK');
           spawnImpactFlash(state.ball.pos, 0x06b6d4);
-          showWangBubble('👑⚡ 魔王反手快撕！！', 1.45);
-          showBanner('👑 劉國梁：極速反手快撕！', '⚡ 雙絕技連發！極速爆撕空當，超難防守！', 1.35);
+          showWangBubble('👑⚡ 魔王反手檸拉！！', 1.45);
+          showBanner('👑 劉國梁：極速反手檸拉！', '⚡ 雙絕技連發！上步強側旋爆擰，超難防守！', 1.35);
         } else {
           animType = Math.random() < 0.55 ? 'falling_loop' : 'wang_boom';
           state.ball.isBossUlt = 'wang_boom';
@@ -5835,12 +6072,24 @@
         animType = 'flick';
         spinType = Math.random() < 0.5 ? 'SidespinLeft' : 'SidespinRight';
         setPostureState(wangRig, 'OVER_TABLE_FLICK');
-        showWangBubble('🌀 台內反手擰拉！', 1.1);
-        showBanner(`${CHAR_META[wangRig.charKey].name}：台內反手擰拉！`, '強側旋弧線來襲！', 1.05);
-      } else {
-        animType = isBackhandSide ? 'backhand' : 'forehand';
+        showWangBubble('🌀 台內反手檸拉！', 1.1);
+        showBanner(`${CHAR_META[wangRig.charKey].name}：台內反手檸拉！`, '強側旋弧線來襲！', 1.05);
+      } else if (isBackhandSide) {
+        animType = 'backhand';
         spinType = Math.random() < 0.74 ? 'Topspin' : 'Backspin';
-        setPostureState(wangRig, isMidDist ? 'MID_DISTANCE_RALLY' : (animType === 'forehand' ? 'FOREHAND_STEPAROUND' : 'RECEIVE_CROUCH'));
+        setPostureState(wangRig, isAiFar ? 'MID_DISTANCE_RALLY' : 'RECEIVE_CROUCH');
+      } else if (isAiFar) {
+        animType = 'forehand_far';
+        spinType = 'Topspin';
+        setPostureState(wangRig, 'MID_DISTANCE_RALLY');
+      } else if (wangRig.pos.z > -2.00 && m.rallyHits >= 2 && incomingAiSpin !== 'Backspin') {
+        animType = 'forehand_counter';
+        spinType = 'Topspin';
+        setPostureState(wangRig, 'FOREHAND_STEPAROUND');
+      } else {
+        animType = 'forehand';
+        spinType = Math.random() < 0.74 ? 'Topspin' : 'Backspin';
+        setPostureState(wangRig, 'FOREHAND_STEPAROUND');
       }
 
       m.wangPlannedSkill = null;
@@ -5895,7 +6144,7 @@
       m.lastHitter = 2; m.isServeBall = false; m.bouncesOnReceiver = 0; m.aiAttempted = true; m.rallyHits += 1;
       const kmh = Math.min(150, state.ball.vel.length() * 14.2);
       document.getElementById('sb-telemetry').textContent = `${Math.round(kmh)} km/h • ${sol.rpm} RPM`;
-      document.getElementById('sb-spin-lbl').textContent = state.ball.isBossUlt === 'bh_rip' ? '👑⚡ 魔王反手快撕' : (state.ball.isBossUlt === 'wang_boom' ? '👑🔥 魔王王之爆衝' : (isPowerUlt ? '🔥 王之爆衝' : SPIN_INFO[spinType].label));
+      document.getElementById('sb-spin-lbl').textContent = state.ball.isBossUlt === 'bh_rip' ? '👑⚡ 魔王反手檸拉' : (state.ball.isBossUlt === 'wang_boom' ? '👑🔥 魔王王之爆衝' : (isPowerUlt ? '🔥 王之爆衝' : SPIN_INFO[spinType].label));
       updateIncomingSpinCue(true, spinType, false);
       sfx.playPaddle(isPowerUlt ? 1.38 : 1.0, isPowerUlt);
       commentary.onShot(wangRig.charKey, spinType, isPowerUlt, m.rallyHits, kmh);
@@ -6023,7 +6272,7 @@
     const BH_RIP_CHARS = new Set(['harimoto', 'fan', 'hugo', 'sora']);
     function getPlayerSkillMeta(charKey) {
       if (BH_RIP_CHARS.has(charKey)) {
-        return { mode: 'bh_rapid_rip_2s', name: '反手快撕', icon: '⚡', duration: 2.0, launchTime: 0.92, color: 0x06b6d4 };
+        return { mode: 'bh_rapid_rip_2s', name: '反手檸拉', icon: '⚡', duration: 2.0, launchTime: 0.92, color: 0x06b6d4 };
       }
       return { mode: 'wang_ultimate_3s', name: '王之爆衝', icon: '🔥', duration: 3.0, launchTime: 1.25, color: 0xff3b00 };
     }
@@ -6062,10 +6311,12 @@
         sc.targetX = wangRig.pos.x > 0 ? -0.60 : 0.60;
         sc.targetZ = -1.14;
         setPostureState(playerRig, 'OVER_TABLE_FLICK');
-        triggerSwingAnim(playerRig, 'bh_rapid_rip_2s', sc.ballAnchor, 'Topspin');
+        const flickSpin = playerRig.leftHanded ? 'SidespinRight' : 'SidespinLeft';
+        triggerSwingAnim(playerRig, 'bh_rapid_rip_2s', sc.ballAnchor, flickSpin);
         state.camShake = 0.06;
         spawnImpactFlash(sc.ballAnchor, 0x06b6d4);
-        showBanner('⚡ 反手快撕 • 極速爆撕！', '深蹲壓低重心 → 手腕蓄力 → 反手瞬間撕穿！', 1.35);
+        const stepFootLbl = playerRig.leftHanded ? '左腳上步清台' : '右腳上步清台';
+        showBanner('⚡ 反手檸拉 • 上步爆擰！', `${stepFootLbl} → 抬肘勾腕 → 全身發力鏈強側旋爆擰！`, 1.35);
         commentary.onBhRipLaunch(playerRig.charKey);
       } else {
         // Forehand power strike zone for Wang Chuqin 3.0s 「王之爆衝」
@@ -6097,10 +6348,11 @@
       const isRip = sc.mode === 'bh_rapid_rip_2s';
       sc.launched = true;
       state.ball.pos.copy(sc.ballAnchor);
-      const sol = solveShotVelocity(state.ball.pos, sc.targetX, sc.targetZ, 'Topspin', isRip ? 0.27 : 0.30, isRip ? 1.68 : 1.75);
+      const ultSpin = isRip ? (playerRig.leftHanded ? 'SidespinRight' : 'SidespinLeft') : 'Topspin';
+      const sol = solveShotVelocity(state.ball.pos, sc.targetX, sc.targetZ, ultSpin, isRip ? 0.28 : 0.30, isRip ? 1.76 : 1.75);
       state.ball.vel.copy(sol.vel);
       state.ball.omega.copy(sol.omega);
-      state.ball.spinType = 'Topspin';
+      state.ball.spinType = ultSpin;
       state.ball.isUlt = true;
       state.ball.isWangUlt = true;
       state.ball.ultSkillName = sc.skillName;
@@ -6566,12 +6818,12 @@
           }
         } else {
           if (isRip) {
-            // Explosive lateral drive-hop toward playing side synchronized with Harimoto's horizontal whip (0.92 -> 1.62s)
-            if (sc.timer < 1.62) {
-              const hopDir = playerRig.leftHanded ? -1 : 1;
-              const hopU = (sc.timer - sc.launchTime) / (1.62 - sc.launchTime);
-              playerRig.pos.x = THREE.MathUtils.clamp(sc.strikePos.x + hopDir * 0.24 * easeOutCubic(hopU), -1.48, 1.48);
-              playerRig.pos.z = THREE.MathUtils.clamp(sc.strikePos.z + 0.06 * easeOutCubic(hopU), 1.48, 2.40);
+            // Explosive push-off step-back out from under the table after banana flick (0.92 -> 1.72s)
+            if (sc.timer < 1.72) {
+              const backU = easeOutCubic((sc.timer - sc.launchTime) / (1.72 - sc.launchTime));
+              const recX = THREE.MathUtils.clamp(sc.strikePos.x * 0.55, -0.65, 0.65);
+              playerRig.pos.x = THREE.MathUtils.lerp(sc.strikePos.x, recX, backU);
+              playerRig.pos.z = THREE.MathUtils.clamp(sc.strikePos.z + 0.28 * backU, 1.56, 2.38);
             }
           } else if (sc.timer < 2.34) {
             // Dramatic horizontal follow-through slide on court for 王之爆衝 (1.25 -> 2.34s)
@@ -6616,6 +6868,12 @@
           }
           pVx = THREE.MathUtils.clamp((desX - playerRig.pos.x) * 4.6, -2.85 * pPhys.speedMul, 2.85 * pPhys.speedMul);
           pVz = THREE.MathUtils.clamp((desZ - playerRig.pos.z) * 3.6, -2.1 * pPhys.speedMul, 2.1 * pPhys.speedMul);
+        } else if (m.lastHitter === 1) {
+          // Don't stand and watch your shot — push off outside foot straight back to center-ready!
+          const homeX = playerRig.leftHanded ? 0.14 : -0.14;
+          const homeZ = m.rallyHits >= 4 ? 2.12 : 1.84;
+          pVx = THREE.MathUtils.clamp((homeX - playerRig.pos.x) * 3.8, -2.6 * pPhys.speedMul, 2.6 * pPhys.speedMul);
+          pVz = THREE.MathUtils.clamp((homeZ - playerRig.pos.z) * 3.0, -1.9 * pPhys.speedMul, 1.9 * pPhys.speedMul);
         }
       }
       const isServeP = state.gameState === 'SERVE_PLAYER';
@@ -6808,7 +7066,7 @@
 
       state.ball.trail.unshift(state.ball.pos.clone());
       if (state.ball.trail.length > trailPool.length) state.ball.trail.pop();
-      const tc = state.ball.isUlt ? (state.ball.ultSkillName === '反手快撕' ? 0x06b6d4 : 0xfacc15) : (SPIN_INFO[state.ball.spinType]?.color || 0xef4444);
+      const tc = state.ball.isUlt ? (state.ball.ultSkillName === '反手檸拉' ? 0x06b6d4 : 0xfacc15) : (SPIN_INFO[state.ball.spinType]?.color || 0xef4444);
       trailPool.forEach((tm, i) => {
         if (i < state.ball.trail.length && state.gameState === 'RALLY') {
           tm.position.copy(state.ball.trail[i]);
