@@ -1044,8 +1044,14 @@
         pendingServeTarget: null,
         serveTossActive: false,
         serveTossTimer: 0,
-        serveTossDuration: 0.60,
+        serveTossDuration: 1.50,
+        serveSpin: 'Topspin',
+        serveReleased: false,
+        serveStruck: false,
+        serveReleasePos: new THREE.Vector3(),
+        serveContactPos: new THREE.Vector3(),
         pendingPlayerServeSpin: 'Topspin',
+        pendingAiServeSpin: 'Topspin',
         wangPlannedSkill: null,
         wangBoomCooldown: 0
       },
@@ -2234,15 +2240,111 @@
         { t: 0.74, pelY: 0.46, yaw: -0.26, lTwist: -0.44, cTwist: -0.22, pitch: 0.56, roll: -0.24, shX:  0.16, shZ: 0.08, stance: 0.84, stag: 0.26, kneeDrop: 0.42, bfPitch: 0.46, wCock:  0.55, fRoll:  0.60, blade: 0.58 },
         { t: 1.00, pelY: 0.57, yaw:  0.24, lTwist:  0.00, cTwist:  0.00, pitch: 0.52, roll:  0.00, shX:  0.00, shZ: 0.00, stance: 0.64, stag: 0.14, kneeDrop: 0.00, bfPitch: 0.00, wCock:  0.00, fRoll:  0.00, blade: 0.25 }
       ],
-      // 側身勾手/擺短發球: Frames 00:00, 00:01, 00:06, 00:16, 00:56
+      // 側身勾手/擺短發球 (fallback short track)
       serve_pendulum: [
         { t: 0.00, pelY: 0.48, yaw:  1.50, lTwist:  0.38, cTwist:  0.18, pitch: 0.66, shZ: 0.00, stance: 0.64, wCock: -0.82, fRoll: -0.62, blade: -0.35 },
         { t: 0.20, pelY: 0.44, yaw:  1.24, lTwist:  0.02, cTwist: -0.06, pitch: 0.68, shZ: 0.10, stance: 0.68, wCock:  0.15, fRoll:  0.22, blade:  0.05 },
         { t: 0.36, pelY: 0.49, yaw:  0.94, lTwist: -0.38, cTwist: -0.24, pitch: 0.62, shZ: 0.16, stance: 0.68, wCock:  0.96, fRoll:  0.78, blade:  0.38 },
         { t: 0.62, pelY: 0.54, yaw:  0.68, lTwist: -0.26, cTwist: -0.14, pitch: 0.56, shZ: 0.12, stance: 0.66, wCock:  0.74, fRoll:  0.56, blade:  0.32 },
         { t: 1.00, pelY: 0.57, yaw:  0.28, lTwist:  0.00, cTwist:  0.00, pitch: 0.52, shZ: 0.02, stance: 0.64, wCock:  0.00, fRoll:  0.00, blade:  0.18 }
+      ],
+      // Right-Handed 1.50s Shakehand High-Toss Pendulum (Fan Zhendong style: ~1.18m toss, tall rise -> drop load -> stomp whip)
+      // Contact synced at t = 0.653 (0.98s / 1.50s); release at t = 0.240 (0.36s / 1.50s)
+      serve_1500_rh: [
+        { t: 0.000, pelY: 0.45, yaw: 1.48, lTwist:  0.10, cTwist:  0.06, pitch: 0.62, cPitch: 0.08, roll: -0.04, shX:  0.04, shZ: 0.00, stance: 0.72, stag: 0.24, bfPitch: 0.00, bfLift: 0.000, bfPivot: 0.00, wCock: -0.25, fRoll: -0.18, blade: -0.15 },
+        { t: 0.147, pelY: 0.38, yaw: 1.52, lTwist:  0.28, cTwist:  0.16, pitch: 0.74, cPitch: 0.10, roll: -0.10, shX:  0.16, shZ: -0.03, stance: 0.74, stag: 0.26, bfPitch: 0.00, bfLift: 0.000, bfPivot: 0.00, wCock: -0.45, fRoll: -0.32, blade: -0.22 },
+        { t: 0.240, pelY: 0.53, yaw: 1.50, lTwist:  0.18, cTwist:  0.10, pitch: 0.34, cPitch: 0.02, roll:  0.04, shX:  0.06, shZ:  0.04, stance: 0.74, stag: 0.26, bfPitch: 0.05, bfLift: 0.008, bfPivot: 0.02, wCock: -0.58, fRoll: -0.40, blade: -0.28 },
+        { t: 0.380, pelY: 0.44, yaw: 1.56, lTwist:  0.42, cTwist:  0.24, pitch: 0.58, cPitch: 0.08, roll: -0.12, shX:  0.16, shZ: -0.02, stance: 0.77, stag: 0.30, bfPitch: 0.08, bfLift: 0.010, bfPivot: 0.04, wCock: -0.82, fRoll: -0.58, blade: -0.42 },
+        { t: 0.520, pelY: 0.36, yaw: 1.58, lTwist:  0.52, cTwist:  0.30, pitch: 0.78, cPitch: 0.14, roll: -0.18, shX:  0.20, shZ: -0.04, stance: 0.80, stag: 0.34, bfPitch: 0.10, bfLift: 0.012, bfPivot: 0.06, wCock: -0.96, fRoll: -0.68, blade: -0.52 },
+        { t: 0.600, pelY: 0.32, yaw: 1.38, lTwist:  0.16, cTwist:  0.18, pitch: 0.80, cPitch: 0.15, roll: -0.06, shX:  0.02, shZ:  0.06, stance: 0.82, stag: 0.34, bfPitch: 0.30, bfLift: 0.026, bfPivot: 0.20, wCock: -0.55, fRoll: -0.22, blade: -0.40 },
+        { t: 0.653, pelY: 0.31, yaw: 1.08, lTwist: -0.32, cTwist: -0.24, pitch: 0.74, cPitch: 0.12, roll:  0.10, shX: -0.18, shZ:  0.14, stance: 0.82, stag: 0.32, bfPitch: 0.48, bfLift: 0.042, bfPivot: 0.36, wCock:  0.88, fRoll:  0.68, blade:  0.18 },
+        { t: 0.740, pelY: 0.38, yaw: 0.82, lTwist: -0.44, cTwist: -0.30, pitch: 0.66, cPitch: 0.10, roll:  0.14, shX: -0.16, shZ:  0.16, stance: 0.80, stag: 0.28, bfPitch: 0.46, bfLift: 0.036, bfPivot: 0.40, wCock:  1.05, fRoll:  0.82, blade:  0.38 },
+        { t: 0.820, pelY: 0.41, yaw: 0.68, lTwist: -0.24, cTwist: -0.14, pitch: 0.62, cPitch: 0.10, roll:  0.08, shX: -0.08, shZ:  0.10, stance: 0.78, stag: 0.24, bfPitch: 0.26, bfLift: 0.016, bfPivot: 0.26, wCock:  0.62, fRoll:  0.46, blade:  0.30 },
+        { t: 0.920, pelY: 0.43, yaw: 0.36, lTwist: -0.06, cTwist: -0.02, pitch: 0.58, cPitch: 0.11, roll:  0.02, shX: -0.02, shZ:  0.03, stance: 0.82, stag: 0.20, bfPitch: 0.06, bfLift: 0.000, bfPivot: 0.08, wCock:  0.18, fRoll:  0.12, blade:  0.20 },
+        { t: 1.000, pelY: 0.43, yaw: 0.24, lTwist:  0.00, cTwist:  0.00, pitch: 0.56, cPitch: 0.11, roll:  0.00, shX:  0.00, shZ:  0.00, stance: 0.84, stag: 0.18, bfPitch: 0.00, bfLift: 0.000, bfPivot: 0.00, wCock:  0.00, fRoll:  0.00, blade:  0.18 }
+      ],
+      // Left-Handed 1.50s Low-Toss Deep-Crouch Hook/Pendulum (Xu Xin / Wang Chuqin style: ~0.54m toss, deep crouch, low-hip backswing, explosive wrist whip)
+      // Contact synced at t = 0.653 (0.98s / 1.50s); release at t = 0.347 (0.52s / 1.50s)
+      serve_1500_lh: [
+        { t: 0.000, pelY: 0.42, yaw: 1.64, lTwist:  0.16, cTwist:  0.08, pitch: 0.78, cPitch: 0.12, roll: -0.06, shX: -0.02, shZ:  0.00, stance: 0.80, stag: 0.30, bfPitch: 0.00, bfLift: 0.000, bfPivot: 0.00, wCock: -0.32, fRoll: -0.24, blade: -0.20 },
+        { t: 0.160, pelY: 0.35, yaw: 1.70, lTwist:  0.28, cTwist:  0.16, pitch: 0.88, cPitch: 0.14, roll: -0.11, shX:  0.06, shZ: -0.02, stance: 0.82, stag: 0.32, bfPitch: 0.00, bfLift: 0.000, bfPivot: 0.00, wCock: -0.48, fRoll: -0.36, blade: -0.28 },
+        { t: 0.250, pelY: 0.31, yaw: 1.74, lTwist:  0.38, cTwist:  0.22, pitch: 0.92, cPitch: 0.15, roll: -0.14, shX:  0.12, shZ: -0.04, stance: 0.84, stag: 0.34, bfPitch: 0.04, bfLift: 0.000, bfPivot: 0.02, wCock: -0.66, fRoll: -0.48, blade: -0.36 },
+        { t: 0.347, pelY: 0.40, yaw: 1.72, lTwist:  0.34, cTwist:  0.18, pitch: 0.68, cPitch: 0.10, roll: -0.06, shX:  0.06, shZ:  0.02, stance: 0.84, stag: 0.34, bfPitch: 0.06, bfLift: 0.006, bfPivot: 0.04, wCock: -0.80, fRoll: -0.58, blade: -0.42 },
+        { t: 0.500, pelY: 0.34, yaw: 1.78, lTwist:  0.58, cTwist:  0.36, pitch: 0.88, cPitch: 0.15, roll: -0.20, shX:  0.16, shZ: -0.04, stance: 0.88, stag: 0.38, bfPitch: 0.12, bfLift: 0.012, bfPivot: 0.08, wCock: -1.08, fRoll: -0.78, blade: -0.58 },
+        { t: 0.595, pelY: 0.30, yaw: 1.54, lTwist:  0.18, cTwist:  0.22, pitch: 0.90, cPitch: 0.16, roll: -0.08, shX: -0.04, shZ:  0.08, stance: 0.88, stag: 0.38, bfPitch: 0.32, bfLift: 0.028, bfPivot: 0.22, wCock: -0.62, fRoll: -0.28, blade: -0.45 },
+        { t: 0.653, pelY: 0.29, yaw: 1.18, lTwist: -0.44, cTwist: -0.34, pitch: 0.84, cPitch: 0.14, roll:  0.12, shX: -0.22, shZ:  0.16, stance: 0.88, stag: 0.36, bfPitch: 0.54, bfLift: 0.046, bfPivot: 0.42, wCock:  1.02, fRoll:  0.84, blade:  0.22 },
+        { t: 0.740, pelY: 0.35, yaw: 0.90, lTwist: -0.52, cTwist: -0.36, pitch: 0.76, cPitch: 0.12, roll:  0.15, shX: -0.20, shZ:  0.18, stance: 0.86, stag: 0.30, bfPitch: 0.50, bfLift: 0.038, bfPivot: 0.44, wCock:  1.18, fRoll:  0.96, blade:  0.42 },
+        { t: 0.815, pelY: 0.38, yaw: 0.72, lTwist: -0.28, cTwist: -0.16, pitch: 0.68, cPitch: 0.11, roll:  0.08, shX: -0.10, shZ:  0.12, stance: 0.84, stag: 0.24, bfPitch: 0.28, bfLift: 0.018, bfPivot: 0.28, wCock:  0.68, fRoll:  0.52, blade:  0.30 },
+        { t: 0.920, pelY: 0.42, yaw: 0.36, lTwist: -0.06, cTwist: -0.02, pitch: 0.60, cPitch: 0.11, roll:  0.02, shX: -0.02, shZ:  0.04, stance: 0.84, stag: 0.20, bfPitch: 0.08, bfLift: 0.000, bfPivot: 0.10, wCock:  0.18, fRoll:  0.12, blade:  0.20 },
+        { t: 1.000, pelY: 0.43, yaw: 0.24, lTwist:  0.00, cTwist:  0.00, pitch: 0.56, cPitch: 0.11, roll:  0.00, shX:  0.00, shZ:  0.00, stance: 0.84, stag: 0.18, bfPitch: 0.00, bfLift: 0.000, bfPivot: 0.00, wCock:  0.00, fRoll:  0.00, blade:  0.18 }
       ]
     };
+
+    const SERVE_ANIM_DURATION = 1.50;
+    const SERVE_PROFILES = {
+      rh: {
+        // Fan Zhendong style right-handed shakehand high-toss pendulum (~1.18m above contact)
+        releaseT: 0.36,
+        contactT: 0.98,
+        tossPeakH: 1.18,
+        contactYOffset: 0.20,
+        serveXMag: 0.58,
+        serveZMag: 1.78,
+        recoverXMag: 0.14,
+        idleYaw: 1.48,
+        idlePelY: 0.44,
+        idlePitch: 0.66,
+        idleStanceW: 0.72,
+        idleStaggerZ: 0.24,
+        tossLiftH: 0.44,
+        tossDipH: 0.09,
+        tossNetReach: 0.22,
+        tossFwdReach: 0.14,
+        backswingHigh: true
+      },
+      lh: {
+        // Xu Xin / Wang Chuqin style left-handed low-toss deep-crouch hook/pendulum (~0.54m above contact)
+        releaseT: 0.52,
+        contactT: 0.98,
+        tossPeakH: 0.54,
+        contactYOffset: 0.17,
+        serveXMag: 0.60,
+        serveZMag: 1.74,
+        recoverXMag: 0.14,
+        idleYaw: 1.64,
+        idlePelY: 0.41,
+        idlePitch: 0.80,
+        idleStanceW: 0.80,
+        idleStaggerZ: 0.30,
+        tossLiftH: 0.26,
+        tossDipH: 0.08,
+        tossNetReach: 0.20,
+        tossFwdReach: 0.18,
+        backswingHigh: false
+      }
+    };
+
+    function getServeProfile(rig) {
+      return rig.leftHanded ? SERVE_PROFILES.lh : SERVE_PROFILES.rh;
+    }
+
+    function evalServeParabola(releasePos, contactPos, peakAboveContact, tau, out) {
+      const t = THREE.MathUtils.clamp(tau, 0, 1);
+      const y0 = releasePos.y;
+      const y1 = contactPos.y;
+      const yp = Math.max(y0 + 0.16, y1 + peakAboveContact);
+      const s0 = Math.sqrt(Math.max(0.0001, yp - y0));
+      const s1 = Math.sqrt(Math.max(0.0001, yp - y1));
+      const tm = s0 / (s0 + s1);
+      const a = (s0 + s1) * (s0 + s1);
+      const y = yp - a * (t - tm) * (t - tm);
+      out.set(
+        THREE.MathUtils.lerp(releasePos.x, contactPos.x, t),
+        y,
+        THREE.MathUtils.lerp(releasePos.z, contactPos.z, t)
+      );
+      return out;
+    }
 
     // Continuous 3D BufferGeometry Triangle-Strip Motion Ribbon for Paddle Whip!
     function createPaddleRibbon(segments = 16) {
@@ -3316,20 +3418,30 @@
       rig.postureState = nextState;
       if (rig === playerRig) {
         const badge = document.getElementById('posture-badge');
-        if (badge) badge.textContent = POSTURE_LABELS[nextState] || nextState;
+        if (badge) {
+          if (nextState === 'SERVE_SIDEWAYS') {
+            badge.textContent = rig.leftHanded ? '右角低姿 96° 側身發球 (低拋)' : '左角 86° 側身發球 (高拋)';
+          } else {
+            badge.textContent = POSTURE_LABELS[nextState] || nextState;
+          }
+        }
       }
     }
 
     function triggerSwingAnim(rig, type, impactPos, spinType = 'Topspin') {
       rig.swingType = type;
+      rig.serveSpinType = spinType;
       rig.headBumpThudPlayed = false;
       rig.dustSpawnedInSwing = false;
+      rig.serveStompPlayed = false;
+      rig.serveSplitPlayed = false;
       rig.paddleRibbon.history = [];
       const durations = {
         wang_ultimate_3s: 3.00,
         bh_rapid_rip_2s: 2.00,
         wang_boom: 0.72,
         falling_loop: 0.98,
+        serve_1500: SERVE_ANIM_DURATION,
         serve_pendulum: 0.50,
         forehand: 0.48,
         backhand: 0.42,
@@ -3407,15 +3519,17 @@
       let paddleRibbonColor = meta.ribbonBoom;
 
       if (rig.postureState === 'SERVE_SIDEWAYS') {
-        // Wang Chuqin photo-calibrated FULL 93° sideways serve (完全側身 + 極低水平俯身 + 大跨步弓箭步)
-        targetPelvisYaw = rig.baseYaw + 1.62 * sideYawSign;
-        basePelY = 0.42 + PEL_Y_ADD; // 0.67m deep front-knee lunge
-        torsoPitch = 0.92;
-        chestExtraPitch = 0.14;
-        torsoTwist = 0.12 * sideYawSign;
-        pelShiftLocalX = -0.14 * playLocalX; // heavy weight load onto front bent knee
-        stanceW = 0.88;
-        stanceStaggerZ = 0.42; // wide split-lunge with stretched trailing leg
+        const spf = getServeProfile(rig);
+        targetPelvisYaw = rig.baseYaw + spf.idleYaw * sideYawSign;
+        basePelY = spf.idlePelY + PEL_Y_ADD;
+        torsoPitch = spf.idlePitch;
+        chestExtraPitch = rig.leftHanded ? 0.13 : 0.09;
+        torsoTwist = (rig.leftHanded ? 0.18 : 0.12) * sideYawSign;
+        chestExtraTwist = (rig.leftHanded ? 0.09 : 0.06) * sideYawSign;
+        pelRollLocalZ = (rig.leftHanded ? -0.06 : -0.03) * playLocalX;
+        pelShiftLocalX = (rig.leftHanded ? -0.02 : 0.04) * playLocalX;
+        stanceW = spf.idleStanceW;
+        stanceStaggerZ = spf.idleStaggerZ;
       } else if (rig.postureState === 'SERVE_RECOVER_123') {
         rig.recoverTimer = Math.max(0, rig.recoverTimer - safeDt);
         const u = 1 - rig.recoverTimer / 0.56;
@@ -3485,7 +3599,57 @@
         }
       }
 
-      if (rig.swingType === 'serve_pendulum') {
+      if (rig.swingType === 'serve_1500') {
+        const spf = getServeProfile(rig);
+        const track = rig.leftHanded ? MOCAP_TRACKS.serve_1500_lh : MOCAP_TRACKS.serve_1500_rh;
+        const s = sampleTrack(track, p);
+        const contactU = spf.contactT / SERVE_ANIM_DURATION;
+        const spin = rig.serveSpinType || 'Topspin';
+
+        // Spin-specific blade/wrist accents right around contact (u ~ 0.56..0.78)
+        const spinWin = Math.sin(THREE.MathUtils.clamp((p - 0.54) / 0.24, 0, 1) * Math.PI);
+        let bladeMod = 0, rollMod = 0, cockMod = 0;
+        if (spin === 'Backspin') { bladeMod = -0.52; rollMod = -0.18; cockMod = -0.15; }
+        else if (spin === 'Topspin') { bladeMod = 0.28; rollMod = 0.26; cockMod = 0.14; }
+        else if (spin === 'SidespinLeft' || spin === 'SidespinRight') {
+          const sDir = (spin === 'SidespinLeft' ? 1 : -1) * playLocalX;
+          bladeMod = 0.08 * sDir; rollMod = 0.42 * sDir; cockMod = 0.22;
+        }
+
+        showPaddleRibbon = p > 0.54 && p < 0.84;
+        paddleRibbonColor = spin === 'Backspin' ? 0x06b6d4 : (spin === 'Topspin' ? 0xf97316 : (meta.accent || 0x38bdf8));
+
+        basePelY = s.pelY + PEL_Y_ADD;
+        targetPelvisYaw = rig.baseYaw + s.yaw * sideYawSign;
+        torsoTwist = s.lTwist * sideYawSign;
+        chestExtraTwist = s.cTwist * sideYawSign;
+        torsoPitch = s.pitch;
+        chestExtraPitch = s.cPitch !== undefined ? s.cPitch : 0.11;
+        pelRollLocalZ = (s.roll || 0) * playLocalX;
+        pelShiftLocalX = (s.shX || 0) * playLocalX;
+        pelShiftLocalZ = s.shZ || 0;
+        stanceW = s.stance;
+        stanceStaggerZ = s.stag !== undefined ? s.stag : 0.26;
+        backFootPitch = s.bfPitch || 0;
+        backFootLiftY = s.bfLift || 0;
+        backFootYawPivot = (s.bfPivot || 0) * playLocalX;
+        wristCock = s.wCock + cockMod * spinWin;
+        forearmRoll = (s.fRoll + rollMod * spinWin) * playLocalX;
+        bladeClose = s.blade + bladeMod * spinWin;
+
+        // Crisp front-foot stomp burst & subtle thud synced right at contact!
+        if (p >= contactU - 0.01 && !rig.serveStompPlayed) {
+          rig.serveStompPlayed = true;
+          const frontFoot = rig.leftHanded ? rig.anatRightFoot.pos : rig.anatLeftFoot.pos;
+          spawnCourtDust(frontFoot, 8, 0xe2e8f0);
+          if (typeof sfx !== 'undefined' && sfx.playTableThud) sfx.playTableThud();
+        }
+        // Subtle recovery split-step hop right before 1.50s ends
+        if (p >= 0.94 && !rig.serveSplitPlayed) {
+          rig.serveSplitPlayed = true;
+          triggerSplitStep(rig);
+        }
+      } else if (rig.swingType === 'serve_pendulum') {
         const s = sampleTrack(MOCAP_TRACKS.serve_pendulum, p);
         showPaddleRibbon = p > 0.05 && p < 0.82;
         paddleRibbonColor = 0x38bdf8;
@@ -4082,7 +4246,14 @@
       } else {
         const toBallYaw = Math.atan2(state.ball.pos.x - rig.headWorldPos.x, state.ball.pos.z - rig.headWorldPos.z);
         const relHeadYaw = THREE.MathUtils.clamp(lerpAngle(0, toBallYaw - (rig.pelvisYaw + rig.spineTwist + rig.chestTwist), 1), -1.58, 1.58);
-        const levelPitch = -(rig.spinePitch + rig.chestPitch) * 0.68;
+        let levelPitch = -(rig.spinePitch + rig.chestPitch) * 0.68;
+        if (rig.swingType === 'serve_1500' && p < 0.72) {
+          const dy = state.ball.pos.y - rig.headWorldPos.y;
+          const dh = Math.max(0.25, Math.hypot(state.ball.pos.x - rig.headWorldPos.x, state.ball.pos.z - rig.headWorldPos.z));
+          const lookPitch = THREE.MathUtils.clamp(-Math.atan2(dy, dh) * 0.78, -0.78, 0.35);
+          const w = p < 0.66 ? 1.0 : (1 - (p - 0.66) / 0.06);
+          levelPitch = THREE.MathUtils.lerp(levelPitch, levelPitch * 0.45 + lookPitch, w);
+        }
         bNeck.rotation.y = THREE.MathUtils.lerp(bNeck.rotation.y, relHeadYaw * 0.40, damp);
         bNeck.rotation.x = THREE.MathUtils.lerp(bNeck.rotation.x, levelPitch * 0.40, damp);
         bHead.rotation.y = THREE.MathUtils.lerp(bHead.rotation.y, relHeadYaw * 0.60, damp);
@@ -4145,7 +4316,86 @@
         offWrist.copy(offSh).addScaledVector(fwdW, 0.46).addScaledVector(playW, 0.14).add(new THREE.Vector3(0, -0.06, 0));
       }
 
-      if (rig.swingType === 'serve_pendulum') {
+      if (rig.swingType === 'serve_1500') {
+        const spf = getServeProfile(rig);
+        const tSec = p * SERVE_ANIM_DURATION;
+        const netDir = new THREE.Vector3(0, 0, fz);
+        const spin = rig.serveSpinType || 'Topspin';
+
+        const tossBase = offSh.clone()
+          .addScaledVector(netDir, spf.tossNetReach)
+          .addScaledVector(fwdW, spf.tossFwdReach)
+          .add(new THREE.Vector3(0, rig.leftHanded ? -0.14 : -0.10, 0));
+        const tossTop = tossBase.clone().add(new THREE.Vector3(0, spf.tossLiftH - spf.tossDipH, 0));
+        const offTuck = offSh.clone()
+          .addScaledVector(playW, rig.leftHanded ? 0.22 : 0.18)
+          .addScaledVector(fwdW, 0.14)
+          .add(new THREE.Vector3(0, -0.28, 0));
+        const offReady = offSh.clone().addScaledVector(offW, 0.12).addScaledVector(fwdW, 0.28).add(new THREE.Vector3(0, -0.12, 0));
+
+        // 1. Toss (non-playing) arm: poise -> dip -> vertical lift -> release -> crisp pullback tuck -> ready
+        const dipStartT = rig.leftHanded ? 0.22 : 0.04;
+        const dipEndT = spf.releaseT - 0.16;
+        if (tSec < dipStartT) {
+          offWrist.copy(tossBase);
+        } else if (tSec < dipEndT) {
+          const k = easeInOutCubic((tSec - dipStartT) / Math.max(0.01, dipEndT - dipStartT));
+          offWrist.copy(tossBase).add(new THREE.Vector3(0, -spf.tossDipH * k, 0));
+        } else if (tSec < spf.releaseT) {
+          const k = easeOutCubic((tSec - dipEndT) / Math.max(0.01, spf.releaseT - dipEndT));
+          offWrist.copy(tossBase).add(new THREE.Vector3(0, -spf.tossDipH + spf.tossLiftH * k, 0));
+        } else if (tSec < spf.releaseT + 0.08) {
+          const k = easeOutCubic((tSec - spf.releaseT) / 0.08);
+          offWrist.copy(tossTop).add(new THREE.Vector3(0, 0.04 * k, 0));
+        } else if (tSec < spf.contactT - 0.08) {
+          const k = easeInOutCubic((tSec - (spf.releaseT + 0.08)) / Math.max(0.01, (spf.contactT - 0.08) - (spf.releaseT + 0.08)));
+          offWrist.lerpVectors(tossTop.clone().add(new THREE.Vector3(0, 0.04, 0)), offTuck, k);
+        } else if (tSec < 1.24) {
+          offWrist.copy(offTuck);
+        } else {
+          const k = smoothstep((tSec - 1.24) / 0.26);
+          offWrist.lerpVectors(offTuck, offReady, k);
+        }
+
+        // 2. Playing (racket) arm: set -> distinct RH high vs LH low-hip backswing -> U-whip into exact contact -> follow-through -> ready
+        const pSet = rig.headWorldPos.clone()
+          .addScaledVector(netDir, 0.10)
+          .addScaledVector(fwdW, 0.20)
+          .add(new THREE.Vector3(0, rig.leftHanded ? -0.22 : -0.14, 0));
+        const pBack = spf.backswingHigh
+          ? playSh.clone().addScaledVector(playW, 0.30).addScaledVector(netDir, -0.26).addScaledVector(fwdW, -0.06).add(new THREE.Vector3(0, 0.10, 0))
+          : playSh.clone().addScaledVector(playW, 0.32).addScaledVector(netDir, -0.34).addScaledVector(fwdW, -0.14).add(new THREE.Vector3(0, -0.24, 0));
+        const pStrike = rig.impactTarget.clone();
+        const pFinish = rig.leftHanded
+          ? rig.headWorldPos.clone().addScaledVector(offW, 0.22).addScaledVector(fwdW, 0.32).add(new THREE.Vector3(0, 0.04, 0))
+          : rig.headWorldPos.clone().addScaledVector(offW, 0.28).addScaledVector(fwdW, 0.28).add(new THREE.Vector3(0, 0.14, 0));
+        const pReady = playSh.clone().addScaledVector(playW, 0.14).addScaledVector(fwdW, 0.34).add(new THREE.Vector3(0, -0.14, 0));
+
+        const backPeakT = 0.78;
+        if (tSec < 0.26) {
+          const k = easeInOutCubic(tSec / 0.26);
+          playWrist.lerpVectors(pSet, pSet.clone().add(new THREE.Vector3(0, -0.04, 0)).addScaledVector(playW, 0.05), k);
+        } else if (tSec < backPeakT) {
+          const k = easeInOutCubic((tSec - 0.26) / (backPeakT - 0.26));
+          playWrist.lerpVectors(pSet, pBack, k);
+          if (spf.backswingHigh) playWrist.y += Math.sin(k * Math.PI) * 0.05;
+        } else if (tSec < spf.contactT) {
+          const k = Math.pow((tSec - backPeakT) / Math.max(0.01, spf.contactT - backPeakT), 1.45);
+          playWrist.lerpVectors(pBack, pStrike, k);
+          const dipDepth = spin === 'Backspin' ? 0.22 : (spin === 'Flat' ? 0.10 : (rig.leftHanded ? 0.14 : 0.19));
+          playWrist.y -= Math.sin(k * Math.PI) * dipDepth;
+          if (spin === 'SidespinLeft' || spin === 'SidespinRight') {
+            const sDir = (spin === 'SidespinLeft' ? 1 : -1) * playLocalX;
+            playWrist.addScaledVector(fwdW, Math.sin(k * Math.PI) * 0.08 * sDir);
+          }
+        } else if (tSec < 1.20) {
+          const k = easeOutCubic((tSec - spf.contactT) / (1.20 - spf.contactT));
+          playWrist.lerpVectors(pStrike, pFinish, k);
+        } else {
+          const k = smoothstep((tSec - 1.20) / 0.30);
+          playWrist.lerpVectors(pFinish, pReady, k);
+        }
+      } else if (rig.swingType === 'serve_pendulum') {
         const netDir = new THREE.Vector3(0, 0, fz);
         offWrist.copy(offSh).addScaledVector(playW, 0.24).addScaledVector(fwdW, 0.16).add(new THREE.Vector3(0, -0.26, 0));
         if (p < 0.34) {
@@ -4370,35 +4620,26 @@
         playWrist.copy(rig.headWorldPos).addScaledVector(fwdW, 0.22).add(new THREE.Vector3(0, -0.08, 0));
         offWrist.copy(rig.headWorldPos).addScaledVector(offW, 0.10).addScaledVector(fwdW, 0.14).add(new THREE.Vector3(0, 0.04, 0));
       } else if (rig.postureState === 'SERVE_SIDEWAYS' || rig.swingType === 'serve' || rig.swingType === 'toss') {
+        const spf = getServeProfile(rig);
         const netDir = new THREE.Vector3(0, 0, fz);
-        const tossBase = offSh.clone().addScaledVector(netDir, 0.52).addScaledVector(fwdW, 0.10).add(new THREE.Vector3(0, -0.10, 0));
-        const paddleTuck = rig.headWorldPos.clone().addScaledVector(netDir, 0.14).addScaledVector(fwdW, 0.18).add(new THREE.Vector3(0, -0.06, 0));
+        const tossBase = offSh.clone()
+          .addScaledVector(netDir, spf.tossNetReach)
+          .addScaledVector(fwdW, spf.tossFwdReach)
+          .add(new THREE.Vector3(0, rig.leftHanded ? -0.14 : -0.10, 0));
+        const paddleTuck = rig.headWorldPos.clone()
+          .addScaledVector(netDir, 0.10)
+          .addScaledVector(fwdW, 0.20)
+          .add(new THREE.Vector3(0, rig.leftHanded ? -0.22 : -0.14, 0));
         if (rig.swingType === 'toss') {
-          let u = 0.5;
-          if (rig === playerRig && state.match.serveTossActive) {
-            u = THREE.MathUtils.clamp(1 - state.match.serveTossTimer / state.match.serveTossDuration, 0, 1);
-          } else if (rig === wangRig && state.gameState === 'SERVE_AI') {
-            u = THREE.MathUtils.clamp((0.62 - state.stateTimer) / 0.62, 0, 1);
-          }
-          if (u < 0.18) {
-            offWrist.copy(tossBase).add(new THREE.Vector3(0, -0.08 * (u / 0.18), 0));
-          } else if (u < 0.42) {
-            const k = easeOutCubic((u - 0.18) / 0.24);
-            offWrist.copy(tossBase).add(new THREE.Vector3(0, -0.08 + 0.34 * k, 0));
-          } else {
-            const k = smoothstep((u - 0.42) / 0.58);
-            const tuckPos = offSh.clone().addScaledVector(playW, 0.18).addScaledVector(fwdW, 0.12).add(new THREE.Vector3(0, -0.22, 0));
-            offWrist.lerpVectors(tossBase.clone().add(new THREE.Vector3(0, 0.26, 0)), tuckPos, k);
-          }
-          const kCoil = easeInOutCubic(u);
-          const coilBack = playSh.clone().addScaledVector(playW, 0.24).addScaledVector(netDir, -0.22).add(new THREE.Vector3(0, -0.06, 0));
-          playWrist.lerpVectors(paddleTuck, coilBack, kCoil);
-          wristCock = -0.78 * kCoil;
-          forearmRoll = -0.55 * playLocalX * kCoil;
+          const kCoil = 0.5;
+          offWrist.copy(tossBase);
+          playWrist.copy(paddleTuck);
+          wristCock = -0.45 * kCoil;
+          forearmRoll = -0.30 * playLocalX * kCoil;
         } else {
           offWrist.copy(tossBase);
           playWrist.copy(paddleTuck);
-          wristCock = -0.32;
+          wristCock = rig.leftHanded ? -0.32 : -0.25;
         }
       }
 
@@ -4422,18 +4663,30 @@
 
       const isBhRip = rig.swingType === 'bh_rapid_rip_2s';
       const isWin5s = rig.swingType === 'celebrate_win_5s';
+      const isServe15 = rig.swingType === 'serve_1500';
+      const isServePose = isServe15 || rig.postureState === 'SERVE_SIDEWAYS' || rig.swingType === 'serve';
       const rWinPole = leftW.clone().multiplyScalar(-0.62).addScaledVector(fwdW, 0.06).add(new THREE.Vector3(0, -0.78, 0));
       const lWinPole = leftW.clone().multiplyScalar( 0.45).addScaledVector(fwdW, -0.35).add(new THREE.Vector3(0, -0.58, 0));
+      const servePlayPole = rig.leftHanded
+        // Left-handed Xu Xin / Wang Chuqin: compact low-hip elbow tucked slightly closer, flares slightly during whip
+        ? playW.clone().multiplyScalar(0.58).addScaledVector(fwdW, -0.46).add(new THREE.Vector3(0, (isServe15 && p > 0.48 && p < 0.72) ? -0.18 : -0.48, 0))
+        // Right-handed Fan Zhendong: higher flared pendulum elbow during backswing & whip
+        : playW.clone().multiplyScalar(0.76).addScaledVector(fwdW, -0.38).add(new THREE.Vector3(0, (isServe15 && p > 0.26 && p < 0.70) ? 0.16 : -0.28, 0));
+      const serveOffPole = offW.clone().multiplyScalar(0.32).addScaledVector(fwdW, -0.18).add(new THREE.Vector3(0, -0.88, 0));
       const playPole = isBhRip
         ? playW.clone().multiplyScalar(0.78).addScaledVector(fwdW, p < 0.56 ? 0.54 : 0.10).add(new THREE.Vector3(0, -0.20, 0))
         : (isWin5s
           ? (rig.leftHanded ? lWinPole : rWinPole)
-          : playW.clone().multiplyScalar(0.45).addScaledVector(fwdW, -0.45).add(new THREE.Vector3(0, -0.58, 0)));
+          : (isServePose
+            ? servePlayPole
+            : playW.clone().multiplyScalar(0.45).addScaledVector(fwdW, -0.45).add(new THREE.Vector3(0, -0.58, 0))));
       const offPole  = isBhRip
         ? offW.clone().multiplyScalar(0.65).addScaledVector(fwdW, 0.14).add(new THREE.Vector3(0, -0.52, 0))
         : (isWin5s
           ? (rig.leftHanded ? rWinPole : lWinPole)
-          : offW.clone().multiplyScalar(0.45).addScaledVector(fwdW, -0.45).add(new THREE.Vector3(0, -0.58, 0)));
+          : (isServePose
+            ? serveOffPole
+            : offW.clone().multiplyScalar(0.45).addScaledVector(fwdW, -0.45).add(new THREE.Vector3(0, -0.58, 0))));
 
       // Zero-teleport temporal filtering on wrists & elbow poles for fluid biomechanics
       if (!rig.playWristSmooth) {
@@ -4442,8 +4695,9 @@
         rig.playPoleSmooth  = playPole.clone();
         rig.offPoleSmooth   = offPole.clone();
       } else {
-        const isStrikePhase = inSwing && p >= 0.14 && p <= 0.68;
-        const wristAlpha = 1 - Math.exp(-(isStrikePhase ? 34 : 16) * safeDt);
+        const isServeStrike = isServe15 && p >= 0.52 && p <= 0.76;
+        const isStrikePhase = isServeStrike || (inSwing && !isServe15 && p >= 0.14 && p <= 0.68);
+        const wristAlpha = 1 - Math.exp(-(isServeStrike ? 42 : (isStrikePhase ? 34 : 18)) * safeDt);
         const poleAlpha  = 1 - Math.exp(-15 * safeDt);
         rig.playWristSmooth.lerp(playWrist, wristAlpha);
         rig.offWristSmooth.lerp(offWrist, wristAlpha);
@@ -5026,26 +5280,30 @@
       m.rallyHits = 0; m.occludedServe = false; m.isOpportunityBall = false;
       m.lastPointLucky = false; m.wangMissedError = false;
       m.serveTossActive = false; m.serveTossTimer = 0;
+      m.serveReleased = false; m.serveStruck = false;
       m.wangPlannedSkill = null;
       state.ball.isUlt = false; state.ball.isWangUlt = false; state.ball.isBossUlt = null; state.ball.isBossServe = false; state.ball.bossServeFast = false;
       state.ball.vel.set(0, 0, 0); state.ball.omega.set(0, 0, 0); state.ball.trail = [];
       state.skillCine.active = false; state.skillCine.queued = false; state.skillCine.timer = 0; state.skillCine.launched = false;
       if (playerRig.paddleGroup) playerRig.paddleGroup.visible = true;
       if (wangRig.paddleGroup) wangRig.paddleGroup.visible = true;
+      playerRig.swingTimer = 0; wangRig.swingTimer = 0;
       state.input.bufferedSwing = null;
       updateIncomingSpinCue(false);
       setExpression(playerRig, 'focused');
       setExpression(wangRig, 'focused');
 
-      const p1ServeX = (playerRig.leftHanded ? -0.58 : 0.58) * playerRig.facingZ;
-      const aiServeX = (wangRig.leftHanded   ? -0.58 : 0.58) * wangRig.facingZ;
+      const p1Spf = getServeProfile(playerRig);
+      const aiSpf = getServeProfile(wangRig);
+      const p1ServeX = (playerRig.leftHanded ? -p1Spf.serveXMag : p1Spf.serveXMag) * playerRig.facingZ;
+      const aiServeX = (wangRig.leftHanded   ? -aiSpf.serveXMag : aiSpf.serveXMag) * wangRig.facingZ;
       const aiMeta = CHAR_META[wangRig.charKey];
       if (m.setIndex === 0 && m.p1Pts === 0 && m.p2Pts === 0) {
         commentary.onMatchIntro(playerRig.charKey, wangRig.charKey);
       }
       if (m.server === 1) {
         state.gameState = 'SERVE_PLAYER';
-        playerRig.pos.set(p1ServeX, 0, 1.54);
+        playerRig.pos.set(p1ServeX, 0, p1Spf.serveZMag);
         setPostureState(playerRig, 'SERVE_SIDEWAYS');
         playerRig.swingType = 'serve';
         wangRig.pos.set(wangRig.leftHanded ? -0.18 : 0.18, 0, -1.80);
@@ -5054,13 +5312,15 @@
         document.getElementById('sb-spin-lbl').textContent = `${CHAR_META[playerRig.charKey].serveLabel} (拖曳拋球)`;
       } else {
         state.gameState = 'SERVE_AI';
-        state.stateTimer = 1.26;
-        wangRig.pos.set(aiServeX, 0, -1.52);
+        state.stateTimer = SERVE_ANIM_DURATION;
+        wangRig.pos.set(aiServeX, 0, -aiSpf.serveZMag);
         setPostureState(wangRig, 'SERVE_SIDEWAYS');
-        wangRig.swingType = 'serve';
         playerRig.pos.set(playerRig.leftHanded ? 0.16 : -0.16, 0, 1.80);
         setPostureState(playerRig, 'RECEIVE_CROUCH');
         playerRig.swingType = 'ready';
+        const sp = ['Topspin', 'Backspin', 'SidespinLeft', 'SidespinRight'];
+        m.pendingAiServeSpin = sp[Math.floor(Math.random() * sp.length)];
+        startServeAnimation(2, m.pendingAiServeSpin);
         document.getElementById('sb-spin-lbl').textContent = `${aiMeta.name} ${aiMeta.serveLabel}`;
         if (!m.isWarmup && Math.random() < 0.36) {
           m.occludedServe = true;
@@ -5072,25 +5332,54 @@
       updateScorebug();
     }
 
+    function startServeAnimation(serverId, spinType = 'Topspin') {
+      const m = state.match;
+      const rig = serverId === 1 ? playerRig : wangRig;
+      const sign = serverId === 1 ? 1 : -1;
+      const spf = getServeProfile(rig);
+      m.serveTossActive = true;
+      m.serveTossDuration = SERVE_ANIM_DURATION;
+      m.serveTossTimer = SERVE_ANIM_DURATION;
+      m.serveSpin = spinType;
+      m.serveReleased = false;
+      m.serveStruck = false;
+      if (serverId === 1) m.pendingPlayerServeSpin = spinType;
+      else m.pendingAiServeSpin = spinType;
+      // Initial estimated contact anchor (locked accurately to release X at releaseT)
+      const estX = THREE.MathUtils.clamp(rig.pos.x + (rig.leftHanded ? -0.06 : 0.06) * sign, -0.68, 0.68);
+      m.serveContactPos.set(estX, PHYS.TABLE_Y + spf.contactYOffset, sign * (PHYS.TABLE_HALF_L + 0.06));
+      m.serveReleasePos.copy(m.serveContactPos);
+      triggerSwingAnim(rig, 'serve_1500', m.serveContactPos, spinType);
+    }
+
     function executeServe(serverId, spinType = 'Topspin') {
       const m = state.match;
       state.gameState = 'RALLY';
       m.lastHitter = serverId; m.isServeBall = true; m.serveBouncedOwn = false; m.bouncesOnReceiver = 0;
       m.aiAttempted = false; m.rallyHits = 1;
-      m.serveTossActive = false; m.serveTossTimer = 0;
+      const usedSyncedAnim = m.serveReleased && m.serveContactPos;
+      m.serveTossActive = false; m.serveTossTimer = 0; m.serveStruck = true;
 
       const sign = serverId === 1 ? 1 : -1;
       const rig = serverId === 1 ? playerRig : wangRig;
       const opp = serverId === 1 ? wangRig : playerRig;
+      const spf = getServeProfile(rig);
       triggerSplitStep(opp);
 
-      const sx = THREE.MathUtils.clamp(rig.pos.x, -0.62, 0.62);
-      state.ball.pos.set(sx, PHYS.TABLE_Y + 0.20, sign * (PHYS.TABLE_HALF_L + 0.06));
-      // Use dedicated video-calibrated pendulum/hook serve whip!
-      triggerSwingAnim(rig, 'serve_pendulum', state.ball.pos, spinType);
+      const sx = usedSyncedAnim
+        ? THREE.MathUtils.clamp(m.serveContactPos.x, -0.68, 0.68)
+        : THREE.MathUtils.clamp(rig.pos.x, -0.62, 0.62);
+      const sy = usedSyncedAnim ? m.serveContactPos.y : (PHYS.TABLE_Y + spf.contactYOffset);
+      state.ball.pos.set(sx, sy, sign * (PHYS.TABLE_HALF_L + 0.06));
+      // Keep the 1.50s serve animation running seamlessly into follow-through & recovery!
+      if (rig.swingType !== 'serve_1500') {
+        triggerSwingAnim(rig, 'serve_pendulum', state.ball.pos, spinType);
+      } else {
+        rig.impactTarget.copy(state.ball.pos);
+      }
       triggerHitImpactFX(state.ball.pos, 1);
 
-      rig.recoverTimer = 0.56;
+      rig.recoverTimer = Math.max(0.45, SERVE_ANIM_DURATION - spf.contactT);
       setPostureState(rig, 'SERVE_RECOVER_123');
 
       const isBossSrv = serverId === 2 && wangRig.charKey === 'liuguoliang';
@@ -5170,11 +5459,9 @@
 
       if (state.gameState === 'SERVE_PLAYER') {
         if (!m.serveTossActive) {
-          m.serveTossActive = true;
-          m.serveTossTimer = m.serveTossDuration;
-          m.pendingPlayerServeSpin = spinType;
-          playerRig.swingType = 'toss';
-          document.getElementById('sb-spin-lbl').textContent = `側身拋球：${SPIN_INFO[spinType].label}`;
+          startServeAnimation(1, spinType);
+          const styleLbl = playerRig.leftHanded ? '低拋側身發球' : '高拋側身發球';
+          document.getElementById('sb-spin-lbl').textContent = `${styleLbl}：${SPIN_INFO[spinType].label}`;
         }
         return true;
       }
@@ -6232,7 +6519,8 @@
         const a = nowSec * 0.38;
         playerRig.pos.set(0, 0, 1.72);
         playerRig.postureState = 'RECEIVE_CROUCH';
-        wangRig.pos.set((wangRig.leftHanded ? -0.56 : 0.56), 0, -1.56);
+        const titleSpf = getServeProfile(wangRig);
+        wangRig.pos.set((wangRig.leftHanded ? -titleSpf.serveXMag : titleSpf.serveXMag), 0, -titleSpf.serveZMag);
         wangRig.postureState = 'SERVE_SIDEWAYS';
         camera.position.set(Math.sin(a) * 4.25, 1.76, Math.cos(a) * 4.25);
         camera.lookAt(0, 0.95, 0);
@@ -6313,7 +6601,8 @@
         pVz = (manZ / norm) * 2.45 * pPhys.speedMul;
       } else if (state.footworkAssist && state.gameState === 'RALLY') {
         if (playerRig.postureState === 'SERVE_RECOVER_123') {
-          pVx = THREE.MathUtils.clamp((-0.12 - playerRig.pos.x) * 4.5, -2.4, 2.4);
+          const p1RecX = (playerRig.leftHanded ? 1 : -1) * getServeProfile(playerRig).recoverXMag;
+          pVx = THREE.MathUtils.clamp((p1RecX - playerRig.pos.x) * 4.5, -2.4, 2.4);
           pVz = THREE.MathUtils.clamp((1.84 - playerRig.pos.z) * 4.0, -2.0, 2.0);
         } else if (m.lastHitter === 2) {
           const desX = THREE.MathUtils.clamp(state.ball.pos.x * 0.93 + (playerRig.leftHanded ? 0.19 : -0.19), -1.35, 1.35);
@@ -6329,17 +6618,19 @@
           pVz = THREE.MathUtils.clamp((desZ - playerRig.pos.z) * 3.6, -2.1 * pPhys.speedMul, 2.1 * pPhys.speedMul);
         }
       }
-      const pAccel = 1 - Math.exp(-sdt * ((pVx || pVz) ? 18 * pPhys.accelMul : 24));
-      playerRig.vel.x = THREE.MathUtils.lerp(playerRig.vel.x, pVx, pAccel);
-      playerRig.vel.z = THREE.MathUtils.lerp(playerRig.vel.z, pVz, pAccel);
       const isServeP = state.gameState === 'SERVE_PLAYER';
+      const lockPlayerServe = isServeP && m.serveTossActive;
+      if (lockPlayerServe) { pVx = 0; pVz = 0; }
+      const pAccel = 1 - Math.exp(-sdt * ((pVx || pVz) ? 18 * pPhys.accelMul : 24));
+      playerRig.vel.x = lockPlayerServe ? 0 : THREE.MathUtils.lerp(playerRig.vel.x, pVx, pAccel);
+      playerRig.vel.z = lockPlayerServe ? 0 : THREE.MathUtils.lerp(playerRig.vel.z, pVz, pAccel);
       if (!state.skillCine.active) {
-        playerRig.pos.x = THREE.MathUtils.clamp(playerRig.pos.x + playerRig.vel.x * sdt, isServeP ? -0.62 : -1.65, isServeP ? 0.62 : 1.65);
-        playerRig.pos.z = THREE.MathUtils.clamp(playerRig.pos.z + playerRig.vel.z * sdt, isServeP ? 1.68 : 1.44, isServeP ? 1.86 : 2.95);
+        playerRig.pos.x = THREE.MathUtils.clamp(playerRig.pos.x + playerRig.vel.x * sdt, isServeP ? -0.66 : -1.65, isServeP ? 0.66 : 1.65);
+        playerRig.pos.z = THREE.MathUtils.clamp(playerRig.pos.z + playerRig.vel.z * sdt, isServeP ? 1.68 : 1.44, isServeP ? 1.92 : 2.95);
       }
       updateBiomechanicalRig(playerRig, state.skillCine.active ? dt : sdt, nowSec);
 
-      // Wang Chuqin Pro Positioning (Recovers from far-left serve corner x=-0.58 to center-left ready squat!)
+      // AI Pro Positioning (Recovers from serve corner to center-shifted ready squat based on handedness!)
       const diff = DIFFICULTY[state.difficulty];
       if (m.wangRecoveryTimer > 0) {
         m.wangRecoveryTimer -= sdt;
@@ -6348,7 +6639,8 @@
         let tgtX = THREE.MathUtils.clamp(state.ball.pos.x, -1.55, 1.55);
         let tgtZ = -1.82;
         if (wangRig.postureState === 'SERVE_RECOVER_123') {
-          tgtX = -0.08; tgtZ = -1.82;
+          tgtX = (wangRig.leftHanded ? -1 : 1) * getServeProfile(wangRig).recoverXMag;
+          tgtZ = -1.82;
         } else if (m.lastHitter === 1 && m.wangPlannedSkill === 'wang_boom' && state.ball.pos.z < 0.25) {
           // Pre-contact step-around (側身讓位): shift slightly to backhand (-X) to open left forehand & coil!
           tgtX = THREE.MathUtils.clamp(state.ball.pos.x - 0.34, -1.55, 1.45);
@@ -6385,34 +6677,54 @@
       updateBiomechanicalRig(wangRig, sdt, nowSec);
       updateCourtDust(sdt);
 
-      // Match State Machine
-      if (state.gameState === 'SERVE_PLAYER') {
-        if (m.serveTossActive) {
-          m.serveTossTimer -= sdt;
-          const u = THREE.MathUtils.clamp(1 - m.serveTossTimer / m.serveTossDuration, 0, 1);
-          const tossArc = u < 0.16 ? -0.05 * (u / 0.16) : Math.sin(((u - 0.16) / 0.84) * Math.PI) * 0.76;
-          // Ball rises vertically from the release corner while toss hand tucks back in disguise!
-          const sx = THREE.MathUtils.clamp(playerRig.pos.x, -0.62, 0.62);
-          state.ball.pos.set(sx + 0.06, PHYS.TABLE_Y + 0.20 + Math.max(-0.04, tossArc), PHYS.TABLE_HALF_L + 0.06);
-          if (m.serveTossTimer <= 0) executeServe(1, m.pendingPlayerServeSpin);
-        } else {
-          state.ball.pos.copy(playerRig.offHandWorldPos).add(new THREE.Vector3(0, 0.045 + Math.sin(nowSec * 5.5) * 0.015, 0));
-        }
-      } else if (state.gameState === 'SERVE_AI') {
-        state.stateTimer -= sdt;
-        if (state.stateTimer < 0.62) {
-          wangRig.swingType = 'toss';
-          const u = THREE.MathUtils.clamp((0.62 - state.stateTimer) / 0.62, 0, 1);
-          const tossArc = u < 0.16 ? -0.05 * (u / 0.16) : Math.sin(((u - 0.16) / 0.84) * Math.PI) * 0.78;
-          // High vertical toss directly above the server's corner (lefty Wang at -0.52, righty Fan at +0.52)!
-          const aiTossX = wangRig.pos.x + (wangRig.leftHanded ? 0.06 : -0.06);
-          state.ball.pos.set(aiTossX, PHYS.TABLE_Y + 0.20 + Math.max(-0.04, tossArc), -(PHYS.TABLE_HALF_L + 0.06));
-        } else {
-          state.ball.pos.copy(wangRig.offHandWorldPos).add(new THREE.Vector3(0, 0.045 + Math.sin(nowSec * 5.5) * 0.015, 0));
-        }
-        if (state.stateTimer <= 0) {
+      // Match State Machine — Unified 1.50s frame-locked serve sequence (Player & AI, LH & RH)
+      if (state.gameState === 'SERVE_PLAYER' || state.gameState === 'SERVE_AI') {
+        const isP1Serve = state.gameState === 'SERVE_PLAYER';
+        const serverId = isP1Serve ? 1 : 2;
+        const rig = isP1Serve ? playerRig : wangRig;
+        const sign = isP1Serve ? 1 : -1;
+        const spf = getServeProfile(rig);
+
+        if (!isP1Serve && !m.serveTossActive && !m.serveStruck) {
           const sp = ['Topspin', 'Backspin', 'SidespinLeft', 'SidespinRight'];
-          executeServe(2, sp[Math.floor(Math.random() * sp.length)]);
+          m.pendingAiServeSpin = m.pendingAiServeSpin || sp[Math.floor(Math.random() * sp.length)];
+          startServeAnimation(2, m.pendingAiServeSpin);
+        }
+
+        if (m.serveTossActive) {
+          if (rig.swingType === 'serve_1500') {
+            m.serveTossTimer = rig.swingTimer;
+          } else {
+            m.serveTossTimer = Math.max(0, m.serveTossTimer - Math.min(0.033, sdt));
+          }
+          if (!isP1Serve) state.stateTimer = m.serveTossTimer;
+          const tSec = THREE.MathUtils.clamp(SERVE_ANIM_DURATION - m.serveTossTimer, 0, SERVE_ANIM_DURATION);
+
+          if (tSec < spf.releaseT) {
+            state.ball.pos.copy(rig.offHandWorldPos).add(new THREE.Vector3(0, 0.042, 0));
+            const estX = THREE.MathUtils.clamp(rig.offHandWorldPos.x, -0.68, 0.68);
+            m.serveContactPos.set(estX, PHYS.TABLE_Y + spf.contactYOffset, sign * (PHYS.TABLE_HALF_L + 0.06));
+            rig.impactTarget.copy(m.serveContactPos);
+          } else {
+            if (!m.serveReleased) {
+              m.serveReleased = true;
+              const legalZ = sign * Math.max(PHYS.TABLE_HALF_L + 0.05, Math.min(PHYS.TABLE_HALF_L + 0.34, Math.abs(rig.offHandWorldPos.z)));
+              m.serveReleasePos.set(
+                THREE.MathUtils.clamp(rig.offHandWorldPos.x, -0.68, 0.68),
+                Math.max(PHYS.TABLE_Y + 0.08, rig.offHandWorldPos.y + 0.042),
+                legalZ
+              );
+              m.serveContactPos.set(m.serveReleasePos.x, PHYS.TABLE_Y + spf.contactYOffset, sign * (PHYS.TABLE_HALF_L + 0.06));
+              rig.impactTarget.copy(m.serveContactPos);
+            }
+            const tau = (tSec - spf.releaseT) / Math.max(0.01, spf.contactT - spf.releaseT);
+            evalServeParabola(m.serveReleasePos, m.serveContactPos, spf.tossPeakH, tau, state.ball.pos);
+            if (tSec >= spf.contactT && !m.serveStruck) {
+              executeServe(serverId, m.serveSpin || (isP1Serve ? m.pendingPlayerServeSpin : m.pendingAiServeSpin));
+            }
+          }
+        } else {
+          state.ball.pos.copy(rig.offHandWorldPos).add(new THREE.Vector3(0, 0.045 + Math.sin(nowSec * 5.0) * 0.010, 0));
         }
       } else if (state.gameState === 'MATCH_CELEBRATE') {
         if (!state.isPaused && state.celebrateCine.active) {
