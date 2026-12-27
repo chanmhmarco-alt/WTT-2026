@@ -483,6 +483,7 @@
     // =========================================================================
     class SoundEngine {
       constructor() { this.ctx = null; this.muted = false; }
+      get enabled() { return !this.muted; }
       init() {
         try {
           if (!this.ctx) {
@@ -549,6 +550,31 @@
         const flt = this.ctx.createBiquadFilter(); flt.type = 'bandpass'; flt.frequency.value = 750;
         const g = this.ctx.createGain();
         g.gain.setValueAtTime(0.01, t); g.gain.linearRampToValueAtTime(0.20, t + 0.16); g.gain.exponentialRampToValueAtTime(0.001, t + 0.78);
+        src.connect(flt); flt.connect(g); g.connect(this.ctx.destination);
+        src.start(t);
+      }
+      playCrowdRoar(intensity = 1.0) {
+        if (this.muted) return;
+        this.init();
+        if (!this.ctx) return;
+        const t = this.ctx.currentTime;
+        const dur = 2.4;
+        const buf = this.ctx.createBuffer(1, Math.floor(this.ctx.sampleRate * dur), this.ctx.sampleRate);
+        const d = buf.getChannelData(0);
+        let b0 = 0, b1 = 0;
+        for (let i = 0; i < d.length; i++) {
+          const w = Math.random() * 2 - 1;
+          b0 = 0.96 * b0 + 0.04 * w;
+          b1 = 0.80 * b1 + 0.20 * w;
+          const env = Math.sin(Math.min(1, i / (this.ctx.sampleRate * 0.28)) * Math.PI * 0.5) * Math.pow(1 - i / d.length, 0.75);
+          d[i] = (b0 * 1.4 + b1 * 0.55) * env;
+        }
+        const src = this.ctx.createBufferSource(); src.buffer = buf;
+        const flt = this.ctx.createBiquadFilter(); flt.type = 'bandpass'; flt.frequency.value = 620; flt.Q.value = 0.75;
+        const g = this.ctx.createGain();
+        g.gain.setValueAtTime(0.01, t);
+        g.gain.linearRampToValueAtTime(Math.min(0.32, 0.24 * intensity), t + 0.22);
+        g.gain.exponentialRampToValueAtTime(0.001, t + dur);
         src.connect(flt); flt.connect(g); g.connect(this.ctx.destination);
         src.start(t);
       }
@@ -1644,12 +1670,12 @@
       let seed = 20261216;
       const rng = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
 
-      const tierMat = new THREE.MeshStandardMaterial({ color: 0x101321, roughness: 0.82, metalness: 0.18 });
+      const tierMat = new THREE.MeshStandardMaterial({ color: 0x070912, roughness: 0.94, metalness: 0.04 });
       const steelMat = new THREE.MeshStandardMaterial({ color: 0x1d2335, metalness: 0.68, roughness: 0.38 });
       const suiteGlass = new THREE.MeshStandardMaterial({ color: 0x1b2038, emissive: 0x2e214d, emissiveIntensity: 0.55, roughness: 0.2, metalness: 0.6 });
       const stairGlow = new THREE.MeshBasicMaterial({ color: 0xfb923c, transparent: true, opacity: 0.52, toneMapped: false });
 
-      // Balcony LED ribbon texture
+      // Balcony LED ribbon texture (flipped horizontally for BackSide interior readability -> reads left-to-right!)
       const rCanvas = document.createElement('canvas'); rCanvas.width = 2048; rCanvas.height = 128;
       const rg = rCanvas.getContext('2d');
       const rGrd = rg.createLinearGradient(0, 0, 2048, 0);
@@ -1661,7 +1687,7 @@
       rg.fillText('WTT FINALS  •  HONG KONG 2026  •  香港 KAI TAK ARENA  •  八極場', 1024, 66);
       const ribbonTex = new THREE.CanvasTexture(rCanvas);
       ribbonTex.encoding = THREE.sRGBEncoding;
-      ribbonTex.wrapS = THREE.RepeatWrapping; ribbonTex.repeat.set(4, 1);
+      ribbonTex.wrapS = THREE.RepeatWrapping; ribbonTex.repeat.set(-4, 1);
       const ribbonMat = new THREE.MeshBasicMaterial({ map: ribbonTex, side: THREE.BackSide, toneMapped: false });
 
       // 2 Wraparound Balcony LED Ribbons
@@ -1673,14 +1699,15 @@
 
       // 3-Tier Concrete Seating Decks + Hospitality Suites behind Tier 1
       const tiers = [
-        { rows: 9,  d0: 14.6,  dy: 0.325, y0: 0.28, empty: 0.055 },
-        { rows: 2,  d0: 21.24, dy: 0.325, y0: 5.03, empty: 0.08 },
-        { rows: 12, d0: 22.65, dy: 0.407, y0: 7.67, empty: 0.14 }
+        { rows: 9,  d0: 14.6,  dy: 0.325, y0: 0.28, empty: 0.035 },
+        { rows: 2,  d0: 21.24, dy: 0.325, y0: 5.03, empty: 0.06 },
+        { rows: 12, d0: 22.65, dy: 0.407, y0: 7.67, empty: 0.12 }
       ];
       tiers.forEach(t => {
         const dIn = t.d0 - 0.35;
         const dOut = t.d0 + (t.rows - 1) * 0.8 + 0.55;
         const hTot = t.rows * t.dy + 0.35;
+        t.dIn = dIn; t.dOut = dOut; t.hTot = hTot; t.yBottom = t.y0 - 0.04 * hTot;
         const bowl = new THREE.Mesh(new THREE.CylinderGeometry(dOut, dIn, hTot, bays, 1, true), tierMat);
         bowl.material.side = THREE.DoubleSide;
         bowl.position.y = t.y0 + hTot * 0.46;
@@ -1715,11 +1742,11 @@
         col.position.set(ca * 23.6, 8.9, sa * 23.6);
         stadium.add(col);
 
-        // Illuminated aisle stairways
+        // Illuminated aisle stairways sitting flush along the exact Tier 0 concrete slope (atan(3.275/7.3)=0.422)
         if (i % 2 === 0) {
-          const st = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.05, 7.2), stairGlow);
-          st.position.set(ca * 17.8, 1.85, sa * 17.8);
-          st.rotation.y = -a + Math.PI / 2; st.rotation.x = 0.39;
+          const st = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.04, 6.9), stairGlow);
+          st.position.set(ca * 17.75, 1.86, sa * 17.75);
+          st.rotation.y = -a + Math.PI / 2; st.rotation.x = 0.422;
           stadium.add(st);
         }
 
@@ -1797,86 +1824,652 @@
       }
       scene.add(stadium);
 
-      // GPU-Animated Multi-Tier Instanced Crowd (Shader onBeforeCompile with crowdTime & applause)
-      const crowdUniforms = { crowdTime: { value: 0 }, applause: { value: 0 } };
-      function makeAudienceMat(baseColor) {
-        const m = new THREE.MeshBasicMaterial({ color: baseColor });
-        m.onBeforeCompile = (shader) => {
-          shader.uniforms.crowdTime = crowdUniforms.crowdTime;
-          shader.uniforms.applause = crowdUniforms.applause;
-          shader.vertexShader = 'uniform float crowdTime;\nuniform float applause;\n' + shader.vertexShader.replace(
-            '#include <begin_vertex>',
-            `#include <begin_vertex>
-             float cPhase = instanceMatrix[3][0] * 1.7 + instanceMatrix[3][2] * 1.3;
-             float idleSway = sin(crowdTime * 2.2 + cPhase) * 0.025;
-             float cheerHop = abs(sin(crowdTime * 11.5 + cPhase * 2.1)) * 0.18 * applause;
-             transformed.y += (idleSway + cheerHop) * step(-0.1, position.y);`
-          );
-        };
-        return m;
-      }
+      // =====================================================================
+      // AAA PHASE 1: GPU-INSTANCED BLENDER 3D CROWD + 3D AUDITORIUM SEATS
+      //   - Anatomically proportional smooth-shaded Blender .glb spectators
+      //   - Zero CPU skinning/lag: 100% GPU vertex shader animation
+      //   - 2-LOD + 2-half frustum culling for locked 60 FPS on iPad Safari
+      //   - Region-selective PBR jersey/skin shading, applause, Mexican wave,
+      //     and championship standing ovation!
+      // =====================================================================
+      const crowdUniforms = {
+        crowdTime: { value: 0 },
+        applause:  { value: 0 },
+        ovation:   { value: 0 },
+        rallyHeat: { value: 0 },
+        waveAngle: { value: 0 },
+        waveAmp:   { value: 0 },
+      };
+      let waveActive = false;
+      let waveTimer = 0;
+      let ovationTarget = 0;
 
-      const seats = [];
+      // Build packed sold-out 20-bay seating coordinates flush on exact concrete deck geometry (leaving clear aisles!)
+      const allSeats = [];
+      const fanPalette = [
+        0xdc2626, 0xb91c1c, 0xf97316, 0x2563eb, 0x1d4ed8,
+        0xeab308, 0xf1f5f9, 0x334155, 0x1e293b, 0x7c3aed,
+        0x0f766e, 0xe11d48, 0x475569, 0x0284c7
+      ];
       tiers.forEach((t, ti) => {
-        for (let r = 0; r < t.rows; r++) {
-          const d = t.d0 + r * 0.8;
-          const y = t.y0 + r * t.dy + 0.36;
-          const nSeats = ti === 2 ? Math.floor(d * 2.05) : Math.floor(d * 2.55);
+        const rowStep = (IS_MOBILE && ti === 2) ? 2 : 1;
+        for (let r = 0; r < t.rows; r += rowStep) {
+          const d = t.d0 + r * 0.80;
+          const frac = (d - t.dIn) / (t.dOut - t.dIn);
+          const deckY = t.yBottom + frac * t.hTot - 0.03;
+          const seatsPerRad = ti === 2 ? (IS_MOBILE ? 1.35 : 1.95) : (IS_MOBILE ? 1.85 : 2.55);
+          const nSeats = Math.max(24, Math.floor(d * seatsPerRad));
           for (let s = 0; s < nSeats; s++) {
-            if (rng() < t.empty) continue;
-            const ang = (s / nSeats) * Math.PI * 2 + (r * 0.03);
-            seats.push({ x: Math.cos(ang) * d, y, z: Math.sin(ang) * d, ang, upper: ti === 2 });
+            const ang = (s / nSeats) * Math.PI * 2 + (r % 2) * (Math.PI / nSeats);
+            // Keep illuminated orange aisle walkways clean on Tier 0!
+            if (ti === 0) {
+              let nearAisle = false;
+              for (let ai = 0; ai < bays; ai += 2) {
+                const diff = Math.abs(Math.atan2(Math.sin(ang - ai * step), Math.cos(ang - ai * step)));
+                if (diff < 0.032) { nearAisle = true; break; }
+              }
+              if (nearAisle) continue;
+            }
+            // Snap seat cleanly onto the flat 20-gon concrete deck facet!
+            const theta = Math.atan2(Math.cos(ang), Math.sin(ang));
+            const normTheta = ((theta % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
+            const facetIdx = Math.floor(normTheta / step);
+            const localA = normTheta - (facetIdx + 0.5) * step;
+            const rPoly = d * Math.cos(step * 0.5) / Math.max(0.92, Math.cos(localA));
+            const sx = Math.cos(ang) * rPoly;
+            const sz = Math.sin(ang) * rPoly;
+            const occupied = rng() >= t.empty;
+            const arch = Math.floor(rng() * 3); // 0=FanA(short), 1=FanB(ponytail/jacket), 2=FanC(cap+lightstick)
+            const colHex = fanPalette[Math.floor(rng() * fanPalette.length)];
+            const scaleVar = (ti === 2 ? 0.94 : 1.0) * (0.94 + rng() * 0.12);
+            const yawJitter = (rng() - 0.5) * 0.14;
+            allSeats.push({
+              x: sx, y: deckY, z: sz,
+              yaw: Math.atan2(-sx, -sz) + yawJitter,
+              scale: scaleVar,
+              occupied, arch, colHex,
+              upper: ti >= 1,
+              frontHalf: sz < 4.5
+            });
           }
         }
       });
 
-      const N = seats.length;
-      const torsoInst = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.14, 0.18, 0.44, 5), makeAudienceMat(0xffffff), N);
-      const headInst  = new THREE.InstancedMesh(new THREE.SphereGeometry(0.105, 6, 5), makeAudienceMat(0xdcb08e), N);
-      const fanPalette = [0xf97316, 0xdc2626, 0x7c3aed, 0x2563eb, 0xfbbf24, 0xe2e8f0, 0x10b981, 0xec4899, 0x334155, 0x475569];
+      function makeCrowdMaterial(srcMat) {
+        const mat = new THREE.MeshStandardMaterial({
+          color: 0xffffff,
+          vertexColors: true,
+          roughness: srcMat && typeof srcMat.roughness === 'number' ? srcMat.roughness : 0.84,
+          metalness: srcMat && typeof srcMat.metalness === 'number' ? srcMat.metalness : 0.02,
+          envMapIntensity: 0.45,
+        });
+        mat.onBeforeCompile = (shader) => {
+          shader.uniforms.crowdTime = crowdUniforms.crowdTime;
+          shader.uniforms.applause  = crowdUniforms.applause;
+          shader.uniforms.ovation   = crowdUniforms.ovation;
+          shader.uniforms.rallyHeat = crowdUniforms.rallyHeat;
+          shader.uniforms.waveAngle = crowdUniforms.waveAngle;
+          shader.uniforms.waveAmp   = crowdUniforms.waveAmp;
+
+          shader.vertexShader =
+            'attribute vec2 uv2;\n' +
+            'uniform float crowdTime;\n' +
+            'uniform float applause;\n' +
+            'uniform float ovation;\n' +
+            'uniform float rallyHeat;\n' +
+            'uniform float waveAngle;\n' +
+            'uniform float waveAmp;\n' +
+            shader.vertexShader
+              .replace(
+                '#include <color_vertex>',
+                `#if defined( USE_COLOR_ALPHA )
+                  vColor = vec4( 1.0 );
+                #elif defined( USE_COLOR ) || defined( USE_INSTANCING_COLOR )
+                  vColor = vec3( 1.0 );
+                #endif
+                #ifdef USE_COLOR
+                  vColor.xyz *= color.xyz;
+                #endif
+                #ifdef USE_INSTANCING_COLOR
+                  float _cHash = fract(sin(instanceMatrix[3][0] * 12.9898 + instanceMatrix[3][2] * 78.233) * 43758.5453);
+                  float _isJersey = step(0.50, uv.x);
+                  float _isSkin   = 1.0 - step(0.15, uv.x);
+                  vec3 _skinVar   = mix(vec3(0.76, 0.65, 0.56), vec3(1.06, 0.99, 0.93), _cHash);
+                  vec3 _rTint     = mix(vec3(1.0), instanceColor.rgb, _isJersey);
+                  _rTint          = mix(_rTint, _skinVar, _isSkin);
+                  // Kai Tak darkened theatre spotlight falloff (warm front rows, moody upper bowl)
+                  float _radDist  = length(instanceMatrix[3].xz);
+                  float _atten    = mix(1.0, 0.58, smoothstep(14.5, 29.0, _radDist)) * mix(1.0, 0.68, smoothstep(1.0, 11.5, instanceMatrix[3].y));
+                  vColor.xyz     *= _rTint * _atten;
+                #endif`
+              )
+              .replace(
+                '#include <beginnormal_vertex>',
+                `#include <beginnormal_vertex>
+                 vec3 _instPosN = instanceMatrix[3].xyz;
+                 float _phaseN  = _instPosN.x * 1.37 + _instPosN.z * 1.19 + _instPosN.y * 0.73;
+                 float _seatAN  = atan(_instPosN.z, _instPosN.x);
+                 float _wDiffN  = abs(atan(sin(_seatAN - waveAngle), cos(_seatAN - waveAngle)));
+                 float _wPulseN = waveAmp * exp(-_wDiffN * _wDiffN * 5.2);
+                 float _armRaiseAng = 0.0;
+                 if (uv2.x > 0.05) {
+                   float _isRN   = step(0.50, uv2.x);
+                   float _armWN  = _isRN > 0.5 ? clamp((uv2.x - 0.56) / 0.40, 0.0, 1.0)
+                                               : clamp((uv2.x - 0.08) / 0.38, 0.0, 1.0);
+                   float _clapN  = sin(crowdTime * (10.5 + fract(_phaseN) * 3.0) + _phaseN * 2.3) * 0.24 * applause;
+                   _armRaiseAng  = clamp((0.35 * applause + 1.55 * _wPulseN + 1.48 * ovation + abs(_clapN)) * _armWN, 0.0, 1.88);
+                   float _cn = cos(_armRaiseAng), _sn = sin(_armRaiseAng);
+                   objectNormal = vec3(objectNormal.x, objectNormal.y * _cn + objectNormal.z * _sn, -objectNormal.y * _sn + objectNormal.z * _cn);
+                 }`
+              )
+              .replace(
+                '#include <begin_vertex>',
+                `#include <begin_vertex>
+                 float _standW = uv2.y;
+                 // 1. Smooth shoulder-pivot arm raising, clapping & lightstick cheering (with rotated normals!)
+                 if (uv2.x > 0.05) {
+                   float _isR   = step(0.50, uv2.x);
+                   float _armW  = _isR > 0.5 ? clamp((uv2.x - 0.56) / 0.40, 0.0, 1.0)
+                                             : clamp((uv2.x - 0.08) / 0.38, 0.0, 1.0);
+                   vec3 _piv    = vec3(_isR > 0.5 ? -0.195 : 0.195, 0.930, 0.006);
+                   vec3 _rel    = transformed - _piv;
+                   float _ca = cos(_armRaiseAng), _sa = sin(_armRaiseAng);
+                   float _ny = _rel.y * _ca + _rel.z * _sa;
+                   float _nz = -_rel.y * _sa + _rel.z * _ca;
+                   float _inX = (_isR > 0.5 ? 1.0 : -1.0) * max(0.0, sin(crowdTime * 11.0 + _phaseN * 3.1)) * 0.045 * applause * _armW;
+                   transformed = _piv + vec3(_rel.x + _inX, _ny, _nz);
+                 }
+
+                 // 2. Natural seated breathing, tense rally lean-in, wave rise & standing ovation!
+                 float _idle   = sin(crowdTime * 1.85 + _phaseN) * 0.011;
+                 float _swayX  = sin(crowdTime * 1.25 + _phaseN * 1.4) * 0.012 * _standW;
+                 float _bounce = abs(sin(crowdTime * 9.5 + _phaseN * 1.9)) * 0.075 * clamp(applause + ovation, 0.0, 1.0);
+                 float _riseY  = (0.21 * _wPulseN + 0.19 * ovation + _bounce + _idle) * _standW;
+                 float _leanZ  = (0.045 * rallyHeat + 0.025 * applause) * _standW;
+                 transformed.x += _swayX;
+                 transformed.y += _riseY;
+                 transformed.z += _leanZ;`
+              );
+        };
+        return mat;
+      }
+
+      function computeInstancedSphere(mesh, list) {
+        const box = new THREE.Box3();
+        const pt = new THREE.Vector3();
+        for (let i = 0; i < list.length; i++) {
+          pt.set(list[i].x, list[i].y + 0.7, list[i].z);
+          box.expandByPoint(pt);
+        }
+        box.expandByScalar(1.6);
+        const sph = new THREE.Sphere();
+        box.getBoundingSphere(sph);
+        mesh.geometry = mesh.geometry.clone();
+        mesh.geometry.boundingSphere = sph;
+        mesh.frustumCulled = true;
+      }
+
+      const arenaCrowdGroup = new THREE.Group();
+      scene.add(arenaCrowdGroup);
+
+      // Load Blender 3D Auditorium Seat + 3 Lower-Bowl Fan Archetypes + Upper-Bowl LOD Fan (instant, non-blocking!)
+      const arenaLoader = new THREE.GLTFLoader();
+      const loadArenaGLB = (file) => new Promise((res, rej) => arenaLoader.load('./assets/arena/' + file, res, undefined, rej));
+      const extractSingleMesh = (gltf) => {
+        let found = null;
+        gltf.scene.traverse(o => { if (!found && o.isMesh) found = o; });
+        return found;
+      };
+
       const _d = new THREE.Object3D();
       const _c = new THREE.Color();
-      for (let i = 0; i < N; i++) {
-        const st = seats[i];
-        _d.position.set(st.x, st.y, st.z);
-        _d.rotation.set(0, Math.atan2(-st.x, -st.z), 0);
-        _d.scale.setScalar(st.upper ? 0.92 : 1.0);
-        _d.updateMatrix();
-        torsoInst.setMatrixAt(i, _d.matrix);
-        _c.setHex(fanPalette[Math.floor(rng() * fanPalette.length)]).multiplyScalar(st.upper ? 0.55 : 0.78);
-        torsoInst.setColorAt(i, _c);
-        _d.position.set(st.x, st.y + 0.33, st.z);
-        _d.updateMatrix();
-        headInst.setMatrixAt(i, _d.matrix);
+
+      Promise.all([
+        loadArenaGLB('stadium_seat.glb'),
+        loadArenaGLB('npc_fan_a.glb'),
+        loadArenaGLB('npc_fan_b.glb'),
+        loadArenaGLB('npc_fan_c.glb'),
+        loadArenaGLB('npc_fan_far.glb'),
+      ]).then(([seatGLB, fanAGLB, fanBGLB, fanCGLB, fanFarGLB]) => {
+        const seatMesh = extractSingleMesh(seatGLB);
+        if (seatMesh) {
+          const seatMat = new THREE.MeshStandardMaterial({
+            color: 0xffffff, vertexColors: true, roughness: 0.62, metalness: 0.16, envMapIntensity: 0.4
+          });
+          for (const isFront of [true, false]) {
+            const sub = allSeats.filter(s => s.frontHalf === isFront && (!s.upper || !s.occupied));
+            if (!sub.length) continue;
+            const inst = new THREE.InstancedMesh(seatMesh.geometry, seatMat, sub.length);
+            for (let i = 0; i < sub.length; i++) {
+              const st = sub[i];
+              _d.position.set(st.x, st.y, st.z);
+              _d.rotation.set(0, st.yaw, 0);
+              _d.scale.setScalar(st.scale);
+              _d.updateMatrix();
+              inst.setMatrixAt(i, _d.matrix);
+            }
+            inst.instanceMatrix.needsUpdate = true;
+            computeInstancedSphere(inst, sub);
+            arenaCrowdGroup.add(inst);
+          }
+        }
+
+        // Lower Bowl (Tier 0): full smooth-shaded 3-archetype sculpted Blender spectators
+        const fanGLBs = [fanAGLB, fanBGLB, fanCGLB];
+        fanGLBs.forEach((fGlb, archIdx) => {
+          const fm = extractSingleMesh(fGlb);
+          if (!fm) return;
+          const crowdMat = makeCrowdMaterial(fm.material);
+          for (const isFront of [true, false]) {
+            const sub = allSeats.filter(s => s.occupied && !s.upper && s.arch === archIdx && s.frontHalf === isFront);
+            if (!sub.length) continue;
+            const inst = new THREE.InstancedMesh(fm.geometry, crowdMat, sub.length);
+            for (let i = 0; i < sub.length; i++) {
+              const st = sub[i];
+              _d.position.set(st.x, st.y, st.z);
+              _d.rotation.set(0, st.yaw, 0);
+              _d.scale.setScalar(st.scale);
+              _d.updateMatrix();
+              inst.setMatrixAt(i, _d.matrix);
+              _c.setHex(st.colHex);
+              inst.setColorAt(i, _c);
+            }
+            inst.instanceMatrix.needsUpdate = true;
+            if (inst.instanceColor) inst.instanceColor.needsUpdate = true;
+            computeInstancedSphere(inst, sub);
+            arenaCrowdGroup.add(inst);
+          }
+        });
+
+        // Upper Bowl (Tiers 1 & 2, 21-32m away): fast 298-tri LOD spectators with identical GPU wave/ovation!
+        const farMesh = extractSingleMesh(fanFarGLB);
+        if (farMesh) {
+          const farMat = makeCrowdMaterial(farMesh.material);
+          for (const isFront of [true, false]) {
+            const sub = allSeats.filter(s => s.occupied && s.upper && s.frontHalf === isFront);
+            if (!sub.length) continue;
+            const inst = new THREE.InstancedMesh(farMesh.geometry, farMat, sub.length);
+            for (let i = 0; i < sub.length; i++) {
+              const st = sub[i];
+              _d.position.set(st.x, st.y, st.z);
+              _d.rotation.set(0, st.yaw, 0);
+              _d.scale.setScalar(st.scale);
+              _d.updateMatrix();
+              inst.setMatrixAt(i, _d.matrix);
+              _c.setHex(st.colHex);
+              inst.setColorAt(i, _c);
+            }
+            inst.instanceMatrix.needsUpdate = true;
+            if (inst.instanceColor) inst.instanceColor.needsUpdate = true;
+            computeInstancedSphere(inst, sub);
+            arenaCrowdGroup.add(inst);
+          }
+        }
+        window.__ARENA_CROWD_READY = true;
+      }).catch(err => console.warn('[Arena Crowd GLB]', err));
+
+      // =====================================================================
+      // AAA PHASE 1: COURTSIDE CAST, OFFICIALS, LIVE 3D DESK SCOREBOARD,
+      //   ROTATING WTT TROPHY PODIUM, TOWEL BOXES, COACHES & PHOTO FLASHES
+      // =====================================================================
+      const courtsideGroup = new THREE.Group();
+      scene.add(courtsideGroup);
+
+      // 1. Live 3D Courtside Digital Scoreboard Texture (mounted on Umpire Desk housing!)
+      const deskScoreCanvas = document.createElement('canvas');
+      deskScoreCanvas.width = 512; deskScoreCanvas.height = 192;
+      const dsg = deskScoreCanvas.getContext('2d');
+      const deskScoreTex = new THREE.CanvasTexture(deskScoreCanvas);
+      deskScoreTex.encoding = THREE.sRGBEncoding;
+
+      function drawDeskScore(p1Name = 'P1', p2Name = 'CPU', s1 = 0, s2 = 0, p1 = 0, p2 = 0, server = 1) {
+        dsg.fillStyle = '#070913';
+        dsg.fillRect(0, 0, 512, 192);
+        // Orange WTT header strip
+        const g = dsg.createLinearGradient(0, 0, 512, 0);
+        g.addColorStop(0, '#c2410c'); g.addColorStop(0.5, '#f97316'); g.addColorStop(1, '#c2410c');
+        dsg.fillStyle = g;
+        dsg.fillRect(0, 0, 512, 36);
+        dsg.fillStyle = '#ffffff';
+        dsg.font = '900 18px Orbitron, Arial, sans-serif';
+        dsg.textAlign = 'center'; dsg.textBaseline = 'middle';
+        dsg.fillText('WTT FINALS  •  HONG KONG 2026', 256, 19);
+
+        // Divider
+        dsg.strokeStyle = 'rgba(251,146,60,0.45)'; dsg.lineWidth = 2;
+        dsg.beginPath(); dsg.moveTo(256, 44); dsg.lineTo(256, 182); dsg.stroke();
+
+        const short1 = String(p1Name || 'P1').slice(0, 6).toUpperCase();
+        const short2 = String(p2Name || 'CPU').slice(0, 6).toUpperCase();
+
+        // Left side (P1)
+        dsg.fillStyle = '#94a3b8'; dsg.font = '700 20px Arial, sans-serif'; dsg.textAlign = 'center';
+        dsg.fillText(short1, 128, 64);
+        dsg.fillStyle = '#ffffff'; dsg.font = '900 72px Orbitron, Arial, sans-serif';
+        dsg.fillText(String(p1), 146, 134);
+        dsg.fillStyle = '#fb923c'; dsg.font = '900 28px Orbitron, Arial, sans-serif';
+        dsg.fillText(String(s1), 46, 136);
+        if (server === 1) {
+          dsg.fillStyle = '#facc15';
+          dsg.beginPath(); dsg.arc(226, 62, 7, 0, Math.PI * 2); dsg.fill();
+        }
+
+        // Right side (CPU)
+        dsg.fillStyle = '#94a3b8'; dsg.font = '700 20px Arial, sans-serif';
+        dsg.fillText(short2, 384, 64);
+        dsg.fillStyle = '#ffffff'; dsg.font = '900 72px Orbitron, Arial, sans-serif';
+        dsg.fillText(String(p2), 366, 134);
+        dsg.fillStyle = '#fb923c'; dsg.font = '900 28px Orbitron, Arial, sans-serif';
+        dsg.fillText(String(s2), 466, 136);
+        if (server === 2) {
+          dsg.fillStyle = '#facc15';
+          dsg.beginPath(); dsg.arc(286, 62, 7, 0, Math.PI * 2); dsg.fill();
+        }
+        deskScoreTex.needsUpdate = true;
       }
-      torsoInst.instanceMatrix.needsUpdate = true;
-      torsoInst.instanceColor.needsUpdate = true;
-      headInst.instanceMatrix.needsUpdate = true;
-      scene.add(torsoInst, headInst);
+      drawDeskScore('WANG', 'FAN', 0, 0, 0, 0, 1);
+
+      let headUmpireObj = null;
+      let rotatingTrophyObj = null;
+      const coachRefs = [];
+
+      // 2. Live DSLR Camera Flash Pool (soft optical bokeh flash at 4 photographer lenses + 8 grandstand seats!)
+      const flashCanvas = document.createElement('canvas'); flashCanvas.width = 128; flashCanvas.height = 128;
+      const flg = flashCanvas.getContext('2d');
+      const flGrd = flg.createRadialGradient(64, 64, 1, 64, 64, 60);
+      flGrd.addColorStop(0, 'rgba(255,255,255,0.95)');
+      flGrd.addColorStop(0.16, 'rgba(240,248,255,0.72)');
+      flGrd.addColorStop(0.42, 'rgba(185,222,255,0.20)');
+      flGrd.addColorStop(1, 'rgba(180,220,255,0)');
+      flg.fillStyle = flGrd; flg.fillRect(0, 0, 128, 128);
+      // Soft optical anamorphic horizontal gleam (authentic broadcast lens flare, never harsh reticle!)
+      const hGrd = flg.createLinearGradient(12, 64, 116, 64);
+      hGrd.addColorStop(0, 'rgba(200,230,255,0)');
+      hGrd.addColorStop(0.5, 'rgba(255,255,255,0.45)');
+      hGrd.addColorStop(1, 'rgba(200,230,255,0)');
+      flg.fillStyle = hGrd; flg.fillRect(12, 61, 104, 6);
+      const flashTex = new THREE.CanvasTexture(flashCanvas);
+
+      const photographerAnchors = [
+        { x: -4.95, z: -5.45 },
+        { x:  4.95, z: -5.45 },
+        { x: -4.95, z:  5.40 },
+        { x:  4.95, z:  5.40 },
+      ];
+      const photoFlashes = [];
+      for (let i = 0; i < 12; i++) {
+        const spMat = new THREE.SpriteMaterial({
+          map: flashTex, transparent: true, opacity: 0, depthWrite: false,
+          blending: THREE.AdditiveBlending, toneMapped: false
+        });
+        const sp = new THREE.Sprite(spMat);
+        sp.visible = false;
+        courtsideGroup.add(sp);
+        photoFlashes.push({ sp, life: 0, maxLife: 0.14, isCourtside: i < 4, anchorIdx: i % 4 });
+      }
+      function triggerPhotoFlashes(count = 4) {
+        let fired = 0;
+        for (let i = 0; i < photoFlashes.length && fired < count; i++) {
+          const pf = photoFlashes[(i + Math.floor(Math.random() * photoFlashes.length)) % photoFlashes.length];
+          if (pf.life > 0.02) continue;
+          if (pf.isCourtside) {
+            const a = photographerAnchors[pf.anchorIdx];
+            const ang = Math.atan2(-a.x, -a.z);
+            pf.sp.position.set(a.x + Math.sin(ang) * 0.56, 1.15, a.z + Math.cos(ang) * 0.56);
+            pf.sp.scale.setScalar(0.75 + Math.random() * 0.42);
+          } else {
+            const rAng = Math.random() * Math.PI * 2;
+            const rad = 15.0 + Math.random() * 11.0;
+            const yH = 1.4 + Math.random() * 9.0;
+            pf.sp.position.set(Math.cos(rAng) * rad, yH, Math.sin(rAng) * rad);
+            pf.sp.scale.setScalar(1.15 + Math.random() * 0.95);
+          }
+          pf.maxLife = 0.11 + Math.random() * 0.08;
+          pf.life = pf.maxLife;
+          pf.sp.visible = true;
+          fired++;
+        }
+      }
+
+      // 3. Dedicated Golden Showcase Light & Floor Halo for WTT Finals Trophy Podium!
+      const trophyPos = new THREE.Vector3(3.85, 0, -3.55);
+      const trophyLight = new THREE.PointLight(0xffd37a, 1.45, 5.2, 1.6);
+      trophyLight.position.set(trophyPos.x, 2.35, trophyPos.z);
+      courtsideGroup.add(trophyLight);
+      const trophyHalo = new THREE.Mesh(
+        new THREE.RingGeometry(0.44, 0.58, 32),
+        new THREE.MeshBasicMaterial({ color: 0xf97316, transparent: true, opacity: 0.48, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false })
+      );
+      trophyHalo.rotation.x = -Math.PI / 2;
+      trophyHalo.position.set(trophyPos.x, 0.010, trophyPos.z);
+      courtsideGroup.add(trophyHalo);
+
+      function tintHumanGLB(rootObj, hexCol) {
+        const tc = new THREE.Color(hexCol).multiplyScalar(0.68);
+        rootObj.traverse(o => {
+          if (!o.isMesh || !o.geometry.attributes.color || !o.geometry.attributes.uv) return;
+          if (!o.geometry.userData._clonedForTint) {
+            o.geometry = o.geometry.clone();
+            o.geometry.userData._clonedForTint = true;
+          }
+          const g = o.geometry;
+          const ca = g.attributes.color, ua = g.attributes.uv;
+          // Store normalized Float32 RGB base colors using Three.js getX/Y/Z (handles Uint16 RGBA itemSize=4 cleanly!)
+          if (!g.userData.baseRGB) {
+            const arr = new Float32Array(ca.count * 3);
+            for (let k = 0; k < ca.count; k++) {
+              arr[k * 3]     = ca.getX(k);
+              arr[k * 3 + 1] = ca.getY(k);
+              arr[k * 3 + 2] = ca.getZ(k);
+            }
+            g.userData.baseRGB = arr;
+            // Replace with clean Float32 RGB BufferAttribute so setXYZ writes exact linear values!
+            g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(arr), 3));
+          }
+          const outCa = g.attributes.color;
+          const base = g.userData.baseRGB;
+          for (let k = 0; k < outCa.count; k++) {
+            if (ua.getX(k) > 0.50) {
+              outCa.setXYZ(k, base[k * 3] * tc.r, base[k * 3 + 1] * tc.g, base[k * 3 + 2] * tc.b);
+            }
+          }
+          outCa.needsUpdate = true;
+        });
+      }
+
+      function prepCourtsideMesh(rootObj, envBoost = 0.55) {
+        rootObj.traverse(o => {
+          if (!o.isMesh) return;
+          if (o.material) {
+            o.material = o.material.clone();
+            o.material.vertexColors = true;
+            o.material.envMapIntensity = envBoost;
+          }
+          o.castShadow = !IS_MOBILE;
+          o.receiveShadow = true;
+        });
+      }
+
+      // Load all 6 Courtside Hero Blender 3D Models asynchronously!
+      Promise.all([
+        loadArenaGLB('umpire_desk.glb'),
+        loadArenaGLB('npc_umpire.glb'),
+        loadArenaGLB('npc_coach.glb'),
+        loadArenaGLB('npc_photographer.glb'),
+        loadArenaGLB('towel_box.glb'),
+        loadArenaGLB('wtt_trophy_podium.glb'),
+      ]).then(([deskGLB, umpGLB, coachGLB, photoGLB, towelGLB, trophyGLB]) => {
+        // A. Umpire Desk + Head & Assistant Umpire + Live 3D Scoreboard at (-3.55, 0, 0) facing +X
+        const umpStation = new THREE.Group();
+        umpStation.position.set(-3.55, 0, 0);
+        umpStation.rotation.y = Math.PI / 2;
+
+        const deskObj = deskGLB.scene;
+        prepCourtsideMesh(deskObj, 0.75);
+        umpStation.add(deskObj);
+
+        // Live 3D LED Scoreboard Screen mounted flush on front of desk scoreboard housing
+        const scoreMat = new THREE.MeshBasicMaterial({ map: deskScoreTex, toneMapped: false });
+        const scoreScreen = new THREE.Mesh(new THREE.PlaneGeometry(0.58, 0.20), scoreMat);
+        scoreScreen.position.set(0, 0.895, 0.204);
+        umpStation.add(scoreScreen);
+
+        // Head Umpire (-0.38) & Assistant Umpire (+0.38) seated cleanly behind desk
+        const headUmp = umpGLB.scene.clone(true);
+        prepCourtsideMesh(headUmp, 0.45);
+        headUmp.position.set(-0.38, 0, -0.44);
+        umpStation.add(headUmp);
+        headUmpireObj = headUmp;
+
+        const asstUmp = umpGLB.scene.clone(true);
+        prepCourtsideMesh(asstUmp, 0.45);
+        asstUmp.position.set(0.38, 0, -0.44);
+        umpStation.add(asstUmp);
+
+        courtsideGroup.add(umpStation);
+
+        // B. Rotating Gleaming Metallic WTT Finals Hong Kong Trophy & Obsidian Podium
+        const tpRoot = trophyGLB.scene;
+        tpRoot.position.copy(trophyPos);
+        tpRoot.rotation.y = -0.45;
+        tpRoot.traverse(o => {
+          if (!o.isMesh) return;
+          o.material = o.material.clone();
+          o.material.vertexColors = true;
+          if (o.name === 'Trophy') {
+            o.material.roughness = 0.14;
+            o.material.metalness = 0.92;
+            o.material.envMapIntensity = 1.65;
+            rotatingTrophyObj = o;
+          } else {
+            o.material.roughness = 0.28;
+            o.material.metalness = 0.35;
+            o.material.envMapIntensity = 0.95;
+          }
+          o.castShadow = !IS_MOBILE;
+          o.receiveShadow = true;
+        });
+        courtsideGroup.add(tpRoot);
+
+        // C. 2 Branded WTT Player Towel Boxes behind player corners
+        [[-3.85, 3.25, 0.35], [-3.85, -3.25, Math.PI - 0.35]].forEach(([tx, tz, ry]) => {
+          const tb = towelGLB.scene.clone(true);
+          prepCourtsideMesh(tb, 0.6);
+          tb.position.set(tx, 0, tz);
+          tb.rotation.y = ry;
+          courtsideGroup.add(tb);
+        });
+
+        // D. 2 Courtside Coaches in authentic mid-side coaching boxes (clear of corner photographers!)
+        [
+          { x: -4.85, z:  2.75, col: 0xb91c1c, side: 1 },
+          { x: -4.85, z: -2.75, col: 0x1d4ed8, side: 2 },
+        ].forEach(cfg => {
+          const co = coachGLB.scene.clone(true);
+          prepCourtsideMesh(co, 0.45);
+          tintHumanGLB(co, cfg.col);
+          co.position.set(cfg.x, 0, cfg.z);
+          co.rotation.y = Math.atan2(-cfg.x, -cfg.z);
+          courtsideGroup.add(co);
+          coachRefs.push({ obj: co, side: cfg.side, baseY: 0, reactTimer: 0 });
+        });
+
+        // E. 4 Courtside Sports Photographers with white 70-200mm telephoto lenses on monopods
+        photographerAnchors.forEach(a => {
+          const ph = photoGLB.scene.clone(true);
+          prepCourtsideMesh(ph, 0.65);
+          ph.position.set(a.x, 0, a.z);
+          ph.rotation.y = Math.atan2(-a.x, -a.z);
+          courtsideGroup.add(ph);
+        });
+
+        window.__ARENA_COURTSIDE_READY = true;
+      }).catch(err => console.warn('[Arena Courtside GLB]', err));
 
       return {
         ribbonTex,
-        cheer() { crowdUniforms.applause.value = 1.0; },
-        update(dt, nowSec) {
-          ribbonTex.offset.x = (ribbonTex.offset.x + dt * 0.028) % 1;
+        cheer(strength = 1.0) {
+          crowdUniforms.applause.value = Math.max(crowdUniforms.applause.value, Math.min(1.2, strength));
+          triggerPhotoFlashes(strength > 0.85 ? 5 : 2);
+        },
+        triggerWave() {
+          waveActive = true;
+          waveTimer = 0;
+          crowdUniforms.waveAmp.value = 1.0;
+          triggerPhotoFlashes(7);
+        },
+        setOvation(active) {
+          ovationTarget = active ? 1.0 : 0.0;
+          if (active) triggerPhotoFlashes(10);
+        },
+        triggerFlash(count = 4) { triggerPhotoFlashes(count); },
+        updateDeskScore(p1Name, p2Name, s1, s2, p1, p2, server) {
+          drawDeskScore(p1Name, p2Name, s1, s2, p1, p2, server);
+        },
+        setCoachTeamColors(p1Hex, p2Hex) {
+          coachRefs.forEach(c => tintHumanGLB(c.obj, c.side === 1 ? p1Hex : p2Hex));
+        },
+        onPointWin(winnerSide) {
+          coachRefs.forEach(c => { if (c.side === winnerSide) c.reactTimer = 0.85; });
+        },
+        update(dt, nowSec, ballZ = 0, rallyHits = 0) {
+          // Scroll balcony LED ribbons smoothly left-to-right
+          ribbonTex.offset.x = (ribbonTex.offset.x - dt * 0.024 + 1) % 1;
           crowdUniforms.crowdTime.value = nowSec;
           if (crowdUniforms.applause.value > 0.005) {
-            crowdUniforms.applause.value = Math.max(0, crowdUniforms.applause.value - dt * 0.65);
+            crowdUniforms.applause.value = Math.max(0, crowdUniforms.applause.value - dt * 0.55);
+          }
+          // Smooth standing ovation interpolation
+          crowdUniforms.ovation.value += (ovationTarget - crowdUniforms.ovation.value) * Math.min(1, dt * 3.8);
+          // Smooth rally lean-in tension
+          const heatTgt = Math.min(1.0, (rallyHits || 0) / 8.0);
+          crowdUniforms.rallyHeat.value += (heatTgt - crowdUniforms.rallyHeat.value) * Math.min(1, dt * 2.5);
+
+          // 360-degree cascading Mexican Wave sweep
+          if (waveActive) {
+            waveTimer += dt;
+            crowdUniforms.waveAngle.value = (waveTimer * 2.35) % (Math.PI * 2);
+            const env = waveTimer < 0.4 ? (waveTimer / 0.4) : (waveTimer > 2.9 ? Math.max(0, 1 - (waveTimer - 2.9) / 0.7) : 1.0);
+            crowdUniforms.waveAmp.value = env;
+            if (waveTimer > 3.6) { waveActive = false; crowdUniforms.waveAmp.value = 0; }
+          }
+
+          // Smoothly rotate gleaming metallic WTT Finals trophy & pulse halo
+          if (rotatingTrophyObj) rotatingTrophyObj.rotation.y = nowSec * 0.52;
+          trophyHalo.material.opacity = 0.36 + 0.16 * Math.sin(nowSec * 2.8);
+
+          // Subtle Head Umpire tracking of rally ball along table length
+          if (headUmpireObj) {
+            const tgtYaw = THREE.MathUtils.clamp(-ballZ * 0.08, -0.18, 0.18);
+            headUmpireObj.rotation.y += (tgtYaw - headUmpireObj.rotation.y) * Math.min(1, dt * 5.0);
+          }
+
+          // Courtside coaches react subtly on point wins
+          coachRefs.forEach(c => {
+            if (c.reactTimer > 0) {
+              c.reactTimer = Math.max(0, c.reactTimer - dt);
+              c.obj.position.y = Math.sin((1 - c.reactTimer / 0.85) * Math.PI * 2) * 0.035;
+            } else {
+              c.obj.position.y = 0;
+            }
+          });
+
+          // Continuous subtle camera flashes during standing ovation celebration
+          if (ovationTarget > 0.5 && Math.random() < dt * 9.0) triggerPhotoFlashes(2);
+
+          // Update active DSLR flash sprites
+          for (let i = 0; i < photoFlashes.length; i++) {
+            const pf = photoFlashes[i];
+            if (pf.life > 0) {
+              pf.life = Math.max(0, pf.life - dt);
+              const u = pf.life / pf.maxLife;
+              pf.sp.material.opacity = u * u;
+              if (pf.life <= 0) pf.sp.visible = false;
+            }
           }
         }
       };
     })();
-
-    // Umpire Chair & Official
-    const umpGroup = new THREE.Group();
-    umpGroup.position.set(-3.1, 0, 0);
-    const uChair = new THREE.Mesh(new THREE.BoxGeometry(0.48, 1.05, 0.48), baseFinish);
-    uChair.position.y = 0.52; umpGroup.add(uChair);
-    const uBody = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.16, 0.45, 10), new THREE.MeshStandardMaterial({ color: 0x1e3a8a }));
-    uBody.position.y = 1.28; umpGroup.add(uBody);
-    const uHead = new THREE.Mesh(new THREE.SphereGeometry(0.1, 12, 12), new THREE.MeshStandardMaterial({ color: 0xe8b896 }));
-    uHead.position.y = 1.62; umpGroup.add(uHead);
-    scene.add(umpGroup);
 
     // Golden Emperor Boss Aura Ring (illuminates beneath Final Boss Liu Guoliang!)
     const bossAuraRing = new THREE.Mesh(
@@ -1924,6 +2517,7 @@
         }
       }
       const p = THREE.MathUtils.clamp(powerLevel, 1, 3);
+      if (p >= 2) grandstand.triggerFlash(p >= 3 ? 6 : 3);
       // Camera shake & FOV kick scaled by hit power
       const shakeAmt = p >= 3 ? 0.17 : (p === 2 ? 0.10 : 0.055);
       state.camShake = Math.max(state.camShake || 0, shakeAmt);
@@ -4904,6 +5498,11 @@
       m.maxSpeedKmh = 0; m.perfectCount = 0;
 
       preparePoint();
+      grandstand.setOvation(false);
+      grandstand.setCoachTeamColors(
+        (CHAR_META[playerRig.charKey] && CHAR_META[playerRig.charKey].accent) || 0xb91c1c,
+        (CHAR_META[wangRig.charKey] && CHAR_META[wangRig.charKey].accent) || 0x1d4ed8
+      );
       sfx.playCrowd();
       if (state.enemyChar === 'liuguoliang') {
         showBanner('👑 FINAL BOSS 降臨：劉國梁！', `${state.playerName} 挑戰不懂球的胖子 • 全屬性 99 終極對決`, 2.2);
@@ -4929,6 +5528,9 @@
       document.getElementById('p2-serve-dot').className = m.server === 2
         ? 'w-2 h-2 rounded-full bg-orange-400 shrink-0 shadow-[0_0_6px_#fb923c]' : 'w-2 h-2 rounded-full bg-slate-700 shrink-0';
       document.getElementById('p1-mom-bar').style.width = m.p1Momentum + '%';
+      const p1Label = (CHAR_META[playerRig.charKey] && CHAR_META[playerRig.charKey].shortName) || state.playerName || 'P1';
+      const p2Label = (CHAR_META[wangRig.charKey] && CHAR_META[wangRig.charKey].shortName) || state.aiName || 'CPU';
+      grandstand.updateDeskScore(p1Label, p2Label, m.p1Sets, m.p2Sets, m.p1Pts, m.p2Pts, m.server);
       const uBtn = document.getElementById('btn-ult');
       const sk = getPlayerSkillMeta(playerRig.charKey);
       const pct = Math.min(100, Math.round(m.p1Momentum));
@@ -5610,11 +6212,12 @@
       const m = state.match;
       updateIncomingSpinCue(false);
 
+      grandstand.onPointWin(winnerId);
       if (winnerId === 1) {
         m.p1Pts += 1; m.p1Momentum = Math.min(100, m.p1Momentum + 15);
         triggerSwingAnim(playerRig, 'celebrate_roar', null);
         sfx.playCrowd();
-        grandstand.cheer();
+        grandstand.cheer(m.rallyHits >= 5 ? 1.15 : 0.9);
 
         if (m.wangMissedError || reason.includes('下網') || reason.includes('出界') || (m.p1Pts >= 9 && Math.random() < 0.55)) {
           wangRig.pos.set(THREE.MathUtils.clamp(wangRig.pos.x, -0.55, 0.55), 0, -1.62);
@@ -5630,6 +6233,7 @@
         showBanner(`${state.playerName} 得分！`, reason, 1.2);
       } else {
         m.p2Pts += 1;
+        grandstand.cheer(0.55);
         if (m.rallyHits >= 4 || m.p2Pts >= 9 || Math.random() < 0.65) {
           triggerSwingAnim(wangRig, 'celebrate_roar', null);
           showWangBubble('🔥 握拳怒吼：CHO!!', 1.4);
@@ -5651,6 +6255,7 @@
       if (p1Set || p2Set) {
         m.setHistory.push(`${m.p1Pts}-${m.p2Pts}`);
         if (p1Set) m.p1Sets += 1; else m.p2Sets += 1;
+        grandstand.triggerWave();
         if (m.p1Sets >= m.setsToWin || m.p2Sets >= m.setsToWin) {
           updateScorebug();
           finishMatch(m.p1Sets >= m.setsToWin);
@@ -5712,7 +6317,9 @@
         triggerSwingAnim(wangRig, 'react_wrysmile', null);
         showWangBubble('😅 苦笑致意，下場再戰！', 3.5);
         showBanner('🏆 WTT 冠軍誕生！', `${state.playerName} ${m.p1Sets}-${m.p2Sets} 奪得香港總決賽冠軍！`, 4.8);
-        grandstand.cheer();
+        grandstand.cheer(1.2);
+        grandstand.setOvation(true);
+        grandstand.triggerWave();
         sfx.playCrowdRoar(1.0);
       } else {
         triggerSwingAnim(wangRig, 'celebrate_win_5s', null);
@@ -5748,6 +6355,7 @@
       sc.launchTime = sk.launchTime;
       m.p1Momentum = 0;
       updateScorebug();
+      grandstand.triggerWave();
 
       const playSide = playerRig.leftHanded ? -1 : 1;
       const bx = THREE.MathUtils.clamp(state.ball.pos.x, -0.78, 0.78);
@@ -6210,7 +6818,8 @@
 
       spectators.forEach(s => { s.mesh.position.y = s.baseY + Math.abs(Math.sin(nowSec * 4 + s.phase)) * 0.11; });
 
-      grandstand.update(dt, nowSec);
+      grandstand.update(dt, nowSec, state.ball.pos.z, state.match.rallyHits);
+      if (!window.__WTT_ARENA) window.__WTT_ARENA = { grandstand, camera, renderer, scene, state, finishMatch, launchMatch, updateScorebug };
       const bossRig = playerRig.charKey === 'liuguoliang' ? playerRig : (wangRig.charKey === 'liuguoliang' ? wangRig : null);
       if (bossRig) {
         bossAuraRing.visible = true;
