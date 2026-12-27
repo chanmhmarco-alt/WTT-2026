@@ -2818,115 +2818,9 @@
         bladeTilt: 0,
         offHandWorldPos: new THREE.Vector3(0, 1.0, startZ),
         headWorldPos: new THREE.Vector3(0, 1.55, startZ),
-        celebHand: buildCelebHand(),
-        faceExpr: buildFaceExprRig()
+        playRelWristSmooth: null,
+        offRelWristSmooth: null
       };
-    }
-
-    function buildCelebHand() {
-      const g = new THREE.Group();
-      const skinMat = new THREE.MeshStandardMaterial({ color: 0xf2c6a4, roughness: 0.54, metalness: 0.04 });
-      const palmMat = new THREE.MeshStandardMaterial({ color: 0xe6b28f, roughness: 0.62, metalness: 0.02 });
-      const wrist = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.028, 0.036, 10), skinMat);
-      wrist.position.set(0, -0.012, 0);
-      g.add(wrist);
-      const palm = new THREE.Mesh(new THREE.BoxGeometry(0.072, 0.080, 0.024), palmMat);
-      palm.position.set(0, 0.038, 0);
-      g.add(palm);
-
-      function makeFinger(x, y, len, rad) {
-        const piv = new THREE.Group();
-        piv.position.set(x, y, 0.002);
-        const knk = new THREE.Mesh(new THREE.SphereGeometry(rad * 1.05, 8, 8), skinMat);
-        piv.add(knk);
-        const seg1 = new THREE.Mesh(new THREE.CylinderGeometry(rad * 0.90, rad, len * 0.56, 8), skinMat);
-        seg1.position.y = len * 0.28;
-        piv.add(seg1);
-        const mid = new THREE.Group();
-        mid.position.y = len * 0.56;
-        const seg2 = new THREE.Mesh(new THREE.CylinderGeometry(rad * 0.72, rad * 0.88, len * 0.46, 8), skinMat);
-        seg2.position.y = len * 0.23;
-        mid.add(seg2);
-        const tip = new THREE.Mesh(new THREE.SphereGeometry(rad * 0.72, 8, 8), skinMat);
-        tip.position.y = len * 0.46;
-        mid.add(tip);
-        piv.add(mid);
-        piv.userData.mid = mid;
-        g.add(piv);
-        return piv;
-      }
-
-      // Basis: +Y fingers up, +Z palm facing camera, +X inward toward face (screen-right), -X outward (screen-left)
-      const thumb  = makeFinger( 0.038, 0.032, 0.058, 0.0098);
-      const index  = makeFinger( 0.025, 0.076, 0.078, 0.0086);
-      const middle = makeFinger( 0.007, 0.078, 0.084, 0.0088);
-      const ring   = makeFinger(-0.011, 0.075, 0.074, 0.0082);
-      const pinky  = makeFinger(-0.028, 0.068, 0.060, 0.0074);
-      g.scale.setScalar(1.42);
-      g.visible = false;
-      scene.add(g);
-      return { group: g, thumb, index, middle, ring, pinky };
-    }
-
-    function setCelebHandPose(ch, pose) {
-      if (!ch) return;
-      ch.group.scale.setScalar(1.42);
-      const setF = (f, curlX, spreadZ, midMul = 0.92) => {
-        f.rotation.set(curlX, 0, spreadZ);
-        if (f.userData.mid) f.userData.mid.rotation.x = curlX * midMul;
-      };
-      if (pose === 'point') {
-        // Index straight pointing diagonally up-left along forearm; thumb & other 3 tightly curled
-        setF(ch.thumb,  1.25,  0.48, 0.75);
-        setF(ch.index,  0.00,  0.00, 0.00);
-        setF(ch.middle, 1.72,  0.00);
-        setF(ch.ring,   1.78,  0.00);
-        setF(ch.pinky,  1.82,  0.00);
-      } else if (pose === 'count1') {
-        // Video 00:12 "1": Index straight up, thumb folded over curled middle/ring/pinky
-        setF(ch.thumb,  1.38,  0.58, 0.70);
-        setF(ch.index,  0.00, -0.02, 0.00);
-        setF(ch.middle, 1.74,  0.00);
-        setF(ch.ring,   1.80,  0.00);
-        setF(ch.pinky,  1.84,  0.00);
-      } else if (pose === 'count2') {
-        // Video 00:13 "2": Index + Middle crisp wide V, thumb/ring/pinky cleanly curled
-        setF(ch.thumb,  1.38,  0.58, 0.70);
-        setF(ch.index,  0.00, -0.18, 0.00);
-        setF(ch.middle, 0.00,  0.18, 0.00);
-        setF(ch.ring,   1.80,  0.00);
-        setF(ch.pinky,  1.84,  0.00);
-      } else if (pose === 'count3') {
-        // Video 00:14-00:16 "3": Thumb + Index + Middle wide spread, ring & pinky curled!
-        setF(ch.thumb,  0.06, -0.68, 0.15);
-        setF(ch.index,  0.00, -0.14, 0.00);
-        setF(ch.middle, 0.00,  0.22, 0.00);
-        setF(ch.ring,   1.80,  0.00);
-        setF(ch.pinky,  1.84,  0.00);
-      } else {
-        setF(ch.thumb,  0.42, -0.30, 0.50);
-        setF(ch.index,  0.42,  0.00, 0.50);
-        setF(ch.middle, 0.48,  0.00, 0.50);
-        setF(ch.ring,   0.52,  0.00, 0.50);
-        setF(ch.pinky,  0.56,  0.00, 0.50);
-      }
-    }
-
-    function buildFaceExprRig() {
-      const g = new THREE.Group();
-      const browMat  = new THREE.MeshBasicMaterial({ color: 0x1e1612, transparent: true, opacity: 0.88 });
-      const mouthMat = new THREE.MeshBasicMaterial({ color: 0x3b1316, transparent: true, opacity: 0.90 });
-      const browL = new THREE.Mesh(new THREE.BoxGeometry(0.032, 0.0075, 0.006), browMat);
-      browL.position.set( 0.026, 0.036, 0.004);
-      const browR = new THREE.Mesh(new THREE.BoxGeometry(0.032, 0.0075, 0.006), browMat);
-      browR.position.set(-0.026, 0.036, 0.004);
-      const mouth = new THREE.Mesh(new THREE.SphereGeometry(0.015, 12, 8), mouthMat);
-      mouth.position.set(0, -0.028, 0.003);
-      mouth.scale.set(1.1, 0.35, 0.35);
-      g.add(browL, browR, mouth);
-      g.visible = false;
-      scene.add(g);
-      return { group: g, browL, browR, mouth };
     }
 
     function _applyLoadedRigCharacter(rig, safeKey) {
@@ -2947,6 +2841,10 @@
       });
       rig.playWristSmooth = null;
       rig.offWristSmooth = null;
+      rig.playRelWristSmooth = null;
+      rig.offRelWristSmooth = null;
+      rig.playPoleSmooth = null;
+      rig.offPoleSmooth = null;
       if (typeof updateBiomechanicalRig === 'function') {
         updateBiomechanicalRig(rig, 0.016, performance.now() * 0.001);
       }
@@ -3733,83 +3631,68 @@
           backFootPitch = 0.34 * (1 - k);
         }
       } else if (rig.swingType === 'celebrate_win_5s') {
-        // VIDEO-EXACT 5.0s POST-MATCH CELEBRATION (Harimoto Asian Games 00:02.0-00:16.0, ALWAYS screen-left arm!)
-        if (p >= 0.25 && rig.paddleGroup) rig.paddleGroup.visible = false;
-        if (p < 0.22) {
-          // 00:02-00:05: Wide open-wings airplane stride + roar
+        // AUTHENTIC WTT PRO 5.0s CHAMPIONSHIP CELEBRATION (natural across all 9 characters, zero armpit tear!)
+        if (rig.paddleGroup) rig.paddleGroup.visible = true;
+        if (p < 0.28) {
+          // Phase 1 (0.0-1.4s): Explosive "CHO-LE!" WTT power fist-pump & roar!
           setExpression(rig, 'roar');
-          const u = p / 0.22;
-          basePelY = 0.80 + Math.abs(Math.sin(u * Math.PI * 3.0)) * 0.032;
-          targetPelvisYaw = rig.baseYaw + Math.sin(u * Math.PI * 2.0) * 0.06;
-          torsoTwist = 0.0;
-          chestExtraTwist = 0.0;
-          torsoPitch = 0.06;
-          pelRollLocalZ = Math.sin(u * Math.PI * 3.0) * 0.035;
+          const u = p / 0.28;
+          const rise = easeOutCubic(Math.min(1, u / 0.45));
+          const pump = Math.sin(u * Math.PI * 3.0);
+          basePelY = THREE.MathUtils.lerp(0.73, 0.81, rise) + Math.abs(pump) * 0.018;
+          targetPelvisYaw = rig.baseYaw + 0.14 * sideYawSign * (1 - u * 0.4);
+          torsoTwist = -0.14 * sideYawSign * rise;
+          chestExtraTwist = -0.10 * sideYawSign * rise;
+          torsoPitch = THREE.MathUtils.lerp(0.14, -0.06, rise);
+          pelRollLocalZ = -0.04 * sideYawSign * rise;
           stanceW = 0.54;
-          stanceStaggerZ = 0.16 * Math.sin(u * Math.PI * 3.0);
-        } else if (p < 0.30) {
-          // 00:05.5-00:07: Clean stop facing center, arms dropped
+          stanceStaggerZ = 0.16;
+          headPitchOverride = -0.14 * rise;
+        } else if (p < 0.62) {
+          // Phase 2 (1.4-3.1s): Confident stride to center + proud team-badge chest tap!
           setExpression(rig, 'point_stare');
-          const k = easeInOutCubic((p - 0.22) / 0.08);
-          basePelY = THREE.MathUtils.lerp(0.80, 0.79, k);
-          targetPelvisYaw = rig.baseYaw - 0.12 * k;
-          torsoTwist = 0.08 * k;
-          chestExtraTwist = 0.04 * k;
-          torsoPitch = 0.02 * k;
+          const u = (p - 0.28) / 0.34;
+          const k = easeInOutCubic(Math.min(1, u / 0.28));
+          const nod = Math.sin(u * Math.PI * 2.0) * 0.035;
+          basePelY = 0.81 + Math.sin(u * Math.PI * 2.0) * 0.010;
+          targetPelvisYaw = rig.baseYaw + THREE.MathUtils.lerp(0.08 * sideYawSign, 0.0, k);
+          torsoTwist = 0.06 * sideYawSign * k;
+          chestExtraTwist = 0.04 * sideYawSign * k;
+          torsoPitch = -0.02 + nod;
+          pelRollLocalZ = 0.015 * sideYawSign;
+          stanceW = 0.48;
+          stanceStaggerZ = 0.10;
+          headPitchOverride = -0.05 + nod * 0.8;
+        } else {
+          // Phase 3 (3.1-5.0s): Iconic WTT Champion paddle salute + composed camera nod!
+          setExpression(rig, 'cool_123');
+          const u = (p - 0.62) / 0.38;
+          const k = easeOutCubic(Math.min(1, u / 0.22));
+          const beat = Math.sin(u * Math.PI * 3.0);
+          basePelY = 0.82 + Math.abs(beat) * 0.012;
+          targetPelvisYaw = rig.baseYaw - 0.06 * sideYawSign * k;
+          torsoTwist = -0.06 * sideYawSign * k;
+          chestExtraTwist = -0.04 * sideYawSign * k;
+          torsoPitch = -0.04 + beat * 0.025;
+          pelRollLocalZ = -0.02 * sideYawSign * k;
           stanceW = 0.50;
           stanceStaggerZ = 0.12;
-        } else if (p < 0.63) {
-          // 00:08-00:10 (1.65s): Diagonal up-and-screen-left crowd point + furrowed gaze
-          setExpression(rig, 'point_stare');
-          const k = easeOutCubic(Math.min(1, (p - 0.30) / 0.07));
-          const sway = Math.sin((p - 0.30) * 8.0) * 0.015;
-          basePelY = 0.80;
-          targetPelvisYaw = rig.baseYaw - 0.14 * k;
-          torsoTwist = 0.12 * k + sway;
-          chestExtraTwist = 0.06 * k;
-          torsoPitch = -0.02 * k;
-          pelRollLocalZ = 0.025 * k;
-          stanceW = 0.52;
-          stanceStaggerZ = 0.16;
-        } else if (p < 0.70) {
-          // 00:11: Clean arm drop transition, squaring up to camera
-          setExpression(rig, 'cool_123');
-          const k = easeInOutCubic((p - 0.63) / 0.07);
-          basePelY = 0.79;
-          targetPelvisYaw = rig.baseYaw + THREE.MathUtils.lerp(-0.14, -0.05, k);
-          torsoTwist = THREE.MathUtils.lerp(0.12, 0.04, k);
-          chestExtraTwist = 0.02;
-          torsoPitch = 0.01;
-          stanceW = 0.50;
-          stanceStaggerZ = 0.14;
-        } else {
-          // 00:12-00:16: Renowned "1 -> 2 -> 3" upright salute with cool composed stare & 3-beat nod!
-          setExpression(rig, 'cool_123');
-          const beat = (p - 0.70) / 0.30;
-          const nod = Math.sin(beat * Math.PI * 3.0) * 0.032;
-          basePelY = 0.80;
-          targetPelvisYaw = rig.baseYaw - 0.05;
-          torsoTwist = 0.04;
-          chestExtraTwist = 0.02;
-          torsoPitch = -0.015 + nod;
-          pelRollLocalZ = -0.02;
-          stanceW = 0.50;
-          stanceStaggerZ = 0.14;
+          headPitchOverride = -0.07 + beat * 0.03;
         }
       } else if (rig.swingType === 'celebrate_roar') {
         const u = Math.sin(Math.min(1, p * 1.15) * Math.PI);
-        basePelY = 0.58 + PEL_Y_ADD - 0.10 * u;
-        targetPelvisYaw = rig.baseYaw + 0.42 * sideYawSign * u;
-        torsoPitch = 0.18 - 0.26 * u;
-        stanceW = 0.60;
-        headPitchOverride = -0.42 * u;
+        basePelY = 0.62 + PEL_Y_ADD - 0.08 * u;
+        targetPelvisYaw = rig.baseYaw + 0.28 * sideYawSign * u;
+        torsoPitch = 0.14 - 0.20 * u;
+        stanceW = 0.56;
+        headPitchOverride = -0.22 * u;
         headYawOverride = 0;
       } else if (rig.swingType === 'celebrate_sky') {
-        const hop = Math.abs(Math.sin(p * Math.PI * 2)) * 0.14;
-        basePelY = 0.70 + PEL_Y_ADD + hop;
-        torsoPitch = -0.08;
+        const hop = Math.abs(Math.sin(p * Math.PI * 2)) * 0.11;
+        basePelY = 0.72 + PEL_Y_ADD + hop;
+        torsoPitch = -0.06;
         stanceW = 0.46;
-        headPitchOverride = -0.30;
+        headPitchOverride = -0.18;
         headYawOverride = 0;
       } else if (rig.swingType === 'react_headbump') {
         const leanIn = p < 0.22 ? smoothstep(p / 0.22) : (p > 0.80 ? 1 - smoothstep((p - 0.80) / 0.20) : 1);
@@ -3840,12 +3723,16 @@
         headYawOverride = 0.15 * sideYawSign;
       }
 
-      // CRITICALLY-DAMPED SPRINGS ON PELVIS & 3-STAGE SPINE
+      // UNIFIED ZERO-LAG PELVIS & 3-STAGE SPINE COUPLING (no rubber-band body drift on mobile!)
       const sp = rig.springs;
-      const yawR = springAngleStep(rig.pelvisYaw, sp.yawV, targetPelvisYaw, 330, safeDt);
+      if (dt > 0.08) {
+        sp.yawV = sp.pelXV = sp.pelYV = sp.pelZV = sp.pitchV = sp.lTwistV = sp.cTwistV = sp.rollV = 0;
+      }
+      const rotStiff = inSwing ? 920 : 680;
+      const yawR = springAngleStep(rig.pelvisYaw, sp.yawV, targetPelvisYaw, rotStiff, safeDt);
       rig.pelvisYaw = yawR.val; sp.yawV = yawR.vel;
 
-      // GROUND-LOCKED CHASSE FOOTWORK (crisp low-lag step cadence)
+      // GROUND-LOCKED CHASSE FOOTWORK (snappy low-lag step cadence + max-reach leg tether)
       const sinY = Math.sin(rig.pelvisYaw);
       const cosY = Math.cos(rig.pelvisYaw);
       const lOffX =  stanceW * 0.50;
@@ -3855,25 +3742,26 @@
 
       // Velocity-anticipatory chasse / crossover footwork (併步 / 交叉步)
       const moveSpeed = Math.hypot(rig.vel.x, rig.vel.z);
-      const leadX = THREE.MathUtils.clamp(rig.vel.x * 0.16, -0.30, 0.30);
-      const leadZ = THREE.MathUtils.clamp(rig.vel.z * 0.16, -0.24, 0.24);
+      const leadX = THREE.MathUtils.clamp(rig.vel.x * 0.14, -0.26, 0.26);
+      const leadZ = THREE.MathUtils.clamp(rig.vel.z * 0.14, -0.20, 0.20);
       const idealAL = new THREE.Vector3(rig.pos.x + leadX + lOffX * cosY + lOffZ * sinY, 0, rig.pos.z + leadZ - lOffX * sinY + lOffZ * cosY);
       const idealAR = new THREE.Vector3(rig.pos.x + leadX + rOffX * cosY + rOffZ * sinY, 0, rig.pos.z + leadZ - rOffX * sinY + rOffZ * cosY);
 
-      const stepThresh = rig.postureState === 'MID_DISTANCE_RALLY' ? 0.13 : 0.085;
+      const stepThresh = rig.postureState === 'MID_DISTANCE_RALLY' ? 0.105 : 0.068;
       const lDist = rig.anatLeftFoot.pos.distanceTo(idealAL);
       const rDist = rig.anatRightFoot.pos.distanceTo(idealAR);
 
-      // Allow natural overlapping stride once lead foot passes 48% of its arc
-      if (rig.anatLeftFoot.t >= 1 && rig.anatRightFoot.t >= 0.48 && lDist > stepThresh && (lDist >= rDist || rig.anatRightFoot.t < 1)) {
+      // Allow natural overlapping stride once lead foot passes 42% of its arc
+      if (rig.anatLeftFoot.t >= 1 && rig.anatRightFoot.t >= 0.42 && lDist > stepThresh && (lDist >= rDist || rig.anatRightFoot.t < 1)) {
         rig.anatLeftFoot.start.copy(rig.anatLeftFoot.pos); rig.anatLeftFoot.target.copy(idealAL); rig.anatLeftFoot.t = 0;
-      } else if (rig.anatRightFoot.t >= 1 && rig.anatLeftFoot.t >= 0.48 && rDist > stepThresh) {
+      } else if (rig.anatRightFoot.t >= 1 && rig.anatLeftFoot.t >= 0.42 && rDist > stepThresh) {
         rig.anatRightFoot.start.copy(rig.anatRightFoot.pos); rig.anatRightFoot.target.copy(idealAR); rig.anatRightFoot.t = 0;
       }
 
-      const stepRate = 14.8 + Math.min(6.4, moveSpeed * 1.85);
-      const stepArcH = Math.min(0.14, 0.075 + moveSpeed * 0.020);
-      [rig.anatLeftFoot, rig.anatRightFoot].forEach(f => {
+      const stepRate = 18.0 + Math.min(10.0, moveSpeed * 2.5);
+      const stepArcH = Math.min(0.125, 0.068 + moveSpeed * 0.018);
+      const maxFootTether = 0.38;
+      [[rig.anatLeftFoot, idealAL], [rig.anatRightFoot, idealAR]].forEach(([f, ideal]) => {
         if (f.t < 1) {
           f.t = Math.min(1, f.t + safeDt * stepRate);
           const s = smoothstep(f.t);
@@ -3881,6 +3769,16 @@
           f.pos.y = Math.sin(s * Math.PI) * stepArcH;
         } else {
           f.pos.y = 0;
+        }
+        // Hard anti-lag foot tether: feet NEVER stretch or drag behind fast pelvis reversals!
+        const dx = f.pos.x - ideal.x, dz = f.pos.z - ideal.z;
+        const distXZ = Math.hypot(dx, dz);
+        if (distXZ > maxFootTether) {
+          const pull = maxFootTether / distXZ;
+          f.pos.x = ideal.x + dx * pull;
+          f.pos.z = ideal.z + dz * pull;
+          f.start.x = f.pos.x; f.start.z = f.pos.z;
+          f.target.copy(ideal);
         }
       });
 
@@ -3903,7 +3801,7 @@
       const strideBob = Math.max(
         rig.anatLeftFoot.t < 1 ? Math.sin(rig.anatLeftFoot.t * Math.PI) : 0,
         rig.anatRightFoot.t < 1 ? Math.sin(rig.anatRightFoot.t * Math.PI) : 0
-      ) * 0.016;
+      ) * 0.014;
       // Early incoming-ball anticipation torso coil before swing
       let ballAnticipate = 0;
       if (isAthleticReady && state.ball && state.ball.active && (state.ball.vel.z * fz < -0.5)) {
@@ -3914,40 +3812,43 @@
       }
       const worldShiftX = (pelShiftLocalX + readySwayX) * cosY + pelShiftLocalZ * sinY;
       const worldShiftZ = -(pelShiftLocalX + readySwayX) * sinY + pelShiftLocalZ * cosY;
-      const lungeDip = Math.min(0.115, moveSpeed * 0.036);
+      const lungeDip = Math.min(0.105, moveSpeed * 0.032);
       // Dynamic contact-height IK crouch for low pushes vs high smashes
       let ballHeightCrouch = 0;
       if (state.gameState === 'RALLY' && state.ball && state.ball.active && Math.abs(state.ball.pos.z - rig.pos.z) < 2.2) {
-        if (state.ball.pos.y < 0.90) ballHeightCrouch = THREE.MathUtils.clamp((0.90 - state.ball.pos.y) * 0.28, 0, 0.055);
-        else if (state.ball.pos.y > 1.15) ballHeightCrouch = -THREE.MathUtils.clamp((state.ball.pos.y - 1.15) * 0.16, 0, 0.032);
+        if (state.ball.pos.y < 0.90) ballHeightCrouch = THREE.MathUtils.clamp((0.90 - state.ball.pos.y) * 0.26, 0, 0.052);
+        else if (state.ball.pos.y > 1.15) ballHeightCrouch = -THREE.MathUtils.clamp((state.ball.pos.y - 1.15) * 0.15, 0, 0.030);
       }
       const pelYTarget = basePelY - lungeDip - ballHeightCrouch + idleBounce + strideBob + splitHopY;
 
-      const pxR = springStep(rig.pelvisPos.x, sp.pelXV, rig.pos.x + worldShiftX, 360, safeDt);
-      const pyR = springStep(rig.pelvisPos.y, sp.pelYV, pelYTarget, 340, safeDt);
-      const pzR = springStep(rig.pelvisPos.z, sp.pelZV, rig.pos.z + worldShiftZ, 360, safeDt);
-      rig.pelvisPos.set(pxR.val, pyR.val, pzR.val);
-      sp.pelXV = pxR.vel; sp.pelYV = pyR.vel; sp.pelZV = pzR.vel;
+      // Crisp exponential pelvis coupling (zero rubber-band overshoot!)
+      const pelPosAlpha = 1 - Math.exp(-(inSwing ? 44 : 36) * safeDt);
+      const pelYAlpha   = 1 - Math.exp(-32 * safeDt);
+      rig.pelvisPos.x = THREE.MathUtils.lerp(rig.pelvisPos.x, rig.pos.x + worldShiftX, pelPosAlpha);
+      rig.pelvisPos.y = THREE.MathUtils.lerp(rig.pelvisPos.y, pelYTarget, pelYAlpha);
+      rig.pelvisPos.z = THREE.MathUtils.lerp(rig.pelvisPos.z, rig.pos.z + worldShiftZ, pelPosAlpha);
+      sp.pelXV = sp.pelYV = sp.pelZV = 0;
 
       // Kinetic inertia lean into sudden sprints and braking
       const prevVx = rig._prevVx || 0, prevVz = rig._prevVz || 0;
-      const accX = safeDt > 0.001 ? THREE.MathUtils.clamp((rig.vel.x - prevVx) / safeDt, -14, 14) : 0;
-      const accZ = safeDt > 0.001 ? THREE.MathUtils.clamp((rig.vel.z - prevVz) / safeDt, -14, 14) : 0;
+      const accX = safeDt > 0.001 ? THREE.MathUtils.clamp((rig.vel.x - prevVx) / safeDt, -12, 12) : 0;
+      const accZ = safeDt > 0.001 ? THREE.MathUtils.clamp((rig.vel.z - prevVz) / safeDt, -12, 12) : 0;
       rig._prevVx = rig.vel.x; rig._prevVz = rig.vel.z;
-      const kineticRoll = THREE.MathUtils.clamp(-accX * fz * 0.011, -0.14, 0.14);
-      const kineticPitch = THREE.MathUtils.clamp(accZ * fz * 0.009, -0.10, 0.12);
-      const rollR   = springStep(rig.pelvisRoll, sp.rollV, pelRollLocalZ + torsoSideLean + kineticRoll, 330, safeDt);
-      const pitchR  = springStep(rig.spinePitch, sp.pitchV, torsoPitch + kineticPitch, 330, safeDt);
-      const lTwistR = springStep(rig.spineTwist, sp.lTwistV, torsoTwist, 300, safeDt);
-      const cTwistR = springStep(rig.chestTwist, sp.cTwistV, chestExtraTwist, 280, safeDt);
+      const kineticRoll = THREE.MathUtils.clamp(-accX * fz * 0.009, -0.11, 0.11);
+      const kineticPitch = THREE.MathUtils.clamp(accZ * fz * 0.007, -0.08, 0.10);
+      const spineStiff = inSwing ? 860 : 620;
+      const rollR   = springStep(rig.pelvisRoll, sp.rollV, pelRollLocalZ + torsoSideLean + kineticRoll, spineStiff, safeDt);
+      const pitchR  = springStep(rig.spinePitch, sp.pitchV, torsoPitch + kineticPitch, spineStiff, safeDt);
+      const lTwistR = springStep(rig.spineTwist, sp.lTwistV, torsoTwist, spineStiff * 0.92, safeDt);
+      const cTwistR = springStep(rig.chestTwist, sp.cTwistV, chestExtraTwist, spineStiff * 0.88, safeDt);
 
       rig.pelvisRoll = rollR.val;   sp.rollV = rollR.vel;
       rig.spinePitch = pitchR.val;  sp.pitchV = pitchR.vel;
       rig.spineTwist = lTwistR.val; sp.lTwistV = lTwistR.vel;
-      rig.chestPitch = THREE.MathUtils.lerp(rig.chestPitch, chestExtraPitch, damp);
+      rig.chestPitch = THREE.MathUtils.lerp(rig.chestPitch, chestExtraPitch, Math.min(1, damp * 1.45));
       rig.chestTwist = cTwistR.val; sp.cTwistV = cTwistR.vel;
 
-      // APPLY ROOT, 3-STAGE KINETIC SPINE & ACTIVE ANTI-PINCH CLAVICLES TO 20-BONE SKELETON
+      // APPLY ROOT, 3-STAGE KINETIC SPINE & BASE CLAVICLES TO 20-BONE SKELETON
       const bHips   = bones[0];
       const bSpine  = bones[1];
       const bSpine1 = bones[2];
@@ -3964,29 +3865,34 @@
       bSpine1.rotation.set(rig.spinePitch * 0.38, rig.spineTwist * 0.38 + rig.chestTwist * 0.35, 0, 'YXZ');
       bChest.rotation.set(rig.spinePitch * 0.32 + rig.chestPitch, rig.spineTwist * 0.26 + rig.chestTwist * 0.65, 0, 'YXZ');
 
-      // Active Clavicle Protraction & Anti-Pinch Elevation (distributes arm lift across clavicle + shoulder!)
-      const clavWhip = THREE.MathUtils.clamp(-rig.chestTwist * sideYawSign * 0.28, -0.16, 0.22);
-      const isSkyPose = rig.swingType === 'celebrate_sky';
-      const isHighPlay = (rig.swingType === 'wang_ultimate_3s' || rig.swingType === 'bh_rapid_rip_2s' || rig.swingType === 'wang_boom' || rig.swingType === 'falling_loop' || rig.swingType === 'forehand_far' || rig.swingType === 'forehand') && p > 0.25 && p < 0.82;
-      const playClavLift = isSkyPose ? 0.24 : (isHighPlay ? 0.16 : (rig.swingType === 'serve_1500' ? 0.08 : 0.04));
-      const offClavLift = isSkyPose ? 0.22 : (rig.swingType === 'serve_1500' && p < 0.40 ? 0.12 : 0.02);
+      // Base clavicle protraction (dynamic arm-elevation clavicle sharing runs right before Arm IK!)
+      const clavWhip = THREE.MathUtils.clamp(-rig.chestTwist * sideYawSign * 0.26, -0.15, 0.20);
       if (rig.leftHanded) {
-        bLClav.rotation.set(0, -clavWhip,  playClavLift, 'YXZ');
-        bRClav.rotation.set(0,  clavWhip * 0.55, -offClavLift, 'YXZ');
+        bLClav.rotation.set(0, -clavWhip,  0.04, 'YXZ');
+        bRClav.rotation.set(0,  clavWhip * 0.55, -0.02, 'YXZ');
       } else {
-        bRClav.rotation.set(0,  clavWhip, -playClavLift, 'YXZ');
-        bLClav.rotation.set(0, -clavWhip * 0.55,  offClavLift, 'YXZ');
+        bRClav.rotation.set(0,  clavWhip, -0.04, 'YXZ');
+        bLClav.rotation.set(0, -clavWhip * 0.55,  0.02, 'YXZ');
       }
       vis.rootGroup.updateMatrixWorld(true);
 
-      // Split Gaze Tracking across Neck (40%) + Head (60%) — eyes stay level on ball!
+      // Split Gaze Tracking across Neck (40%) + Head (60%) — eyes lock to camera during victory, ball during rally!
       bHead.getWorldPosition(rig.headWorldPos);
-      if (headYawOverride !== null) {
+      const headAlpha = 1 - Math.exp(-18 * safeDt);
+      if (rig.swingType === 'celebrate_win_5s') {
+        const toCamYaw = Math.atan2(camera.position.x - rig.headWorldPos.x, camera.position.z - rig.headWorldPos.z);
+        const relCamYaw = THREE.MathUtils.clamp(lerpAngle(0, toCamYaw - (rig.pelvisYaw + rig.spineTwist + rig.chestTwist), 1), -0.82, 0.82);
+        const hp = headPitchOverride !== null ? headPitchOverride : -0.06;
+        bNeck.rotation.y = THREE.MathUtils.lerp(bNeck.rotation.y, relCamYaw * 0.40, headAlpha);
+        bNeck.rotation.x = THREE.MathUtils.lerp(bNeck.rotation.x, hp * 0.40, headAlpha);
+        bHead.rotation.y = THREE.MathUtils.lerp(bHead.rotation.y, relCamYaw * 0.60, headAlpha);
+        bHead.rotation.x = THREE.MathUtils.lerp(bHead.rotation.x, hp * 0.60, headAlpha);
+      } else if (headYawOverride !== null) {
         const hp = headPitchOverride || 0;
-        bNeck.rotation.y = THREE.MathUtils.lerp(bNeck.rotation.y, headYawOverride * 0.40, damp);
-        bNeck.rotation.x = THREE.MathUtils.lerp(bNeck.rotation.x, hp * 0.40, damp);
-        bHead.rotation.y = THREE.MathUtils.lerp(bHead.rotation.y, headYawOverride * 0.60, damp);
-        bHead.rotation.x = THREE.MathUtils.lerp(bHead.rotation.x, hp * 0.60, damp);
+        bNeck.rotation.y = THREE.MathUtils.lerp(bNeck.rotation.y, headYawOverride * 0.40, headAlpha);
+        bNeck.rotation.x = THREE.MathUtils.lerp(bNeck.rotation.x, hp * 0.40, headAlpha);
+        bHead.rotation.y = THREE.MathUtils.lerp(bHead.rotation.y, headYawOverride * 0.60, headAlpha);
+        bHead.rotation.x = THREE.MathUtils.lerp(bHead.rotation.x, hp * 0.60, headAlpha);
       } else {
         const toBallYaw = Math.atan2(state.ball.pos.x - rig.headWorldPos.x, state.ball.pos.z - rig.headWorldPos.z);
         const relHeadYaw = THREE.MathUtils.clamp(lerpAngle(0, toBallYaw - (rig.pelvisYaw + rig.spineTwist + rig.chestTwist), 1), -1.58, 1.58);
@@ -3999,10 +3905,10 @@
           const w = p < 0.64 ? 1.0 : (1 - (p - 0.64) / 0.08);
           levelPitch = THREE.MathUtils.lerp(levelPitch, levelPitch * 0.50 + lookPitch, w);
         }
-        bNeck.rotation.y = THREE.MathUtils.lerp(bNeck.rotation.y, relHeadYaw * 0.40, damp);
-        bNeck.rotation.x = THREE.MathUtils.lerp(bNeck.rotation.x, levelPitch * 0.40, damp);
-        bHead.rotation.y = THREE.MathUtils.lerp(bHead.rotation.y, relHeadYaw * 0.60, damp);
-        bHead.rotation.x = THREE.MathUtils.lerp(bHead.rotation.x, levelPitch * 0.60, damp);
+        bNeck.rotation.y = THREE.MathUtils.lerp(bNeck.rotation.y, relHeadYaw * 0.40, headAlpha);
+        bNeck.rotation.x = THREE.MathUtils.lerp(bNeck.rotation.x, levelPitch * 0.40, headAlpha);
+        bHead.rotation.y = THREE.MathUtils.lerp(bHead.rotation.y, relHeadYaw * 0.60, headAlpha);
+        bHead.rotation.x = THREE.MathUtils.lerp(bHead.rotation.x, levelPitch * 0.60, headAlpha);
       }
 
       // ZERO-TWIST 2-BONE LEG IK + WORLD-SPACE FLAT-FLOOR FOOT GROUNDING
@@ -4353,61 +4259,48 @@
           playWrist.lerpVectors(bhFinishPos, readyPos, k);
         }
       } else if (rig.swingType === 'celebrate_win_5s') {
-        // VIDEO-EXACT 5.0s ARMS: ALWAYS use screen-left arm (_aRShW) for Diagonal Point & 1-2-3 Salute!
-        const rightW = leftW.clone().negate(); // Outward to screen-left (character's anatomical right side)
-        const rWingHigh = _aRShW.clone().addScaledVector(rightW, 0.62).addScaledVector(fwdW, 0.12).add(new THREE.Vector3(0, 0.18, 0));
-        const lWingHigh = _aLShW.clone().addScaledVector(leftW,  0.62).addScaledVector(fwdW, 0.12).add(new THREE.Vector3(0, 0.18, 0));
-        const rRelaxed  = _aRShW.clone().addScaledVector(rightW, 0.14).addScaledVector(fwdW, 0.05).add(new THREE.Vector3(0, -0.42, 0));
-        const lRelaxed  = _aLShW.clone().addScaledVector(leftW,  0.14).addScaledVector(fwdW, 0.05).add(new THREE.Vector3(0, -0.42, 0));
-        // 00:08-00:10: Full straight diagonal arm pointing UP & SCREEN-LEFT at crowd!
-        const rDiagPt   = _aRShW.clone().addScaledVector(rightW, 0.44).addScaledVector(fwdW, 0.42).add(new THREE.Vector3(0, 0.28, 0));
-        const rDropMid  = _aRShW.clone().addScaledVector(rightW, 0.24).addScaledVector(fwdW, 0.20).add(new THREE.Vector3(0, -0.22, 0));
-        // 00:12-00:16: Bent-elbow upright forearm beside head/shoulder for crystal-clear 1 -> 2 -> 3 count!
-        const countBeat = Math.max(0, (p - 0.70) / 0.30);
-        const countPulse = Math.abs(Math.sin(countBeat * Math.PI * 3.0)) * 0.028;
-        const rCount123 = _aRShW.clone().addScaledVector(rightW, 0.36).addScaledVector(fwdW, 0.24).add(new THREE.Vector3(0, 0.16 + countPulse, 0));
+        // AUTHENTIC WTT PRO 5.0s CELEBRATION ARMS (compact, heroic, zero extreme overhead armpit tearing!)
+        const playRelaxed = playSh.clone().addScaledVector(playW, 0.14).addScaledVector(fwdW, 0.14).add(new THREE.Vector3(0, -0.32, 0));
+        const offRelaxed  = offSh.clone().addScaledVector(offW,  0.12).addScaledVector(fwdW, 0.12).add(new THREE.Vector3(0, -0.34, 0));
+        // Phase 1 (0.00-0.30): CHO-LE! Free-hand power fist pump across upper chest + playing paddle clenched up near chest!
+        const p1Beat = Math.sin(Math.min(1, p / 0.30) * Math.PI * 3.0) * 0.042;
+        const offChole  = offSh.clone().addScaledVector(offW, 0.04).addScaledVector(fwdW, 0.28).add(new THREE.Vector3(0, -0.08 + p1Beat, 0));
+        const playChole = playSh.clone().addScaledVector(playW, 0.14).addScaledVector(fwdW, 0.26).add(new THREE.Vector3(0, -0.10 - p1Beat * 0.5, 0));
+        // Phase 2 (0.30-0.64): Proud chest / team-badge tap with free hand + paddle held proudly at chest-side!
+        const p2Tap = Math.abs(Math.sin(Math.max(0, (p - 0.35) / 0.29) * Math.PI * 2.0)) * 0.036;
+        const offBadge  = offSh.clone().addScaledVector(playW, 0.14).addScaledVector(fwdW, 0.19 + p2Tap).add(new THREE.Vector3(0, -0.14, 0));
+        const playBadge = playSh.clone().addScaledVector(playW, 0.16).addScaledVector(fwdW, 0.22).add(new THREE.Vector3(0, -0.20, 0));
+        // Phase 3 (0.64-1.00): Iconic WTT Champion bent-elbow paddle salute (shoulder height!) + clenched waist fist!
+        const p3Pulse = Math.abs(Math.sin(Math.max(0, (p - 0.64) / 0.36) * Math.PI * 3.0)) * 0.030;
+        const playSalute = playSh.clone().addScaledVector(playW, 0.22).addScaledVector(fwdW, 0.24).add(new THREE.Vector3(0, 0.04 + p3Pulse, 0));
+        const offSalute  = offSh.clone().addScaledVector(offW, 0.10).addScaledVector(fwdW, 0.22).add(new THREE.Vector3(0, -0.22 + p3Pulse * 0.4, 0));
 
-        const rTgt = rRelaxed.clone();
-        const lTgt = lRelaxed.clone();
-        if (p < 0.20) {
-          const k = easeOutCubic(Math.min(1, p / 0.06));
-          rTgt.lerpVectors(rRelaxed, rWingHigh, k);
-          lTgt.lerpVectors(lRelaxed, lWingHigh, k);
-        } else if (p < 0.26) {
-          const k = easeInOutCubic((p - 0.20) / 0.06);
-          rTgt.lerpVectors(rWingHigh, rRelaxed, k);
-          lTgt.lerpVectors(lWingHigh, lRelaxed, k);
-        } else if (p < 0.30) {
-          rTgt.copy(rRelaxed);
-          lTgt.copy(lRelaxed);
-        } else if (p < 0.63) {
-          const k = easeOutCubic(Math.min(1, (p - 0.30) / 0.07));
-          rTgt.lerpVectors(rRelaxed, rDiagPt, k);
-          lTgt.copy(lRelaxed);
-        } else if (p < 0.70) {
-          const k = easeInOutCubic((p - 0.63) / 0.07);
-          rTgt.lerpVectors(rDiagPt, rDropMid, k);
-          lTgt.copy(lRelaxed);
+        if (p < 0.30) {
+          const k = easeOutCubic(Math.min(1, p / 0.07));
+          playWrist.lerpVectors(playRelaxed, playChole, k);
+          offWrist.lerpVectors(offRelaxed, offChole, k);
+          wristCock = 0.28 * k;
+        } else if (p < 0.64) {
+          const k = easeInOutCubic(Math.min(1, (p - 0.30) / 0.09));
+          playWrist.lerpVectors(playChole, playBadge, k);
+          offWrist.lerpVectors(offChole, offBadge, k);
+          wristCock = 0.16;
         } else {
-          const k = easeOutCubic(Math.min(1, (p - 0.70) / 0.06));
-          rTgt.lerpVectors(rDropMid, rCount123, k);
-          lTgt.copy(lRelaxed);
-        }
-        if (rig.leftHanded) {
-          offWrist.copy(rTgt);
-          playWrist.copy(lTgt);
-        } else {
-          playWrist.copy(rTgt);
-          offWrist.copy(lTgt);
+          const k = easeOutCubic(Math.min(1, (p - 0.64) / 0.09));
+          playWrist.lerpVectors(playBadge, playSalute, k);
+          offWrist.lerpVectors(offBadge, offSalute, k);
+          wristCock = 0.32 * k;
+          forearmRoll = -0.20 * playLocalX * k;
         }
       } else if (rig.swingType === 'celebrate_roar') {
         const u = Math.sin(Math.min(1, p * 1.15) * Math.PI);
-        const pump = Math.sin(p * Math.PI * 4) * 0.05;
-        playWrist.copy(playSh).addScaledVector(playW, 0.10).addScaledVector(fwdW, 0.24).add(new THREE.Vector3(0, -0.10 + pump, 0));
-        offWrist.copy(offSh).addScaledVector(offW, 0.14).addScaledVector(fwdW, 0.22).add(new THREE.Vector3(0, -0.05 + u * 0.12 + pump, 0));
+        const pump = Math.sin(p * Math.PI * 4) * 0.045;
+        playWrist.copy(playSh).addScaledVector(playW, 0.12).addScaledVector(fwdW, 0.24).add(new THREE.Vector3(0, -0.12 + pump, 0));
+        offWrist.copy(offSh).addScaledVector(offW, 0.12).addScaledVector(fwdW, 0.24).add(new THREE.Vector3(0, -0.08 + u * 0.08 + pump, 0));
       } else if (rig.swingType === 'celebrate_sky') {
-        playWrist.copy(playSh).addScaledVector(playW, 0.28).addScaledVector(fwdW, 0.14).add(new THREE.Vector3(0, 0.34, 0));
-        offWrist.copy(offSh).addScaledVector(offW, 0.28).addScaledVector(fwdW, 0.14).add(new THREE.Vector3(0, 0.32, 0));
+        const pump = Math.sin(p * Math.PI * 3) * 0.04;
+        playWrist.copy(playSh).addScaledVector(playW, 0.22).addScaledVector(fwdW, 0.24).add(new THREE.Vector3(0, 0.08 + pump, 0));
+        offWrist.copy(offSh).addScaledVector(offW, 0.22).addScaledVector(fwdW, 0.24).add(new THREE.Vector3(0, 0.06 + pump, 0));
       } else if (rig.swingType === 'react_headbump') {
         playWrist.copy(playSh).addScaledVector(playW, 0.12).addScaledVector(fwdW, 0.26).add(new THREE.Vector3(0, -0.24, 0));
         offWrist.copy(offSh).addScaledVector(offW, 0.10).addScaledVector(fwdW, 0.28).add(new THREE.Vector3(0, -0.22, 0));
@@ -4465,8 +4358,8 @@
       const isWin5s = rig.swingType === 'celebrate_win_5s';
       const isServe15 = rig.swingType === 'serve_1500';
       const isServePose = isServe15 || rig.postureState === 'SERVE_SIDEWAYS' || rig.swingType === 'serve';
-      const rWinPole = leftW.clone().multiplyScalar(-0.62).addScaledVector(fwdW, 0.06).add(new THREE.Vector3(0, -0.78, 0));
-      const lWinPole = leftW.clone().multiplyScalar( 0.45).addScaledVector(fwdW, -0.35).add(new THREE.Vector3(0, -0.58, 0));
+      const winPlayPole = playW.clone().multiplyScalar(0.54).addScaledVector(fwdW, -0.20).add(new THREE.Vector3(0, -0.78, 0));
+      const winOffPole  = offW.clone().multiplyScalar(0.56).addScaledVector(fwdW, -0.12).add(new THREE.Vector3(0, -0.76, 0));
       const servePlayPole = rig.leftHanded
         // Left-handed Xu Xin / Wang Chuqin: compact low-hip elbow tucked slightly closer, flares slightly during whip
         ? playW.clone().multiplyScalar(0.58).addScaledVector(fwdW, -0.46).add(new THREE.Vector3(0, (isServe15 && p > 0.48 && p < 0.72) ? -0.18 : -0.48, 0))
@@ -4480,34 +4373,64 @@
           // Fan Zhendong Backhand: elbow anchored forward-outward (NOT tucked behind ribs!)
           ? playW.clone().multiplyScalar(0.68).addScaledVector(fwdW, p < 0.56 ? 0.48 : 0.18).add(new THREE.Vector3(0, p < 0.56 ? -0.06 : -0.22, 0))
           : (isWin5s
-            ? (rig.leftHanded ? lWinPole : rWinPole)
+            ? winPlayPole
             : (isServePose
               ? servePlayPole
               : playW.clone().multiplyScalar(0.45).addScaledVector(fwdW, -0.45).add(new THREE.Vector3(0, -0.58, 0)))));
       const offPole  = isBhFlick
         ? offW.clone().multiplyScalar(0.54).addScaledVector(fwdW, -0.18).add(new THREE.Vector3(0, -0.68, 0))
         : (isWin5s
-          ? (rig.leftHanded ? rWinPole : lWinPole)
+          ? winOffPole
           : (isServePose
             ? serveOffPole
             : offW.clone().multiplyScalar(0.45).addScaledVector(fwdW, -0.45).add(new THREE.Vector3(0, -0.58, 0))));
 
-      // Zero-teleport temporal filtering on wrists & elbow poles for fluid biomechanics
-      if (!rig.playWristSmooth) {
-        rig.playWristSmooth = playWrist.clone();
-        rig.offWristSmooth  = offWrist.clone();
-        rig.playPoleSmooth  = playPole.clone();
-        rig.offPoleSmooth   = offPole.clone();
+      // DYNAMIC ANATOMICAL CLAVICLE SHARING:
+      // Auto-elevate & protract each clavicle from the actual target arm height & forward reach so shoulders NEVER pinch!
+      const playRelTarget = playWrist.clone().sub(playSh);
+      const offRelTarget  = offWrist.clone().sub(offSh);
+      const playRaise = THREE.MathUtils.clamp((playRelTarget.y + 0.16) / 0.52, 0, 1);
+      const offRaise  = THREE.MathUtils.clamp((offRelTarget.y  + 0.16) / 0.52, 0, 1);
+      const playFwdReach = THREE.MathUtils.clamp(playRelTarget.dot(fwdW) / 0.55, -0.5, 1.0);
+      const offFwdReach  = THREE.MathUtils.clamp(offRelTarget.dot(fwdW)  / 0.55, -0.5, 1.0);
+      const playClavElev = 0.03 + playRaise * 0.25;
+      const offClavElev  = 0.02 + offRaise  * 0.24;
+      const playClavPro  = THREE.MathUtils.clamp(clavWhip + playFwdReach * 0.14, -0.20, 0.26);
+      const offClavPro   = THREE.MathUtils.clamp(-clavWhip * 0.45 + offFwdReach * 0.12, -0.18, 0.22);
+      if (rig.leftHanded) {
+        bLClav.rotation.set(0, -playClavPro,  playClavElev, 'YXZ');
+        bRClav.rotation.set(0,  offClavPro,  -offClavElev,  'YXZ');
       } else {
-        const isServeStrike = isServe15 && p >= 0.52 && p <= 0.76;
-        const isStrikePhase = isServeStrike || (inSwing && !isServe15 && p >= 0.14 && p <= 0.68);
-        const wristAlpha = 1 - Math.exp(-(isServeStrike ? 50 : (isStrikePhase ? 42 : 28)) * safeDt);
-        const poleAlpha  = 1 - Math.exp(-22 * safeDt);
-        rig.playWristSmooth.lerp(playWrist, wristAlpha);
-        rig.offWristSmooth.lerp(offWrist, wristAlpha);
+        bRClav.rotation.set(0,  playClavPro, -playClavElev, 'YXZ');
+        bLClav.rotation.set(0, -offClavPro,   offClavElev,  'YXZ');
+      }
+      bLClav.updateMatrixWorld(true);
+      bRClav.updateMatrixWorld(true);
+      bones[7].getWorldPosition(_aLShW);
+      bones[11].getWorldPosition(_aRShW);
+
+      // SHOULDER-LOCAL ZERO-LAG FILTERING (arms NEVER trail behind a running/twisting torso!)
+      if (!rig.playRelWristSmooth) {
+        rig.playRelWristSmooth = playRelTarget.clone();
+        rig.offRelWristSmooth  = offRelTarget.clone();
+        rig.playPoleSmooth     = playPole.clone().normalize();
+        rig.offPoleSmooth      = offPole.clone().normalize();
+      } else {
+        const isServeStrike = isServe15 && p >= 0.50 && p <= 0.78;
+        const isStrikePhase = isServeStrike || (inSwing && !isServe15 && p >= 0.12 && p <= 0.72);
+        const relAlpha  = 1 - Math.exp(-(isStrikePhase ? 76 : (inSwing ? 54 : 38)) * safeDt);
+        const poleAlpha = 1 - Math.exp(-(isStrikePhase ? 46 : 32) * safeDt);
+        rig.playRelWristSmooth.lerp(playRelTarget, relAlpha);
+        rig.offRelWristSmooth.lerp(offRelTarget, relAlpha);
         rig.playPoleSmooth.lerp(playPole, poleAlpha).normalize();
         rig.offPoleSmooth.lerp(offPole, poleAlpha).normalize();
       }
+      if (!rig.playWristSmooth) {
+        rig.playWristSmooth = new THREE.Vector3();
+        rig.offWristSmooth  = new THREE.Vector3();
+      }
+      rig.playWristSmooth.copy(playSh).add(rig.playRelWristSmooth);
+      rig.offWristSmooth.copy(offSh).add(rig.offRelWristSmooth);
 
       const playArmIK = solveTwoBoneIK(playSh, rig.playWristSmooth, vis.L_UARM, vis.L_FARM, rig.playPoleSmooth);
       const offArmIK  = solveTwoBoneIK(offSh,  rig.offWristSmooth,  vis.L_UARM, vis.L_FARM, rig.offPoleSmooth);
@@ -4517,24 +4440,27 @@
       if (rig.leftHanded) {
         orientBoneWithPole(bones[7],  bindQuatInv[7],  _aLShW, playArmIK.midPos, rig.playPoleSmooth, forearmRoll * 0.20);
         orientBoneWithPole(bones[8],  bindQuatInv[8],  playArmIK.midPos, playArmIK.endPos, rig.playPoleSmooth, forearmRoll * 0.50);
-        bones[9].rotation.set(bladeClose * 0.28 * fz, forearmRoll * 0.30, wristCock * 0.62, 'YXZ');
+        bones[9].rotation.set(bladeClose * 0.42 * fz, forearmRoll * 0.30, wristCock * 0.72, 'YXZ');
         bones[9].updateMatrixWorld(true);
         orientBoneWithPole(bones[11], bindQuatInv[11], _aRShW, offArmIK.midPos, rig.offPoleSmooth);
         orientBoneWithPole(bones[12], bindQuatInv[12], offArmIK.midPos, offArmIK.endPos, rig.offPoleSmooth);
-        bones[13].rotation.set(0.12, 0, 0, 'YXZ');
+        bones[13].rotation.set(0.10, 0, 0, 'YXZ');
         bones[13].updateMatrixWorld(true);
       } else {
         orientBoneWithPole(bones[11], bindQuatInv[11], _aRShW, playArmIK.midPos, rig.playPoleSmooth, forearmRoll * 0.20);
         orientBoneWithPole(bones[12], bindQuatInv[12], playArmIK.midPos, playArmIK.endPos, rig.playPoleSmooth, forearmRoll * 0.50);
-        bones[13].rotation.set(bladeClose * 0.28 * fz, forearmRoll * 0.30, -wristCock * 0.62, 'YXZ');
+        bones[13].rotation.set(bladeClose * 0.42 * fz, forearmRoll * 0.30, -wristCock * 0.72, 'YXZ');
         bones[13].updateMatrixWorld(true);
         orientBoneWithPole(bones[7],  bindQuatInv[7],  _aLShW, offArmIK.midPos, rig.offPoleSmooth);
         orientBoneWithPole(bones[8],  bindQuatInv[8],  offArmIK.midPos, offArmIK.endPos, rig.offPoleSmooth);
-        bones[9].rotation.set(0.12, 0, 0, 'YXZ');
+        bones[9].rotation.set(0.10, 0, 0, 'YXZ');
         bones[9].updateMatrixWorld(true);
       }
 
-      // TRUE FOREARM-ALIGNED WRIST + PALM-SEATED PRO CARBON PADDLE KINEMATICS
+      // HAND-BONE-LOCKED PRO CARBON PADDLE KINEMATICS (paddle handle stays glued inside playing palm!)
+      const playHandBone = rig.leftHanded ? bones[9] : bones[13];
+      const handWorldPos = new THREE.Vector3();
+      playHandBone.getWorldPosition(handWorldPos);
       _armDir.subVectors(playArmIK.endPos, playArmIK.midPos);
       if (_armDir.lengthSq() > 0.0001) {
         _armDir.normalize();
@@ -4544,85 +4470,18 @@
         _armFwd.crossVectors(_armDir, _armSide).normalize();
         _paddleMat4.makeBasis(_armSide, _armDir, _armFwd);
         _paddleQuat.setFromRotationMatrix(_paddleMat4);
-        _wristEuler.set(bladeClose * 0.55 * fz, forearmRoll, wristCock * playLocalX, 'YXZ');
+        _wristEuler.set(bladeClose * 0.50 * fz, forearmRoll, wristCock * playLocalX, 'YXZ');
         _wristQuat.setFromEuler(_wristEuler);
         rig.paddleGroup.quaternion.copy(_paddleQuat).multiply(_wristQuat);
-        // Seat paddle handle cleanly inside the hand palm instead of cutting through wrist/fingers!
-        rig.paddleGroup.position.copy(playArmIK.endPos).addScaledVector(_armDir, 0.044);
+        rig.paddleGroup.position.copy(handWorldPos).addScaledVector(_armDir, 0.044);
       } else {
-        rig.paddleGroup.position.copy(playArmIK.endPos);
+        rig.paddleGroup.position.copy(handWorldPos);
       }
 
       // CONTINUOUS 3D BUFFERGEOMETRY PADDLE MOTION-BLUR RIBBON
       _bladeBaseW.set(0, 0.08, 0).applyQuaternion(rig.paddleGroup.quaternion).add(rig.paddleGroup.position);
       _bladeTipW.set(0, 0.23, 0).applyQuaternion(rig.paddleGroup.quaternion).add(rig.paddleGroup.position);
       updatePaddleRibbon(rig.paddleRibbon, showPaddleRibbon && dt > 0, _bladeBaseW, _bladeTipW, paddleRibbonColor);
-
-      // 3D ARTICULATED CELEBRATION HAND (ALWAYS SCREEN-LEFT ARM: DIAGONAL POINT + PALM-FORWARD 1 -> 2 -> 3)
-      if (rig.celebHand) {
-        const showHand = rig.swingType === 'celebrate_win_5s' && p >= 0.25;
-        rig.celebHand.group.visible = showHand;
-        if (showHand) {
-          const celebArmIK = rig.leftHanded ? offArmIK : playArmIK;
-          rig.celebHand.group.position.copy(celebArmIK.endPos);
-          let hPose = 'relaxed';
-          if (p >= 0.30 && p < 0.63) hPose = 'point';
-          else if (p >= 0.70 && p < 0.80) hPose = 'count1';
-          else if (p >= 0.80 && p < 0.90) hPose = 'count2';
-          else if (p >= 0.90) hPose = 'count3';
-
-          const toCam = new THREE.Vector3().subVectors(camera.position, celebArmIK.endPos).normalize();
-          const cArmDir = new THREE.Vector3().subVectors(celebArmIK.endPos, celebArmIK.midPos);
-          const handUp = (hPose === 'point' && cArmDir.lengthSq() > 0.0001)
-            ? cArmDir.normalize()
-            : new THREE.Vector3(0, 1, 0).addScaledVector(leftW, -0.10).normalize();
-          const handRight = new THREE.Vector3().crossVectors(handUp, toCam);
-          if (handRight.lengthSq() < 0.0001) handRight.set(-1, 0, 0);
-          handRight.normalize();
-          const handZ = new THREE.Vector3().crossVectors(handRight, handUp).normalize();
-          _paddleMat4.makeBasis(handRight, handUp, handZ);
-          rig.celebHand.group.quaternion.setFromRotationMatrix(_paddleMat4);
-          setCelebHandPose(rig.celebHand, hPose);
-        }
-      }
-
-      // 3D FACIAL EXPRESSION RIG (BROWS + MOUTH MATCHING VIDEO EXPRESSIONS)
-      if (rig.faceExpr && bones[5]) {
-        const expr = rig.expression || 'focused';
-        const showFace = (rig.swingType === 'celebrate_win_5s' || expr === 'roar' || expr === 'point_stare' || expr === 'cool_123');
-        rig.faceExpr.group.visible = showFace;
-        if (showFace) {
-          const headQ = new THREE.Quaternion();
-          bones[5].getWorldQuaternion(headQ);
-          const headPos = new THREE.Vector3();
-          bones[5].getWorldPosition(headPos);
-          const headFwd = new THREE.Vector3(0, 0, 1).applyQuaternion(headQ).normalize();
-          const headUp  = new THREE.Vector3(0, 1, 0).applyQuaternion(headQ).normalize();
-          rig.faceExpr.group.position.copy(headPos).addScaledVector(headFwd, 0.105).addScaledVector(headUp, 0.045);
-          rig.faceExpr.group.quaternion.copy(headQ);
-          if (expr === 'roar') {
-            rig.faceExpr.browL.rotation.z = -0.28;
-            rig.faceExpr.browR.rotation.z =  0.28;
-            rig.faceExpr.browL.position.y = 0.032;
-            rig.faceExpr.browR.position.y = 0.032;
-            rig.faceExpr.mouth.scale.set(1.25, 2.25, 0.40);
-          } else if (expr === 'point_stare') {
-            // Furrowed intense brows + tight pursed lips (00:07.5-00:11.0)
-            rig.faceExpr.browL.rotation.z = -0.20;
-            rig.faceExpr.browR.rotation.z =  0.20;
-            rig.faceExpr.browL.position.y = 0.033;
-            rig.faceExpr.browR.position.y = 0.033;
-            rig.faceExpr.mouth.scale.set(0.85, 0.34, 0.35);
-          } else {
-            // Cool, stone-cold composed champion stare during 1-2-3 salute (00:12.0-00:16.0)
-            rig.faceExpr.browL.rotation.z = -0.09;
-            rig.faceExpr.browR.rotation.z =  0.09;
-            rig.faceExpr.browL.position.y = 0.036;
-            rig.faceExpr.browR.position.y = 0.036;
-            rig.faceExpr.mouth.scale.set(0.82, 0.30, 0.35);
-          }
-        }
-      }
     }
 
     // =========================================================================
@@ -5102,6 +4961,10 @@
       state.skillCine.active = false; state.skillCine.queued = false; state.skillCine.timer = 0; state.skillCine.launched = false;
       if (playerRig.paddleGroup) playerRig.paddleGroup.visible = true;
       if (wangRig.paddleGroup) wangRig.paddleGroup.visible = true;
+      ['match-action-bar', 'touch-joystick-wrap', 'pc-hint-bar'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.style.visibility = '';
+      });
       playerRig.swingTimer = 0; wangRig.swingTimer = 0;
       state.input.bufferedSwing = null;
       updateIncomingSpinCue(false);
@@ -6580,27 +6443,35 @@
         if (!state.isPaused && state.celebrateCine.active) {
           const cc = state.celebrateCine;
           cc.timer += dt;
-          // Phase 1 (0.00-1.25s): Triumphant open-wings stride to DEAD CENTER court
-          if (cc.timer < 1.25) {
-            const u = easeOutCubic(cc.timer / 1.25);
+          // Clean WTT TV Broadcast look: hide gameplay touch controls during championship celebration
+          const _ab = document.getElementById('match-action-bar');
+          const _tj = document.getElementById('touch-joystick-wrap');
+          const _hb = document.getElementById('pc-hint-bar');
+          if (_ab) _ab.style.visibility = 'hidden';
+          if (_tj) _tj.style.visibility = 'hidden';
+          if (_hb) _hb.style.visibility = 'hidden';
+          // Phase 1 (0.00-1.40s): Confident stride to DEAD CENTER court during CHO-LE fist-pump!
+          if (cc.timer < 1.40) {
+            const u = easeOutCubic(cc.timer / 1.40);
             playerRig.pos.x = THREE.MathUtils.lerp(cc.startPos.x, 0.0, u);
             playerRig.pos.z = THREE.MathUtils.lerp(cc.startPos.z, 1.80, u);
             playerRig.vel.set(0, 0, 0);
           }
-          // Drive crisp 1 -> 2 -> 3 Broadcast Counter Badge synced to 3D fingers!
+          // Drive sleek WTT Champion Broadcast Badge synced to CHO-LE -> Badge Tap -> Paddle Salute!
           const hud = document.getElementById('celeb-count-hud');
           const numEl = document.getElementById('celeb-count-num');
           const subEl = document.getElementById('celeb-count-sub');
           if (hud && numEl && subEl) {
-            if (cc.timer >= 3.50 && cc.timer < 4.00) {
+            const champName = (playerRig.shortName || playerRig.name || 'CHAMPION').toUpperCase();
+            if (cc.timer >= 0.20 && cc.timer < 1.50) {
               hud.classList.remove('hidden'); hud.classList.add('flex');
-              numEl.textContent = '1'; subEl.textContent = '☝️ ONE';
-            } else if (cc.timer >= 4.00 && cc.timer < 4.50) {
+              numEl.textContent = '🔥'; subEl.textContent = 'CHO-LE! • MATCH POINT';
+            } else if (cc.timer >= 1.50 && cc.timer < 3.20) {
               hud.classList.remove('hidden'); hud.classList.add('flex');
-              numEl.textContent = '2'; subEl.textContent = '✌️ TWO';
-            } else if (cc.timer >= 4.50 && cc.timer < 5.00) {
+              numEl.textContent = '🏆'; subEl.textContent = `${champName} • WINNER`;
+            } else if (cc.timer >= 3.20 && cc.timer < 5.00) {
               hud.classList.remove('hidden'); hud.classList.add('flex');
-              numEl.textContent = '3!'; subEl.textContent = '🤟 THREE • CHAMPION!';
+              numEl.textContent = '👑'; subEl.textContent = 'WTT HK CHAMPION!';
             } else {
               hud.classList.add('hidden'); hud.classList.remove('flex');
             }
@@ -6608,10 +6479,19 @@
           if (cc.timer >= cc.duration) {
             cc.active = false;
             if (hud) { hud.classList.add('hidden'); hud.classList.remove('flex'); }
+            if (_ab) _ab.style.visibility = '';
+            if (_tj) _tj.style.visibility = '';
+            if (_hb) _hb.style.visibility = '';
             openResultModal(cc.won, cc.pendingGain);
           }
         }
       } else if (state.gameState === 'BREAK') {
+        const _ab = document.getElementById('match-action-bar');
+        const _tj = document.getElementById('touch-joystick-wrap');
+        const _hb = document.getElementById('pc-hint-bar');
+        if (_ab && _ab.style.visibility === 'hidden') _ab.style.visibility = '';
+        if (_tj && _tj.style.visibility === 'hidden') _tj.style.visibility = '';
+        if (_hb && _hb.style.visibility === 'hidden') _hb.style.visibility = '';
         if (!state.isPaused) state.stateTimer -= dt;
         if (state.stateTimer <= 0) preparePoint();
       } else if (state.gameState === 'RALLY' && sdt > 0 && !(state.skillCine.active && !state.skillCine.launched)) {
@@ -6671,39 +6551,40 @@
       const isPortrait = camera.aspect < 1;
       const cineCamEnd = state.skillCine.mode === 'bh_rapid_rip_2s' ? 1.55 : 2.25;
       if (state.gameState === 'MATCH_CELEBRATE' && state.celebrateCine.active) {
-        // CENTER-FRONT TV Broadcast Victory Close-Up Camera framing face, center-crowd point, and 1-2-3 fingers!
+        // WTT BROADCAST VICTORY HERO CAMERA: waist-up framing with gentle hero push-in & subtle arc!
         const cc = state.celebrateCine;
         const p = playerRig.pos;
-        if (cc.timer < 1.15) {
-          // Medium-wide front shot framing full open-wings airplane stride (00:02-00:05)
-          const u = cc.timer / 1.15;
+        const sideSign = playerRig.leftHanded ? -1 : 1;
+        if (cc.timer < 1.40) {
+          // Phase 1: Medium-wide hero shot framing the explosive CHO-LE fist-pump!
+          const u = easeInOutCubic(cc.timer / 1.40);
           const camPos = new THREE.Vector3(
-            p.x,
-            THREE.MathUtils.lerp(1.46, 1.38, u),
-            p.z - THREE.MathUtils.lerp(2.45, 1.92, u)
+            p.x - sideSign * THREE.MathUtils.lerp(0.28, 0.14, u),
+            THREE.MathUtils.lerp(1.42, 1.36, u),
+            p.z - THREE.MathUtils.lerp(2.25, 1.88, u)
           );
-          camera.position.lerp(camPos, Math.min(1, dt * 7));
+          camera.position.lerp(camPos, Math.min(1, dt * 8));
           camera.lookAt(p.x, 1.24, p.z);
-        } else if (cc.timer < 3.25) {
-          // TV close-up framing full diagonal screen-left pointing arm & intense furrowed face (00:08-00:10)
-          const u = Math.min(1, (cc.timer - 1.15) / 0.55);
+        } else if (cc.timer < 3.15) {
+          // Phase 2: Smooth center-front push-in framing proud chest/badge tap & eye contact!
+          const u = easeInOutCubic(Math.min(1, (cc.timer - 1.40) / 0.85));
           const camPos = new THREE.Vector3(
-            p.x + THREE.MathUtils.lerp(0.0, 0.12, u),
-            1.38,
-            p.z - THREE.MathUtils.lerp(1.92, 1.66, easeInOutCubic(u))
+            p.x + sideSign * THREE.MathUtils.lerp(-0.14, 0.14, u),
+            1.36,
+            p.z - THREE.MathUtils.lerp(1.88, 1.66, u)
           );
           camera.position.lerp(camPos, Math.min(1, dt * 7));
-          camera.lookAt(p.x + 0.10, 1.32, p.z);
+          camera.lookAt(p.x, 1.28, p.z);
         } else {
-          // Tight TV close-up framing BOTH the cool champion face AND screen-left upright 1 -> 2 -> 3 hand (00:12-00:16)
-          const u = Math.min(1, (cc.timer - 3.25) / 0.45);
+          // Phase 3: Iconic WTT Champion waist-up paddle salute hero shot!
+          const u = easeInOutCubic(Math.min(1, (cc.timer - 3.15) / 0.70));
           const camPos = new THREE.Vector3(
-            p.x + THREE.MathUtils.lerp(0.12, 0.16, easeInOutCubic(u)),
-            1.38,
-            p.z - THREE.MathUtils.lerp(1.66, 1.36, easeInOutCubic(u))
+            p.x + sideSign * THREE.MathUtils.lerp(0.14, 0.24, u),
+            THREE.MathUtils.lerp(1.36, 1.38, u),
+            p.z - THREE.MathUtils.lerp(1.66, 1.72, u)
           );
           camera.position.lerp(camPos, Math.min(1, dt * 7));
-          camera.lookAt(p.x + 0.12, 1.32, p.z);
+          camera.lookAt(p.x, 1.26, p.z);
         }
       } else if (state.skillCine.active && state.skillCine.timer < cineCamEnd) {
         const sc = state.skillCine;
