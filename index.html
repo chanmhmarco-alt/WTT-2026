@@ -10,8 +10,8 @@
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"
     onerror="var s=document.createElement('script');s.src='https://unpkg.com/three@0.128.0/build/three.min.js';document.head.appendChild(s);"></script>
-  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"
-    onerror="var s=document.createElement('script');s.src='https://unpkg.com/three@0.128.0/examples/js/loaders/GLTFLoader.js';document.head.appendChild(s);"></script>
+  <script src="https://unpkg.com/three@0.128.0/examples/js/loaders/GLTFLoader.js"
+    onerror="var s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js';document.head.appendChild(s);"></script>
   <style>
     @import url('https://fonts.googleapis.com/css2?family=Inter:wght@500;700;900&family=Noto+Sans+TC:wght@500;700;900&family=Orbitron:wght@600;800;900&display=swap');
     * { box-sizing: border-box; user-select: none; -webkit-user-select: none; }
@@ -252,19 +252,19 @@
     </button>
   </div>
 
-  <!-- WTT LIVE BROADCAST AI COMMENTARY LOWER-THIRD (ADAM BOBROW STYLE) -->
-  <div id="commentary-bar" class="fixed top-12 left-1/2 -translate-x-1/2 z-30 pointer-events-none transition-all duration-300 opacity-0 -translate-y-2 max-w-[92vw] w-[540px]">
-    <div class="wtt-glass rounded-xl px-3.5 py-2 border border-orange-400/40 shadow-2xl flex items-center gap-3 bg-slate-950/80">
+  <!-- WTT LIVE BROADCAST COMMENTARY LOWER-THIRD (DONALD TRUMP MP3 VOICE) -->
+  <div id="commentary-bar" class="fixed top-12 left-1/2 -translate-x-1/2 z-30 pointer-events-none transition-all duration-300 opacity-0 -translate-y-2 max-w-[92vw] w-[560px]">
+    <div class="wtt-glass rounded-xl px-3.5 py-2 border border-orange-400/40 shadow-2xl flex items-center gap-3 bg-slate-950/85">
       <div class="flex items-center gap-2 shrink-0">
         <span class="w-2 h-2 rounded-full bg-rose-500 animate-pulse shadow-[0_0_8px_#f43f5e]"></span>
         <div id="comm-eq" class="flex items-end gap-[2px] h-3.5 eq-idle">
           <span class="eq-bar"></span><span class="eq-bar"></span><span class="eq-bar"></span><span class="eq-bar"></span>
         </div>
-        <span class="font-sport text-[9px] font-black tracking-wider px-1.5 py-0.5 rounded bg-gradient-to-r from-orange-500 to-amber-400 text-slate-950">WTT LIVE</span>
+        <span class="font-sport text-[9px] font-black tracking-wider px-1.5 py-0.5 rounded bg-gradient-to-r from-orange-500 to-amber-400 text-slate-950">TRUMP LIVE</span>
       </div>
       <div class="min-w-0 flex-1 leading-tight">
-        <div id="comm-text-en" class="text-[12px] font-bold text-white truncate">Season finale under the bright lights here in Hong Kong!</div>
-        <div id="comm-text-zh" class="text-[10px] font-semibold text-amber-300/90 truncate">香港啟德八極場年終總決賽 • 巔峰對決！</div>
+        <div id="comm-text-en" class="text-[12px] font-bold text-white truncate">Welcome to Kai Tak Arena — let's make table tennis great again!</div>
+        <div id="comm-text-zh" class="text-[10px] font-semibold text-amber-300/90 truncate">香港啟德八極場年終總決賽 • 川普實聲現場解說！</div>
       </div>
     </div>
   </div>
@@ -711,9 +711,10 @@
     const bgm = new WTTBroadcastSoundtrack();
 
     // =========================================================================
-    // 1C. AAA WTT LIVE AI COMMENTARY ENGINE (ADAM BOBROW #WTTHongKong STYLE)
-    //     Modeled on Adam Bobrow's real WTT Finals Hong Kong 2026 cadence,
-    //     terminology, character callouts, and broadcast pacing.
+    // 1C. AAA WTT LIVE COMMENTARY ENGINE (DONALD TRUMP REAL MP3 VOICE PACK)
+    //     Preloaded Web Audio API playback (0ms latency, iPad Safari audio-unlock
+    //     safe, smooth BGM ducking, non-overlapping priority queue, smart cooldown,
+    //     accurate stroke/skill/rally/score callouts & EN/ZH broadcast ticker).
     // =========================================================================
     const COMM_NAMES = {
       wang: 'Wang Chuqin', fan: 'Fan Zhendong', malong: 'Ma Long',
@@ -724,180 +725,604 @@
       wang: 'Lionheart Wang Chuqin', fan: 'The Beast Fan Zhendong', malong: 'The Dragon Ma Long',
       truls: 'the magician Truls Moregardh', harimoto: 'lightning-fast Harimoto',
       hugo: 'the Thrill from Brazil, Hugo Calderano', felix: 'penhold prodigy Felix Lebrun',
-      sora: 'left-handed phenom Sora Matsushima', liuguoliang: 'Final Boss Liu Guoliang, table tennis royalty'
+      sora: 'left-handed phenom Sora Matsushima', liuguoliang: 'Final Boss Liu Guoliang'
+    };
+    const COMMENTARY_CLIPS = {
+      match_intro:    'assets/audio/commentary/match_intro.mp3',
+      fh_power:       'assets/audio/commentary/fh_power.mp3',
+      fh_far_counter: 'assets/audio/commentary/fh_far_counter.mp3',
+      bh_drive:       'assets/audio/commentary/bh_drive.mp3',
+      spin_backspin:  'assets/audio/commentary/spin_backspin.mp3',
+      spin_sidespin:  'assets/audio/commentary/spin_sidespin.mp3',
+      rally_5:        'assets/audio/commentary/rally_5.mp3',
+      rally_9:        'assets/audio/commentary/rally_9.mp3',
+      ult_bh_banana:  'assets/audio/commentary/ult_bh_banana.mp3',
+      point_finish:   'assets/audio/commentary/point_finish.mp3',
+      deuce:          'assets/audio/commentary/deuce.mp3',
+      game_point:     'assets/audio/commentary/game_point.mp3',
+      match_win:      'assets/audio/commentary/match_win.mp3'
     };
 
     class WTTCommentaryEngine {
       constructor() {
         this.enabled = true;
-        this.voice = null;
-        this.lastSpokeAt = 0;
+        this.lastSpokeAt = -999999;
         this.lastPriority = 0;
+        this.lastClipId = null;
+        this.clipLastPlayedAt = {};
+        this.shuffleBags = {};
         this.hideTimer = null;
+        this.safetyEndTimer = null;
         this.introDone = false;
-        this.pickVoice();
-        if (typeof speechSynthesis !== 'undefined') {
-          speechSynthesis.onvoiceschanged = () => this.pickVoice();
-        }
-      }
-      pickVoice() {
-        if (typeof speechSynthesis === 'undefined') return;
-        const voices = speechSynthesis.getVoices() || [];
-        if (!voices.length) return;
-        // Prefer crisp natural US/UK English male broadcast voices
-        const prefs = ['Google US English', 'Daniel', 'Alex', 'Aaron', 'Arthur', 'Samantha', 'en-US', 'en-GB'];
-        for (const p of prefs) {
-          const v = voices.find(x => (x.name && x.name.includes(p)) || (x.lang && x.lang.startsWith(p)));
-          if (v) { this.voice = v; return; }
-        }
-        this.voice = voices.find(x => x.lang && x.lang.startsWith('en')) || voices[0];
-      }
-      say(enText, zhText, opts = {}) {
-        if (!this.enabled) return;
-        const { priority = 1, hype = 1, cooldown = 2600 } = opts;
-        const now = performance.now();
-        if (now - this.lastSpokeAt < cooldown && priority <= this.lastPriority) return;
-        this.lastSpokeAt = now;
-        this.lastPriority = priority;
 
-        // Update Live Broadcast Lower-Third Ticker
+        // Web Audio buffers & playback state
+        this.rawBuffers = {};
+        this.fetchPromises = {};
+        this.decodedBuffers = {};
+        this.decodePromises = {};
+        this.masterGain = null;
+        this.activeSource = null;
+        this.activeGain = null;
+        this.activeFallbackAudio = null;
+        this.activeClipId = null;
+        this.activePriority = 0;
+        this.playToken = 0;
+        this.pendingClip = null;
+        this.isPlaying = false;
+        this.unlocked = false;
+
+        this.bindUnlockListeners();
+        // Start fetching the lightweight 768 KB MP3 pack lazily once page is idle
+        if (typeof window !== 'undefined') {
+          setTimeout(() => this.preloadAll(), 250);
+        }
+      }
+
+      bindUnlockListeners() {
+        if (typeof window === 'undefined') return;
+        const onGesture = () => this.unlock();
+        ['pointerdown', 'touchstart', 'click', 'keydown'].forEach(evt => {
+          window.addEventListener(evt, onGesture, { passive: true });
+        });
+      }
+
+      ensureAudioGraph() {
+        if (!sfx.ctx) sfx.init();
+        if (!sfx.ctx) return null;
+        if (!this.masterGain) {
+          this.masterGain = sfx.ctx.createGain();
+          this.masterGain.gain.value = 1.05;
+          this.masterGain.connect(sfx.ctx.destination);
+        }
+        return sfx.ctx;
+      }
+
+      unlock() {
+        const ctx = this.ensureAudioGraph();
+        if (!ctx) return;
+        if (ctx.state === 'suspended') {
+          try {
+            const p = ctx.resume();
+            if (p && typeof p.then === 'function') {
+              p.then(() => this.onContextRunning()).catch(() => {});
+            }
+          } catch (e) {}
+        } else if (ctx.state === 'running') {
+          this.onContextRunning();
+        }
+      }
+
+      onContextRunning() {
+        this.unlocked = true;
+        // Pre-decode any already-fetched clips in background so rally triggers are 0ms
+        Object.keys(this.rawBuffers).forEach(id => {
+          if (!this.decodedBuffers[id] && !this.decodePromises[id]) {
+            this.decodeClip(id).catch(() => null);
+          }
+        });
+        // Flush a freshly-queued clip (e.g. intro triggered right before gesture unlock)
+        if (this.pendingClip && this.enabled && sfx.enabled) {
+          const pending = this.pendingClip;
+          this.pendingClip = null;
+          if (performance.now() - pending.queuedAt < 4500) {
+            this.playClipAudio(pending.clipId, pending.holdPriority, pending.token);
+          }
+        }
+      }
+
+      preloadAll() {
+        Object.keys(COMMENTARY_CLIPS).forEach(id => {
+          this.fetchClipBytes(id).catch(() => null);
+        });
+      }
+
+      fetchClipBytes(clipId) {
+        if (this.rawBuffers[clipId]) return Promise.resolve(this.rawBuffers[clipId]);
+        if (this.fetchPromises[clipId]) return this.fetchPromises[clipId];
+        const url = COMMENTARY_CLIPS[clipId];
+        if (!url || typeof fetch !== 'function') return Promise.resolve(null);
+        this.fetchPromises[clipId] = fetch(url)
+          .then(res => (res && res.ok ? res.arrayBuffer() : null))
+          .then(buf => {
+            if (buf && buf.byteLength > 0) {
+              this.rawBuffers[clipId] = buf;
+              if (sfx.ctx && sfx.ctx.state === 'running' && !this.decodedBuffers[clipId]) {
+                this.decodeClip(clipId).catch(() => null);
+              }
+            }
+            return this.rawBuffers[clipId] || null;
+          })
+          .catch(() => null);
+        return this.fetchPromises[clipId];
+      }
+
+      decodeAudioDataSafe(ctx, rawBuf) {
+        const copy = rawBuf.slice(0);
+        return new Promise((resolve, reject) => {
+          try {
+            const ret = ctx.decodeAudioData(copy, decoded => resolve(decoded), err => reject(err));
+            if (ret && typeof ret.then === 'function') {
+              ret.then(resolve).catch(reject);
+            }
+          } catch (err) {
+            reject(err);
+          }
+        });
+      }
+
+      decodeClip(clipId) {
+        if (this.decodedBuffers[clipId]) return Promise.resolve(this.decodedBuffers[clipId]);
+        if (this.decodePromises[clipId]) return this.decodePromises[clipId];
+        const ctx = this.ensureAudioGraph();
+        if (!ctx) return Promise.resolve(null);
+        this.decodePromises[clipId] = this.fetchClipBytes(clipId)
+          .then(raw => {
+            if (!raw) return null;
+            return this.decodeAudioDataSafe(ctx, raw);
+          })
+          .then(decoded => {
+            if (decoded) this.decodedBuffers[clipId] = decoded;
+            return decoded || null;
+          })
+          .catch(() => null);
+        return this.decodePromises[clipId];
+      }
+
+      pickNoRepeat(list, bagKey) {
+        if (!list || !list.length) return null;
+        if (list.length === 1) return list[0];
+        let bag = this.shuffleBags[bagKey];
+        if (!bag || !bag.length) {
+          bag = list.slice();
+          for (let i = bag.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            const tmp = bag[i]; bag[i] = bag[j]; bag[j] = tmp;
+          }
+          this.shuffleBags[bagKey] = bag;
+        }
+        return bag.pop();
+      }
+
+      setEqualizerActive(active) {
+        const eq = document.getElementById('comm-eq');
+        if (!eq) return;
+        if (active) eq.classList.remove('eq-idle');
+        else eq.classList.add('eq-idle');
+      }
+
+      showTicker(enText, zhText, durationMs = 3800) {
         const bar = document.getElementById('commentary-bar');
         const elEn = document.getElementById('comm-text-en');
         const elZh = document.getElementById('comm-text-zh');
-        const eq = document.getElementById('comm-eq');
-        if (bar && elEn && elZh) {
-          elEn.textContent = enText;
-          elZh.textContent = zhText || enText;
-          bar.classList.remove('opacity-0', '-translate-y-2');
-          bar.classList.add('opacity-100', 'translate-y-0');
-          if (eq) eq.classList.remove('eq-idle');
-          clearTimeout(this.hideTimer);
-          this.hideTimer = setTimeout(() => {
-            bar.classList.add('opacity-0', '-translate-y-2');
-            bar.classList.remove('opacity-100', 'translate-y-0');
-            if (eq) eq.classList.add('eq-idle');
-          }, Math.max(3200, enText.length * 68));
-        }
+        if (!bar || !elEn || !elZh) return;
+        elEn.textContent = enText;
+        elZh.textContent = zhText || enText;
+        bar.classList.remove('opacity-0', '-translate-y-2');
+        bar.classList.add('opacity-100', 'translate-y-0');
+        clearTimeout(this.hideTimer);
+        this.hideTimer = setTimeout(() => {
+          bar.classList.add('opacity-0', '-translate-y-2');
+          bar.classList.remove('opacity-100', 'translate-y-0');
+          if (!this.isPlaying) this.setEqualizerActive(false);
+        }, Math.max(2800, durationMs));
+      }
 
-        // Speak via Web Speech API with Adam Bobrow energy cadence + music ducking
-        if (typeof speechSynthesis !== 'undefined' && sfx.enabled) {
+      hideTicker() {
+        clearTimeout(this.hideTimer);
+        const bar = document.getElementById('commentary-bar');
+        if (bar) {
+          bar.classList.add('opacity-0', '-translate-y-2');
+          bar.classList.remove('opacity-100', 'translate-y-0');
+        }
+        this.setEqualizerActive(false);
+      }
+
+      stopAudio(fadeMs = 45) {
+        this.playToken++;
+        this.pendingClip = null;
+        clearTimeout(this.safetyEndTimer);
+        if (this.activeSource) {
+          const src = this.activeSource;
+          const g = this.activeGain;
+          this.activeSource = null;
+          this.activeGain = null;
           try {
-            if (priority >= 3) speechSynthesis.cancel();
-            else if (speechSynthesis.speaking) return;
-            const u = new SpeechSynthesisUtterance(enText);
-            if (!this.voice) this.pickVoice();
-            if (this.voice) u.voice = this.voice;
-            u.lang = 'en-US';
-            u.rate = hype >= 3 ? 1.19 : (hype === 2 ? 1.11 : 1.03);
-            u.pitch = hype >= 3 ? 1.14 : (hype === 2 ? 1.07 : 1.0);
-            u.volume = 0.95;
-            u.onstart = () => { bgm.duck(true); if (eq) eq.classList.remove('eq-idle'); };
-            u.onend = u.onerror = () => { bgm.duck(false); if (eq) eq.classList.add('eq-idle'); };
-            speechSynthesis.speak(u);
+            src.onended = null;
+            if (g && sfx.ctx && fadeMs > 0) {
+              const t = sfx.ctx.currentTime;
+              g.gain.cancelScheduledValues(t);
+              g.gain.setValueAtTime(Math.max(0.0001, g.gain.value), t);
+              g.gain.exponentialRampToValueAtTime(0.0001, t + fadeMs / 1000);
+              src.stop(t + fadeMs / 1000 + 0.01);
+            } else {
+              src.stop();
+            }
           } catch (e) {}
         }
+        if (this.activeFallbackAudio) {
+          try {
+            this.activeFallbackAudio.onended = null;
+            this.activeFallbackAudio.onerror = null;
+            this.activeFallbackAudio.pause();
+            this.activeFallbackAudio.currentTime = 0;
+          } catch (e) {}
+          this.activeFallbackAudio = null;
+        }
+        this.isPlaying = false;
+        this.activeClipId = null;
+        this.activePriority = 0;
+        bgm.duck(false);
+        this.setEqualizerActive(false);
       }
+
+      finishPlayback(token) {
+        if (token !== this.playToken) return;
+        clearTimeout(this.safetyEndTimer);
+        this.activeSource = null;
+        this.activeGain = null;
+        this.activeFallbackAudio = null;
+        this.isPlaying = false;
+        this.activeClipId = null;
+        this.activePriority = 0;
+        bgm.duck(false);
+        this.setEqualizerActive(false);
+      }
+
+      playFallbackElement(clipId, holdPriority, token) {
+        const url = COMMENTARY_CLIPS[clipId];
+        if (!url || typeof Audio === 'undefined') return;
+        try {
+          const a = new Audio(url);
+          a.preload = 'auto';
+          a.volume = 0.96;
+          this.activeFallbackAudio = a;
+          this.isPlaying = true;
+          this.activeClipId = clipId;
+          this.activePriority = holdPriority;
+          a.onended = () => this.finishPlayback(token);
+          a.onerror = () => this.finishPlayback(token);
+          const p = a.play();
+          bgm.duck(true);
+          this.setEqualizerActive(true);
+          if (p && typeof p.catch === 'function') {
+            p.catch(() => this.finishPlayback(token));
+          }
+        } catch (e) {
+          this.finishPlayback(token);
+        }
+      }
+
+      playClipAudio(clipId, holdPriority, token) {
+        if (!this.enabled || !sfx.enabled || !COMMENTARY_CLIPS[clipId]) return;
+        const ctx = this.ensureAudioGraph();
+        if (!ctx) {
+          this.playFallbackElement(clipId, holdPriority, token);
+          return;
+        }
+        if (ctx.state === 'suspended') {
+          try {
+            const p = ctx.resume();
+            if (p && typeof p.then === 'function') {
+              p.then(() => {
+                if (token === this.playToken && this.enabled && sfx.enabled) {
+                  this.playClipAudio(clipId, holdPriority, token);
+                }
+              }).catch(() => {});
+            }
+          } catch (e) {}
+          this.pendingClip = { clipId, holdPriority, token, queuedAt: performance.now() };
+          // Kick off decoding in the background while waiting for unlock
+          this.decodeClip(clipId).catch(() => null);
+          return;
+        }
+
+        const startDecoded = (buffer) => {
+          if (token !== this.playToken || !this.enabled || !sfx.enabled) return;
+          if (!buffer) {
+            this.playFallbackElement(clipId, holdPriority, token);
+            return;
+          }
+          try {
+            const src = ctx.createBufferSource();
+            const g = ctx.createGain();
+            src.buffer = buffer;
+            g.gain.setValueAtTime(1.0, ctx.currentTime);
+            src.connect(g);
+            g.connect(this.masterGain);
+            this.activeSource = src;
+            this.activeGain = g;
+            this.isPlaying = true;
+            this.activeClipId = clipId;
+            this.activePriority = holdPriority;
+            bgm.duck(true);
+            this.setEqualizerActive(true);
+            src.onended = () => this.finishPlayback(token);
+            src.start(0);
+            const durMs = Math.round(buffer.duration * 1000);
+            // Keep lower-third subtitle visible for full clip duration
+            clearTimeout(this.hideTimer);
+            this.hideTimer = setTimeout(() => {
+              const bar = document.getElementById('commentary-bar');
+              if (bar) {
+                bar.classList.add('opacity-0', '-translate-y-2');
+                bar.classList.remove('opacity-100', 'translate-y-0');
+              }
+              if (!this.isPlaying) this.setEqualizerActive(false);
+            }, Math.max(3200, durMs + 450));
+            clearTimeout(this.safetyEndTimer);
+            this.safetyEndTimer = setTimeout(() => this.finishPlayback(token), durMs + 900);
+          } catch (e) {
+            this.finishPlayback(token);
+          }
+        };
+
+        const cached = this.decodedBuffers[clipId];
+        if (cached) {
+          startDecoded(cached);
+        } else {
+          this.decodeClip(clipId).then(startDecoded).catch(() => this.finishPlayback(token));
+        }
+      }
+
+      say(enText, zhText, opts = {}) {
+        if (!this.enabled) return false;
+        // Defensive guard in case any caller ever passes a non-object 3rd argument
+        const safeOpts = (opts && typeof opts === 'object') ? opts : { priority: 3, cooldown: 1600 };
+        const {
+          priority = 1,
+          holdPriority = priority,
+          cooldown = 2600,
+          clip = null,
+          clipCooldown = 7000
+        } = safeOpts;
+
+        const now = performance.now();
+        // Respect active audio: never overlap; only higher priority (or >= 4 clutch/ult/end) interrupts
+        if (clip && this.isPlaying) {
+          const canInterrupt = priority > this.activePriority || (priority >= 4 && this.activePriority < 5);
+          if (!canInterrupt) return false;
+        }
+        // Global cooldown check
+        if (now - this.lastSpokeAt < cooldown && priority <= this.lastPriority) return false;
+
+        // Per-clip anti-repeat guard for mid-rally clips (priority <= 3)
+        let resolvedClip = clip;
+        if (resolvedClip && priority <= 3) {
+          const lastAt = Object.prototype.hasOwnProperty.call(this.clipLastPlayedAt, resolvedClip)
+            ? this.clipLastPlayedAt[resolvedClip]
+            : -999999;
+          if (now - lastAt < clipCooldown || (resolvedClip === this.lastClipId && now - lastAt < clipCooldown * 1.35)) {
+            return false;
+          }
+        }
+
+        this.lastSpokeAt = now;
+        this.lastPriority = holdPriority;
+
+        const estMs = Math.max(3200, enText.length * 64);
+        // Only update lower-third ticker if we aren't silently clobbering higher-priority speaking audio
+        if (resolvedClip || !this.isPlaying || priority >= this.activePriority) {
+          this.showTicker(enText, zhText, estMs);
+        }
+
+        if (resolvedClip && COMMENTARY_CLIPS[resolvedClip] && sfx.enabled) {
+          if (this.isPlaying) this.stopAudio(45);
+          this.playToken++;
+          const token = this.playToken;
+          this.lastClipId = resolvedClip;
+          this.clipLastPlayedAt[resolvedClip] = now;
+          this.playClipAudio(resolvedClip, holdPriority, token);
+        }
+        return true;
+      }
+
+      resetMatch() {
+        this.introDone = false;
+        this.stopAudio(30);
+        this.hideTicker();
+      }
+
       onMatchIntro(p1Key, p2Key) {
+        if (this.introDone) return;
+        this.introDone = true;
         const n1 = COMM_NICK[p1Key] || COMM_NAMES[p1Key] || 'Player One';
         const n2 = COMM_NICK[p2Key] || COMM_NAMES[p2Key] || 'the Challenger';
+        const zh1 = CHAR_META[p1Key]?.name || '1P';
+        const zh2 = CHAR_META[p2Key]?.name || '對手';
         const isBoss = p1Key === 'liuguoliang' || p2Key === 'liuguoliang';
         bgm.init();
         bgm.setIntensity(isBoss ? 2 : 1);
-        if (isBoss) {
-          this.say(
-            `Season finale under the bright lights here in Hong Kong! ${n1} facing ${n2} — buckle up!`,
-            `香港啟德八極場巔峰之戰！迎戰終極魔王劉國梁，全場屏息以待！`,
-            { priority: 4, hype: 3, cooldown: 0 }
-          );
-        } else {
-          this.say(
-            `Season finale under the bright lights at Kai Tak Arena! ${n1} taking on ${n2}!`,
-            `香港啟德八極場年終總決賽！${CHAR_META[p1Key]?.name || ''} 對決 ${CHAR_META[p2Key]?.name || ''}！`,
-            { priority: 4, hype: 2, cooldown: 0 }
-          );
-        }
+        this.say(
+          isBoss
+            ? `Welcome to Kai Tak Arena! Donald Trump live on commentary — ${n1} vs ${n2}! Make Table Tennis Great Again!`
+            : `Welcome to Kai Tak Arena! Donald Trump live on commentary — ${n1} vs ${n2}! Make Table Tennis Great Again!`,
+          isBoss
+            ? `🎙️ 川普親臨啟德八極場解說！${zh1} 挑戰終極魔王劉國梁 — 讓乒乓球再次偉大！`
+            : `🎙️ 川普親臨啟德八極場解說！${zh1} 對決 ${zh2} — 讓乒乓球再次偉大！`,
+          // Trigger at priority 4 so it always plays at 0-0, but hold at priority 3 so
+          // routine early shots don't cut Trump off while Ult/Deuce/GamePoint/End can.
+          { priority: 4, holdPriority: 3, cooldown: 0, clip: 'match_intro', clipCooldown: 0 }
+        );
       }
-      onShot(hitterKey, spinType, isUlt, rallyHits, kmh) {
+
+      onShot(hitterKey, spinType, isUlt, rallyHits, kmh, strokeType = '') {
         const name = COMM_NAMES[hitterKey] || 'He';
+        const zhName = CHAR_META[hitterKey]?.name || name;
+        const isBhFlick = strokeType === 'bh_rapid_rip_2s' || strokeType === 'flick';
+        const isBackhand = strokeType === 'backhand' || isBhFlick;
+        const isFarFh = strokeType === 'forehand_far';
+        const isPowerFh = !isBackhand && (
+          isUlt || strokeType === 'wang_boom' || strokeType === 'falling_loop' ||
+          strokeType === 'forehand_counter' || strokeType === 'forehand' || strokeType === ''
+        );
+
+        // 1. Long epic rally milestones (exact hit count)
+        if (rallyHits === 9 || (rallyHits > 9 && (rallyHits - 9) % 6 === 0)) {
+          this.say(
+            `Many people are saying this is the greatest rally they've ever seen! (${rallyHits} hits)`,
+            `🔥 大家都在說這是史上最神的多拍對拉！（已相持 ${rallyHits} 板）`,
+            { priority: 3, cooldown: 2400, clip: 'rally_9', clipCooldown: 6500 }
+          );
+          return;
+        }
         if (rallyHits === 5) {
-          this.say(`What a rally! Both players making every read and executing like nobody's business!`, `精彩多拍相持！雙方算球極致，步步緊逼！`, { priority: 2, hype: 2, cooldown: 3200 });
+          this.say(
+            `What a rally! Back and forth, unbelievable speed — the crowd loves it!`,
+            `🔥 精彩多拍相持！來回對轟，啟德全場沸騰！`,
+            { priority: 2, cooldown: 2600, clip: 'rally_5', clipCooldown: 7000 }
+          );
           return;
         }
-        if (rallyHits === 9) {
-          this.say(`Are you in love with this sport?! Highlight reel stuff right here in Hong Kong!`, `你怎能不愛乒乓球？！香港八極場年度十佳球！`, { priority: 3, hype: 3, cooldown: 3000 });
+
+        // 2. Backhand Banana Flick / Boss 反手檸拉 (never miscalled as forehand!)
+        if (strokeType === 'bh_rapid_rip_2s' || (strokeType === 'flick' && Math.random() < 0.72)) {
+          this.say(
+            `Explosive backhand banana flick from ${name}! Look at that wrist snap — deadly!`,
+            `⚡ ${zhName} 爆發反手檸拉！抬肘勾腕，致命爆擰！`,
+            { priority: strokeType === 'bh_rapid_rip_2s' ? 4 : 3, cooldown: 2400, clip: 'ult_bh_banana', clipCooldown: 6500 }
+          );
           return;
         }
-        if (isUlt) {
-          const ultLines = [
-            [`That shot — no way! Huge power from ${name}! That is just ridiculous!`, `${CHAR_META[hitterKey]?.name || ''} 不可思議的超級爆衝！太瘋狂了！`],
-            [`As always, that big forehand from ${name}! ${Math.round(kmh)} kilometers per hour!`, `招牌暴力正手爆衝！時速高達 ${Math.round(kmh)} 公里！`],
-            [`Oh, what a strike! Highlight reel material from ${name}!`, `神級進攻！直接預定 WTT 最佳球集錦！`]
-          ];
-          const pick = ultLines[Math.floor(Math.random() * ultLines.length)];
-          this.say(pick[0], pick[1], { priority: 3, hype: 3, cooldown: 2800 });
+
+        // 3. Far-table Forehand Counter (遠台正手對拉 / 反拉)
+        if (isFarFh && Math.random() < 0.78) {
+          this.say(
+            `Look at that far-table forehand counter from ${name}! Incredible — ${Math.round(kmh)} km/h!`,
+            `看 ${zhName} 這記遠台正手反拉！時速 ${Math.round(kmh)} 公里，太不可思議了！`,
+            { priority: 2, cooldown: 3000, clip: 'fh_far_counter', clipCooldown: 7500 }
+          );
           return;
         }
-        if (hitterKey === 'truls' && Math.random() < 0.35) {
-          this.say(`That right there — that was almost Trulsian! Pure magic with the hexagonal blade!`, `這球太莫雷高德了！六角拍的魔術手感！`, { priority: 2, hype: 2, cooldown: 4500 });
-        } else if (spinType === 'Backspin' && Math.random() < 0.25) {
-          this.say(`Soft hands here! How does ${name} leave that so short?`, `極致柔和手感！這記台內擺短太細膩了！`, { priority: 1, hype: 1, cooldown: 5000 });
-        } else if ((spinType === 'SidespinLeft' || spinType === 'SidespinRight') && Math.random() < 0.32) {
-          this.say(`Oh, what a bend! Unbelievable sidespin from ${name}!`, `不可思議的強烈側拐弧線！`, { priority: 2, hype: 2, cooldown: 4200 });
-        } else if (kmh >= 112 && Math.random() < 0.28) {
-          this.say(`Right into the crossover! Big power shot from ${name}!`, `精準直擊追身位！強勢進攻！`, { priority: 2, hype: 2, cooldown: 4200 });
+
+        // 4. Forehand Power / Falling Loop / Smash (strictly forehand strokes only!)
+        if (isPowerFh && (isUlt || strokeType === 'wang_boom' || strokeType === 'falling_loop' || (kmh >= 108 && Math.random() < 0.45))) {
+          this.say(
+            `Boom! What a forehand from ${name}! Tremendous power, folks — ${Math.round(kmh)} km/h!`,
+            `💥 轟！${zhName} 超猛正手爆衝！時速 ${Math.round(kmh)} 公里，無與倫比的力量！`,
+            { priority: isUlt ? 3 : 2, cooldown: 2800, clip: 'fh_power', clipCooldown: 7000 }
+          );
+          return;
+        }
+
+        // 5. Backhand Drive / Counter (strictly backhand strokes only!)
+        if (strokeType === 'backhand' && (kmh >= 92 || Math.random() < 0.42)) {
+          this.say(
+            `What a backhand from ${name}! So fast, so sharp — very, very impressive!`,
+            `${zhName} 漂亮反手快撕！又快又狠，太驚豔了！`,
+            { priority: 2, cooldown: 3200, clip: 'bh_drive', clipCooldown: 7500 }
+          );
+          return;
+        }
+
+        // 6. Heavy Backspin touch shot
+        if (spinType === 'Backspin' && Math.random() < 0.42) {
+          this.say(
+            `Heavy backspin from ${name}! Look at that touch — very smart, very sneaky!`,
+            `${zhName} 超強下旋擺短！這球路太聰明、太刁鑽了！`,
+            { priority: 1, cooldown: 3800, clip: 'spin_backspin', clipCooldown: 8500 }
+          );
+          return;
+        }
+
+        // 7. Wicked Sidespin curve
+        if ((spinType === 'SidespinLeft' || spinType === 'SidespinRight') && Math.random() < 0.48) {
+          this.say(
+            `Look at that sidespin curve from ${name}! Fake physics — how does it bend like that?`,
+            `${zhName} 恐怖側旋弧線！簡直違背物理定律！`,
+            { priority: 2, cooldown: 3400, clip: 'spin_sidespin', clipCooldown: 8000 }
+          );
         }
       }
+
       onWangUltLaunch(charKey) {
-        const nm = CHAR_META[charKey]?.name || '王楚欽';
+        const name = COMM_NAMES[charKey] || 'Wang Chuqin';
+        const zhName = CHAR_META[charKey]?.name || '王楚欽';
         this.say(
-          `${nm} unleashes THE KING'S FALLING BOMB! Full-body commitment, pure power!`,
-          `🔥 ${nm}發動「王之爆衝」！極限側身重心下沉，一板倒地暴衝轟出！`,
-          true
+          `Boom! ${name} unleashes THE KING'S FALLING BOMB! Tremendous forehand power, folks!`,
+          `🔥 ${zhName} 發動「王之爆衝」！極限側身重心下沉，一板倒地暴衝轟出！`,
+          { priority: 4, cooldown: 1400, clip: 'fh_power', clipCooldown: 3000 }
         );
       }
+
       onBhRipLaunch(charKey) {
-        const nm = CHAR_META[charKey]?.name || '樊振東';
+        const name = COMM_NAMES[charKey] || 'Fan Zhendong';
+        const zhName = CHAR_META[charKey]?.name || '樊振東';
         this.say(
-          `EXPLOSIVE BACKHAND BANANA FLICK by ${nm}! Step under the table, elbow up, full kinetic chain snap!`,
-          `⚡ ${nm}發動「反手檸拉」！上步清台、抬肘勾腕，全身發力鏈爆擰撕穿！`,
-          true
+          `Explosive backhand banana flick by ${name}! Look at that wrist snap — deadly!`,
+          `⚡ ${zhName} 發動「反手檸拉」！上步清台、抬肘勾腕，全身發力鏈爆擰撕穿！`,
+          { priority: 4, cooldown: 1400, clip: 'ult_bh_banana', clipCooldown: 3000 }
         );
       }
+
       onWangUltDefense(defKey, skillName = '王之爆衝') {
-        const nm = CHAR_META[defKey]?.name || '對手';
+        const defName = COMM_NAMES[defKey] || 'The defender';
+        const zhDef = CHAR_META[defKey]?.name || '對手';
         const isRip = skillName === '反手檸拉';
         this.say(
-          `UNBELIEVABLE! ${nm} somehow blocks ${isRip ? "the wicked Backhand Banana Flick" : "the King's Bomb"} back onto the table!`,
-          `🛡️ 不可思議！${nm}居然奇蹟防住了「${skillName}」！快銜接下一板！`,
-          true
+          `UNBELIEVABLE! ${defName} blocks ${isRip ? "the Backhand Banana Flick" : "the King's Bomb"} like a brick wall!`,
+          `🛡️ 不可思議！${zhDef} 居然奇蹟防住了「${skillName}」！快銜接下一板！`,
+          { priority: 3, cooldown: 1400, clip: null }
         );
       }
+
       onWangUltWinner(charKey, skillName = '王之爆衝') {
-        const nm = CHAR_META[charKey]?.name || '王楚欽';
+        const name = COMM_NAMES[charKey] || 'Wang Chuqin';
+        const zhName = CHAR_META[charKey]?.name || '王楚欽';
         if (skillName === '反手檸拉') {
           this.say(
-            `PURE BANANA MAGIC! ${nm}'s Backhand Flick curves right past the opponent — zero chance!`,
-            `⚡ 反手檸拉一板爆擰！強側旋拐彎直接打穿防線，全場沸騰！`,
-            true
+            `What a finish! ${name}'s Backhand Banana Flick curves right past the defense — peanuts out there!`,
+            `⚡ ${zhName} 反手檸拉一板爆擰！強側旋拐彎直接打穿防線，全場沸騰！`,
+            { priority: 4, cooldown: 1400, clip: 'point_finish', clipCooldown: 2500 }
           );
         } else {
           this.say(
-            `UNRETURNABLE! ${nm} blasts straight through the defense — falls to the floor and still owns the arena!`,
-            `💥 王之爆衝一板穿防！帥是真帥，倒也是真倒，全場沸騰！`,
-            true
+            `What a finish! ${name}'s King's Bomb blasts straight through the defense — making it look like peanuts!`,
+            `💥 ${zhName} 王之爆衝一板穿防！帥是真帥，倒也是真倒，全場沸騰！`,
+            { priority: 4, cooldown: 1400, clip: 'point_finish', clipCooldown: 2500 }
           );
         }
       }
+
       onLucky(type) {
         if (type === 'edge') {
-          this.say(`Oh, that's a tough edge — he's got it! Nothing you can do about that!`, `絕命擦邊球！這球完全無解！`, { priority: 3, hype: 2, cooldown: 2000 });
+          this.say(
+            `Ooh, right on the edge! A million-dollar edge ball — nothing you can do about that!`,
+            `絕命擦邊球！這球完全無解！`,
+            { priority: 3, cooldown: 1800, clip: null }
+          );
         } else if (type === 'net') {
-          this.say(`The save! He hangs in there off the net, and the crowd's going to love that!`, `幸運擦網過台！啟德全場觀眾沸騰！`, { priority: 3, hype: 2, cooldown: 2000 });
+          this.say(
+            `Off the net and over! Frankly, the net loves him — the crowd is going wild!`,
+            `幸運擦網過台！連球網都在幫他，啟德全場沸騰！`,
+            { priority: 3, cooldown: 1800, clip: null }
+          );
         }
       }
+
       onPointEnd(winnerId, reason, m) {
         const wKey = winnerId === 1 ? playerRig.charKey : wangRig.charKey;
         const wName = COMM_NAMES[wKey] || 'He';
+        const zhW = CHAR_META[wKey]?.name || wName;
         const isDeuce = !m.isWarmup && m.p1Pts >= 10 && m.p2Pts >= 10 && m.p1Pts === m.p2Pts;
         const isGamePt = !m.isWarmup && (m.p1Pts >= m.targetPts - 1 || m.p2Pts >= m.targetPts - 1) && Math.abs(m.p1Pts - m.p2Pts) >= 1;
         const isBoss = playerRig.charKey === 'liuguoliang' || wangRig.charKey === 'liuguoliang';
@@ -905,34 +1330,82 @@
 
         if (isDeuce) {
           bgm.playStinger('clutch');
-          this.say(`Deuce at ${m.p1Pts}-all! Alternating serves now until one player has a two-point lead to take the game!`, `${m.p1Pts} 平進入加分大戰！交替發球，誰能連奪兩分？`, { priority: 4, hype: 3, cooldown: 1500 });
-        } else if (isGamePt) {
+          this.say(
+            `Deuce at ${m.p1Pts}-all! Pressure is through the roof here in Hong Kong — win by two, folks!`,
+            `🔥 ${m.p1Pts} 平進入加分大戰！香港現場張力爆表，連奪兩分才能獲勝！`,
+            { priority: 4, cooldown: 1400, clip: 'deuce', clipCooldown: 5000 }
+          );
+          return;
+        }
+        if (isGamePt) {
           bgm.playStinger('clutch');
-          const leader = m.p1Pts > m.p2Pts ? COMM_NAMES[playerRig.charKey] : COMM_NAMES[wangRig.charKey];
-          this.say(`Game point for ${leader} at ${m.p1Pts}-${m.p2Pts}! Moment of truth here!`, `${m.p1Pts}-${m.p2Pts} 局點時刻！決定勝負的一球！`, { priority: 4, hype: 3, cooldown: 1800 });
-        } else if (m.rallyHits >= 6) {
-          this.say(`Huge response from ${wName}! Tactically a masterclass to take it to ${m.p1Pts}-${m.p2Pts}!`, `${CHAR_META[wKey]?.name || ''} 強勢回應！戰術大師級的制勝分！`, { priority: 3, hype: 2, cooldown: 2200 });
-        } else if (reason && reason.includes('下網')) {
-          this.say(`Misses by a whisker into the net! ${m.p1Pts}-${m.p2Pts}.`, `毫釐之差下網失誤！比分 ${m.p1Pts}-${m.p2Pts}。`, { priority: 1, hype: 1, cooldown: 4500 });
-        } else if (Math.random() < 0.45) {
-          this.say(`${wName} holds his nerve! ${m.p1Pts}-${m.p2Pts} here at Kai Tak Arena!`, `${CHAR_META[wKey]?.name || ''} 穩住陣腳拿下關鍵分！`, { priority: 2, hype: 2, cooldown: 3800 });
+          const leaderKey = m.p1Pts > m.p2Pts ? playerRig.charKey : wangRig.charKey;
+          const leader = COMM_NAMES[leaderKey] || 'The leader';
+          const zhLeader = CHAR_META[leaderKey]?.name || leader;
+          this.say(
+            `Game point for ${leader} at ${m.p1Pts}-${m.p2Pts}! One shot away from glory — everybody on your feet!`,
+            `🔥 ${m.p1Pts}-${m.p2Pts} ${zhLeader} 局點時刻！距離勝利僅一步之遙，全場起立！`,
+            { priority: 4, cooldown: 1400, clip: 'game_point', clipCooldown: 5000 }
+          );
+          return;
+        }
+        // Unforced errors: accurate ticker only (never misplay "What a finish!" on a net/out fault)
+        if (reason && (reason.includes('下網') || reason.includes('未過網'))) {
+          this.say(
+            `Right into the net! A total disaster — ${m.p1Pts}-${m.p2Pts}.`,
+            `毫釐之差下網失誤！比分 ${m.p1Pts}-${m.p2Pts}。`,
+            { priority: 1, cooldown: 3200, clip: null }
+          );
+          return;
+        }
+        if (reason && reason.includes('出界')) {
+          this.say(
+            `Way too long — out! Overshot the table completely. ${m.p1Pts}-${m.p2Pts}.`,
+            `發力過猛拉飛出界！比分 ${m.p1Pts}-${m.p2Pts}。`,
+            { priority: 1, cooldown: 3200, clip: null }
+          );
+          return;
+        }
+        // Clean winner or big rally finish
+        const isCleanWinner = m.rallyHits >= 5 || (reason && (reason.includes('制勝') || reason.includes('強攻')));
+        if (isCleanWinner || Math.random() < 0.45) {
+          this.say(
+            `What a finish by ${wName}! Making this look like peanuts out there — ${m.p1Pts}-${m.p2Pts}!`,
+            `${zhW} 漂亮終結拿下關鍵分！比分 ${m.p1Pts}-${m.p2Pts}！`,
+            { priority: 3, cooldown: 2400, clip: 'point_finish', clipCooldown: 6500 }
+          );
         }
       }
+
       onMatchEnd(won) {
         const wKey = won ? playerRig.charKey : wangRig.charKey;
         const wName = COMM_NAMES[wKey] || 'The champion';
+        const zhW = CHAR_META[wKey]?.name || wName;
         bgm.playStinger('victory');
         bgm.setIntensity(0);
-        this.say(
-          `That's the way he does it! ${wName} takes the title! Look at the respect between these two — they have just shared an absolute epic!`,
-          `就是這樣奪冠！${CHAR_META[wKey]?.name || ''} 問鼎香港啟德八極場！這是一場載入史冊的史詩對決！`,
-          { priority: 4, hype: 3, cooldown: 0 }
-        );
+        if (won) {
+          this.say(
+            `IT'S OVER! A landslide victory for ${wName} at Kai Tak Arena! We won so much you're going to get tired of winning! THANK YOU FOR YOUR ATTENTION TO THIS MATTER!`,
+            `🏆 比賽結束！${zhW} 在啟德八極場壓倒性奪冠！贏到停不下來，史上最強王者！`,
+            { priority: 5, cooldown: 0, clip: 'match_win', clipCooldown: 0 }
+          );
+        } else {
+          this.say(
+            `What an upset by ${wName} — a total disaster! Frankly, the table might be rigged! Demand a rematch immediately, folks!`,
+            `爆冷落敗！${zhW} 帶走勝利！這球桌肯定有問題，立刻要求重賽！`,
+            { priority: 5, cooldown: 0, clip: null }
+          );
+        }
       }
+
       toggle() {
         this.enabled = !this.enabled;
-        if (!this.enabled && typeof speechSynthesis !== 'undefined') speechSynthesis.cancel();
-        bgm.duck(false);
+        if (!this.enabled) {
+          this.stopAudio(30);
+          this.hideTicker();
+        } else {
+          this.unlock();
+        }
         return this.enabled;
       }
     }
@@ -5210,6 +5683,8 @@
     function openCharSelect() {
       state.isPaused = true;
       state.gameState = 'NAMING';
+      commentary.stopAudio(30);
+      commentary.hideTicker();
       document.getElementById('title-screen').classList.remove('hidden');
       document.getElementById('touch-joystick-wrap').classList.add('hidden');
       document.getElementById('match-action-bar').classList.add('hidden');
@@ -5348,6 +5823,8 @@
 
     function toggleMute() {
       sfx.muted = !sfx.muted;
+      bgm.updateGain();
+      if (sfx.muted) commentary.stopAudio(30);
       document.getElementById('btn-mute').textContent = sfx.muted ? '🔇 靜音' : '🔊 音效';
     }
 
@@ -5377,7 +5854,7 @@
       const on = commentary.toggle();
       const b = document.getElementById('btn-commentary');
       if (b) b.textContent = on ? '🎙️ 解說 ON' : '🎙️ 解說 OFF';
-      showBanner(on ? '🎙️ AI 現場解說已開啟' : '🎙️ AI 解說已靜音', on ? 'Adam Bobrow 風格 WTT 香港站現場評述' : '僅保留賽場球聲與環境音', 1.1);
+      showBanner(on ? '🎙️ 川普實聲解說已開啟' : '🎙️ 現場解說已靜音', on ? 'Donald Trump 風格 WTT 香港啟德實聲評述' : '僅保留賽場球聲與環境音', 1.1);
     }
 
     function toggleSoundtrack() {
@@ -5461,6 +5938,8 @@
 
     function launchMatch(isWarmup = false) {
       sfx.init();
+      commentary.unlock();
+      commentary.resetMatch();
       state.isPaused = false;
       // Guarantee both 1P and CPU 3D models match the selected characters with zero mismatch!
       selectPlayerChar(state.playerChar || 'wang', state.enemyChar || 'fan');
@@ -5894,7 +6373,7 @@
       document.getElementById('sb-telemetry').textContent = `${Math.round(kmh)} km/h • ${sol.rpm} RPM`;
       document.getElementById('sb-spin-lbl').textContent = SPIN_INFO[spinType].label;
       sfx.playPaddle(isSmash ? 1.35 : 1.0, isSmash);
-      commentary.onShot(playerRig.charKey, spinType, isUlt, m.rallyHits, kmh);
+      commentary.onShot(playerRig.charKey, spinType, isUlt, m.rallyHits, kmh, animType);
       updateScorebug();
       return true;
     }
@@ -5981,7 +6460,7 @@
           // Boss & Legend counter-rip sharply instead of soft lobbing!
           const defFlight = isBoss ? 0.44 : (isLegend ? 0.52 : (isRip ? 0.66 : 0.78));
           const defArc = isBoss ? 0.28 : (isLegend ? 0.55 : 1.15);
-          executeAiStroke('Topspin', defFlight, isBoss ? 1.45 : 0.85, defArc, isBoss);
+          executeAiStroke('Topspin', defFlight, isBoss ? 1.45 : 0.85, defArc, isBoss, distX > 0.72 ? 'falling_loop' : 'backhand', true);
           return true;
         } else {
           m.aiAttempted = true;
@@ -6011,7 +6490,7 @@
           const aiM = CHAR_META[wangRig.charKey];
           showWangBubble(`⚡ ${aiM.fallLabel}！！`, 1.55);
           showBanner(`${aiM.name}：${aiM.fallLabel}！`, '極限救球爆衝反殺，頂住這一板！', 1.45);
-          executeAiStroke('Topspin', 0.32 * diff.flightSlow, 1.55, 0, true);
+          executeAiStroke('Topspin', 0.32 * diff.flightSlow, 1.55, 0, true, 'falling_loop');
           return true;
         }
         m.aiAttempted = true;
@@ -6040,7 +6519,7 @@
         m.wangPlannedSkill = null;
         triggerSwingAnim(wangRig, 'backhand', state.ball.pos, 'Flat');
         showBanner('⚡ 機會球！側身扣殺！', '高球出現，用力向上滑動直接爆衝！', 1.2);
-        executeAiStroke('Flat', 0.65, 0.3, 1.15, false);
+        executeAiStroke('Flat', 0.65, 0.3, 1.15, false, 'backhand', true);
         return true;
       }
 
@@ -6066,7 +6545,7 @@
         const aiM2 = CHAR_META[wangRig.charKey];
         showWangBubble(`⚡ ${aiM2.fallLabel}！！`, 1.5);
         showBanner(`${aiM2.name}：${aiM2.fallLabel}！`, '低重心單膝觸地暴力拉衝！', 1.4);
-        executeAiStroke('Topspin', 0.35 * diff.flightSlow, 1.48, 0, true);
+        executeAiStroke('Topspin', 0.35 * diff.flightSlow, 1.48, 0, true, 'falling_loop');
         return true;
       }
 
@@ -6151,11 +6630,11 @@
       triggerSwingAnim(wangRig, animType, state.ball.pos, spinType);
       m.p2Momentum = Math.min(100, m.p2Momentum + (isPowerUlt ? 10 : 24));
       const flightT = (isPowerUlt ? 0.34 : (isFlick ? 0.42 : (isMidDist ? 0.50 : 0.46))) * diff.flightSlow;
-      executeAiStroke(spinType, flightT, isPowerUlt ? 1.48 : (isFlick ? 1.24 : 0.98), isMidDist ? 0.28 : 0, isPowerUlt);
+      executeAiStroke(spinType, flightT, isPowerUlt ? 1.48 : (isFlick ? 1.24 : 0.98), isMidDist ? 0.28 : 0, isPowerUlt, animType);
       return true;
     }
 
-    function executeAiStroke(spinType, flightT, spinScale, extraArc, isPowerUlt = false) {
+    function executeAiStroke(spinType, flightT, spinScale, extraArc, isPowerUlt = false, strokeType = '', skipCommentary = false) {
       const m = state.match;
       const diff = DIFFICULTY[state.difficulty];
       const isBoss = wangRig.charKey === 'liuguoliang';
@@ -6202,7 +6681,7 @@
       document.getElementById('sb-spin-lbl').textContent = state.ball.isBossUlt === 'bh_rip' ? '👑⚡ 魔王反手檸拉' : (state.ball.isBossUlt === 'wang_boom' ? '👑🔥 魔王王之爆衝' : (isPowerUlt ? '🔥 王之爆衝' : SPIN_INFO[spinType].label));
       updateIncomingSpinCue(true, spinType, false);
       sfx.playPaddle(isPowerUlt ? 1.38 : 1.0, isPowerUlt);
-      commentary.onShot(wangRig.charKey, spinType, isPowerUlt, m.rallyHits, kmh);
+      if (!skipCommentary) commentary.onShot(wangRig.charKey, spinType, isPowerUlt, m.rallyHits, kmh, strokeType);
     }
 
     function awardPoint(winnerId, reason) {
@@ -6817,7 +7296,7 @@
       spectators.forEach(s => { s.mesh.position.y = s.baseY + Math.abs(Math.sin(nowSec * 4 + s.phase)) * 0.11; });
 
       grandstand.update(dt, nowSec, state.ball.pos.z, state.match.rallyHits);
-      if (!window.__WTT_ARENA) window.__WTT_ARENA = { grandstand, camera, renderer, scene, state, finishMatch, launchMatch, updateScorebug };
+      if (!window.__WTT_ARENA) window.__WTT_ARENA = { grandstand, camera, renderer, scene, state, finishMatch, launchMatch, updateScorebug, commentary, sfx, bgm, COMMENTARY_CLIPS };
       const bossRig = playerRig.charKey === 'liuguoliang' ? playerRig : (wangRig.charKey === 'liuguoliang' ? wangRig : null);
       if (bossRig) {
         bossAuraRing.visible = true;
