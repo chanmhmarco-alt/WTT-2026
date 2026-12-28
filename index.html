@@ -12,6 +12,7 @@
     onerror="var s=document.createElement('script');s.src='https://unpkg.com/three@0.128.0/build/three.min.js';document.head.appendChild(s);"></script>
   <script src="https://unpkg.com/three@0.128.0/examples/js/loaders/GLTFLoader.js"
     onerror="var s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js';document.head.appendChild(s);"></script>
+  <script src="./assets/arena_la28/la28_arena.js?v=20261228la4"></script>
   <style>
     @import url('https://fonts.googleapis.com/css2?family=Inter:wght@500;700;900&family=Noto+Sans+TC:wght@500;700;900&family=Orbitron:wght@600;800;900&display=swap');
     * { box-sizing: border-box; user-select: none; -webkit-user-select: none; }
@@ -195,25 +196,88 @@
       </div>
       <input id="player-name-input" type="hidden" value="王楚欽" />
 
-      <!-- LAUNCH FIGHT & UPGRADE BUTTONS -->
-      <div class="grid grid-cols-1 sm:grid-cols-[1.5fr_1fr] gap-2.5">
+      <!-- ARENA VENUE SELECTOR (CLASSIC KAI TAK PRESERVED + NEW AAA LA28 OLYMPIC ARENA) -->
+      <div class="mb-2.5 rounded-2xl p-2 bg-slate-950/75 border border-white/15 flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-1.5">
+          <span class="text-[10px] font-black tracking-wider text-amber-300 uppercase">🏟️ 場館選擇</span>
+          <span class="text-[10px] text-slate-400 hidden sm:inline">• 啟德保留原版 / LA28 搭載 Taylor Swift 裁判與漫步模式</span>
+        </div>
+        <div class="flex flex-wrap items-center gap-1.5">
+          <button type="button" id="venue-btn-kaitak" onclick="selectVenue('kai_tak')"
+            class="px-2.5 py-1.5 rounded-xl border-2 border-orange-400 bg-orange-500/25 text-[10px] sm:text-[11px] font-black text-white shadow transition">
+            🇭🇰 啟德八極場 KAI TAK
+          </button>
+          <button type="button" id="venue-btn-la28-gold" onclick="selectVenue('la28', 'golden_hour')"
+            class="px-2.5 py-1.5 rounded-xl border border-white/15 bg-white/5 hover:bg-white/10 text-[10px] sm:text-[11px] font-black text-amber-200 transition">
+            🇺🇸 LA28 奧運 🌅 黃金日落
+          </button>
+          <button type="button" id="venue-btn-la28-night" onclick="selectVenue('la28', 'night_finals')"
+            class="px-2.5 py-1.5 rounded-xl border border-white/15 bg-white/5 hover:bg-white/10 text-[10px] sm:text-[11px] font-black text-fuchsia-200 transition">
+            🇺🇸 LA28 奧運 🌃 決賽之夜
+          </button>
+        </div>
+      </div>
+
+      <!-- LAUNCH FIGHT, EXPLORE ARENA & UPGRADE BUTTONS -->
+      <div class="grid grid-cols-1 sm:grid-cols-[1.35fr_1fr_0.9fr] gap-2">
         <button type="button" onclick="launchMatch()"
-          class="py-3.5 px-5 rounded-2xl font-black italic text-sm sm:text-base tracking-wide wtt-orange-grad text-white shadow-[0_0_24px_rgba(249,115,22,0.5)] border-2 border-amber-300/80 hover:brightness-110 active:scale-[0.99] transition flex items-center justify-center gap-2">
-          <span>⚔️</span> FIGHT! 開始 WTT 巔峰對決
+          class="py-3.5 px-4 rounded-2xl font-black italic text-sm sm:text-base tracking-wide wtt-orange-grad text-white shadow-[0_0_24px_rgba(249,115,22,0.5)] border-2 border-amber-300/80 hover:brightness-110 active:scale-[0.99] transition flex items-center justify-center gap-2">
+          <span>⚔️</span> FIGHT! 開始巔峰對決
+        </button>
+        <button type="button" onclick="enterExploreMode(true)"
+          class="py-3 px-3.5 rounded-2xl font-black text-xs sm:text-sm bg-gradient-to-r from-indigo-900/90 via-fuchsia-900/80 to-amber-800/80 hover:brightness-110 border border-amber-300/55 text-white shadow-lg transition flex items-center justify-center gap-1.5">
+          <span>🚶</span> 漫步探索場館 (360°)
         </button>
         <button type="button" onclick="openUpgradeModal(true)"
-          class="py-3 px-4 rounded-2xl font-black text-xs sm:text-sm bg-slate-900 hover:bg-slate-800 border border-purple-400/45 text-purple-200 shadow-lg transition flex items-center justify-center gap-2">
-          <span>🔧</span> 場館熱身 / 球拍升級
+          class="py-3 px-3.5 rounded-2xl font-black text-xs sm:text-sm bg-slate-900 hover:bg-slate-800 border border-purple-400/45 text-purple-200 shadow-lg transition flex items-center justify-center gap-1.5">
+          <span>🔧</span> 熱身 / 升級
         </button>
       </div>
     </div>
   </div>
 
-  <!-- TOP-LEFT WTT BADGE + POSTURE PHASE + INCOMING SPIN CUE -->
+  <!-- 3D-PROJECTED FLOATING TAYLOR SWIFT HEAD REFEREE BADGE -->
+  <div id="taylor-ref-badge" class="fixed z-30 pointer-events-none px-3 py-1 rounded-full wtt-glass border border-pink-400/75 text-[11px] font-black text-amber-100 shadow-2xl transition-opacity duration-200 opacity-0 -translate-x-1/2 -translate-y-full whitespace-nowrap">
+    👩‍⚖️ HEAD REFEREE • TAYLOR SWIFT ✨
+  </div>
+
+  <!-- INTERACTIVE DRAGGABLE 360° & WALKABLE EXPLORE ARENA HUD -->
+  <div id="explore-hud" class="fixed inset-x-0 top-2 z-40 px-2 pointer-events-none hidden flex-col items-center gap-1.5">
+    <div class="wtt-glass rounded-2xl px-2.5 py-1.5 border border-amber-400/50 shadow-2xl pointer-events-auto flex flex-wrap items-center justify-center gap-1.5 max-w-[96vw]">
+      <button type="button" id="exp-btn-walk" onclick="setExploreSubMode('walk')"
+        class="px-2.5 py-1 rounded-xl border-2 border-cyan-400 bg-cyan-500/25 text-[10px] sm:text-[11px] font-black text-white transition">
+        🚶 自由走動
+      </button>
+      <button type="button" id="exp-btn-orbit" onclick="setExploreSubMode('orbit')"
+        class="px-2.5 py-1 rounded-xl border border-white/15 bg-white/5 text-[10px] sm:text-[11px] font-black text-slate-200 transition">
+        🎥 360° 拖曳環視
+      </button>
+      <button type="button" id="exp-btn-pov" onclick="toggleExplorePOV()"
+        class="px-2.5 py-1 rounded-xl border border-amber-300/40 bg-amber-500/15 text-[10px] sm:text-[11px] font-black text-amber-200 transition">
+        👤 第三人稱
+      </button>
+      <button type="button" id="exp-btn-venue" onclick="cycleVenueQuick()"
+        class="px-2.5 py-1 rounded-xl border border-fuchsia-400/45 bg-fuchsia-500/20 text-[10px] sm:text-[11px] font-black text-fuchsia-100 transition">
+        🏟️ 切換場館
+      </button>
+      <button type="button" onclick="exitExploreMode()"
+        class="px-3 py-1 rounded-xl bg-rose-600/90 hover:bg-rose-500 border border-rose-300/60 text-[10px] sm:text-[11px] font-black text-white shadow transition">
+        ✕ 返回
+      </button>
+    </div>
+    <!-- POI Quick-Teleport Bar -->
+    <div id="explore-poi-bar" class="pointer-events-auto flex items-center gap-1.5 overflow-x-auto max-w-[96vw] px-2 py-1 rounded-full wtt-glass border border-white/15"></div>
+    <!-- Compact Bottom Control Hint -->
+    <div id="explore-hint" class="fixed bottom-3 left-1/2 -translate-x-1/2 pointer-events-none px-3.5 py-1.5 rounded-full wtt-glass border border-white/15 text-[10px] sm:text-[11px] font-bold text-slate-200 whitespace-nowrap max-w-[94vw] truncate">
+      左搖桿 / WASD 走動 • 拖曳畫面 360° 旋轉視角 • 雙指 / 滾輪縮放 • 可走上頒獎台與樓梯至 VIP 層！
+    </div>
+  </div>
+
+  <!-- TOP-LEFT WTT / LA28 BADGE + POSTURE PHASE + INCOMING SPIN CUE -->
   <div id="top-left-hud" class="fixed top-2 left-2 z-30 flex flex-col items-start gap-1.5 pointer-events-none hidden hud-auto-hide transition-opacity duration-200">
-    <div class="wtt-glass px-2.5 py-1 rounded-full text-[10px] font-black flex items-center gap-1.5 border border-orange-500/40">
-      <span class="w-1.5 h-1.5 rounded-full bg-orange-500 animate-pulse"></span>
-      <span class="text-white tracking-wide">WTT HK 2026</span>
+    <div id="venue-hud-pill" class="wtt-glass px-2.5 py-1 rounded-full text-[10px] font-black flex items-center gap-1.5 border border-orange-500/40">
+      <span id="venue-hud-dot" class="w-1.5 h-1.5 rounded-full bg-orange-500 animate-pulse"></span>
+      <span id="venue-hud-label" class="text-white tracking-wide">WTT HK 2026</span>
       <span id="hd-glb-badge" class="text-emerald-300 border-l border-white/15 pl-1.5">v29</span>
       <span id="cam-badge" class="text-purple-300 border-l border-white/15 pl-1.5">PRO 視角</span>
       <span id="posture-badge" class="text-amber-300 border-l border-white/15 pl-1.5">側身發球</span>
@@ -231,6 +295,12 @@
     </button>
     <button type="button" onclick="toggleHudVisibility()" id="btn-hide-hud" class="wtt-glass px-2.5 py-1 rounded-full text-[10px] font-bold text-slate-200 hover:bg-white/15 border border-white/20">
       👁 隱藏介面 (H)
+    </button>
+    <button type="button" onclick="enterExploreMode(false)" class="hud-auto-hide wtt-glass px-2.5 py-1 rounded-full text-[10px] font-bold text-cyan-200 hover:bg-white/15 border border-cyan-400/40">
+      🚶 漫步 / 360°
+    </button>
+    <button type="button" onclick="cycleVenueQuick()" id="btn-venue-quick" class="hud-auto-hide wtt-glass px-2.5 py-1 rounded-full text-[10px] font-bold text-pink-200 hover:bg-white/15 border border-pink-400/40">
+      🏟️ 切換場館
     </button>
     <button type="button" onclick="toggleCameraView()" class="hud-auto-hide wtt-glass px-2.5 py-1 rounded-full text-[10px] font-bold text-orange-200 hover:bg-white/15">
       🎥 視角 (C)
@@ -1486,6 +1556,26 @@
       openedShopFromTitle: false,
       resetConfirmPending: false,
       wangBubbleTimer: 0,
+      venue: 'kai_tak', // 'kai_tak' | 'la28'
+      venueMood: 'golden_hour', // 'golden_hour' | 'night_finals'
+      explore: {
+        active: false,
+        fromTitle: false,
+        subMode: 'walk', // 'walk' | 'orbit'
+        firstPerson: false,
+        x: 0, y: 0, z: 3.6,
+        yaw: Math.PI,
+        camYaw: Math.PI,
+        camPitch: 0.14,
+        camDist: 3.6,
+        orbitTarget: new THREE.Vector3(0, 1.15, 0),
+        orbitYaw: 0.42,
+        orbitPitch: 0.24,
+        orbitDist: 10.5,
+        podiumCelebrated: false,
+        savedP1Pos: new THREE.Vector3(),
+        savedP1Posture: 'RECEIVE_CROUCH',
+      },
       skillCine: {
         active: false,
         queued: false,
@@ -1898,10 +1988,16 @@
     scene.background = new THREE.Color(0x06070d);
     scene.fog = new THREE.FogExp2(0x06070d, 0.020);
 
-    const camera = new THREE.PerspectiveCamera(46, window.innerWidth / window.innerHeight, 0.08, 120);
+    const camera = new THREE.PerspectiveCamera(46, window.innerWidth / window.innerHeight, 0.08, 160);
 
-    // --- EXACT TOTAL ARENA SETTING (KAI TAK ARENA / 八極場) ---
-    scene.add(new THREE.HemisphereLight(0xeef3ff, 0x1e1330, 0.45));
+    // --- EXACT TOTAL ARENA SETTING (KAI TAK ARENA / 八極場 — 100% PRESERVED AS CLASSIC VENUE) ---
+    const kaiTakRoot = new THREE.Group();
+    kaiTakRoot.name = 'KAI_TAK_ROOT';
+    scene.add(kaiTakRoot);
+    let kaiTakEnvTex = null;
+
+    const kaiHemi = new THREE.HemisphereLight(0xeef3ff, 0x1e1330, 0.45);
+    kaiTakRoot.add(kaiHemi);
 
     const mainSpot = new THREE.SpotLight(0xfffaf5, 1.55);
     mainSpot.position.set(0, 9.8, 0.65);
@@ -1913,13 +2009,14 @@
     mainSpot.shadow.camera.far = 16;
     mainSpot.shadow.bias = -0.00025;
     mainSpot.shadow.normalBias = 0.007;
-    scene.add(mainSpot);
+    kaiTakRoot.add(mainSpot);
 
     const keyFront = new THREE.DirectionalLight(0xeef3ff, 0.56);
     keyFront.position.set(1.8, 5.2, 6.2);
     const rimBack = new THREE.DirectionalLight(0xffe9d8, 0.50);
     rimBack.position.set(0, 4.8, -6.5);
-    scene.add(keyFront, rimBack);
+    kaiTakRoot.add(keyFront, rimBack);
+    const kaiTakLights = [kaiHemi, mainSpot, keyFront, rimBack];
 
     // 4 Volumetric Additive Light Shafts
     {
@@ -1953,7 +2050,7 @@
         beam.position.lerpVectors(base, lamp, 0.5);
         beam.scale.y = axis.length();
         beam.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), axis.normalize());
-        scene.add(beam);
+        kaiTakRoot.add(beam);
       }
     }
 
@@ -1985,7 +2082,7 @@
     );
     courtMat.rotation.x = -Math.PI / 2;
     courtMat.receiveShadow = true;
-    scene.add(courtMat);
+    kaiTakRoot.add(courtMat);
 
     const outerFloor = new THREE.Mesh(
       new THREE.PlaneGeometry(60, 60),
@@ -1993,7 +2090,7 @@
     );
     outerFloor.rotation.x = -Math.PI / 2;
     outerFloor.position.y = -0.01;
-    scene.add(outerFloor);
+    kaiTakRoot.add(outerFloor);
 
     // --- EXACT WTT TABLE, EXTRUDED BEVELED PEDESTAL, ORANGE INLAYS & WOVEN NET ---
     const tableGroup = new THREE.Group();
@@ -2057,7 +2154,7 @@
     netMesh.position.set(0, PHYS.TABLE_Y + PHYS.NET_H / 2, 0); tableGroup.add(netMesh);
     const netTape = new THREE.Mesh(new THREE.BoxGeometry(W + 0.28, 0.012, 0.016), whiteLineMat);
     netTape.position.set(0, PHYS.TABLE_Y + PHYS.NET_H, 0); tableGroup.add(netTape);
-    scene.add(tableGroup);
+    kaiTakRoot.add(tableGroup);
 
     {
       const c = document.createElement('canvas'); c.width = 32; c.height = 32;
@@ -2092,7 +2189,7 @@
         const mark = new THREE.Mesh(new THREE.PlaneGeometry(2.04, 0.51), ink);
         mark.position.set(dir * 2.12, 0.002, 0);
         mark.rotation.set(-Math.PI / 2, 0, dir * Math.PI / 2);
-        scene.add(mark);
+        kaiTakRoot.add(mark);
         const apron = new THREE.Mesh(new THREE.PlaneGeometry(0.272, 0.058), ink);
         apron.position.set(0, PHYS.TABLE_Y - 0.074, dir * (L / 2 + 0.005)); apron.rotation.y = dir === 1 ? 0 : Math.PI;
         tableGroup.add(apron);
@@ -2126,7 +2223,7 @@
       wash.position.set(0, -0.357, 0.17);
       wash.rotation.x = -Math.PI / 2;
       panel.add(halo, wash);
-      scene.add(panel);
+      kaiTakRoot.add(panel);
       return panel;
     }
     const backLed = perimeterBoard(11.6, 0, -6.5, 0);
@@ -2135,7 +2232,7 @@
 
     // --- EXACT 20-BAY 3-TIER KAI TAK GRANDSTAND + GPU CROWD + TRUSSES + PMREM PROBE ---
     const spectators = [];
-    const grandstand = (function buildGrandstand() {
+    const kaiTakArena = (function buildGrandstand() {
       const stadium = new THREE.Group();
       const bays = 20;
       const step = Math.PI * 2 / bays;
@@ -2297,12 +2394,13 @@
           const cube = new THREE.WebGLCubeRenderTarget(128);
           new THREE.CubeCamera(0.1, 60, cube).update(renderer, probe);
           const pmrem = new THREE.PMREMGenerator(renderer);
-          scene.environment = pmrem.fromCubemap(cube.texture).texture;
+          kaiTakEnvTex = pmrem.fromCubemap(cube.texture).texture;
+          scene.environment = kaiTakEnvTex;
           cube.dispose();
           pmrem.dispose();
         } catch (e) {}
       }
-      scene.add(stadium);
+      kaiTakRoot.add(stadium);
 
       // =====================================================================
       // AAA PHASE 1: FULL SOLD-OUT PACKED 20-BAY GPU-INSTANCED 3D CROWD
@@ -2496,7 +2594,7 @@
       }
 
       const arenaCrowdGroup = new THREE.Group();
-      scene.add(arenaCrowdGroup);
+      kaiTakRoot.add(arenaCrowdGroup);
 
       // Load Blender 3D Auditorium Seat + 3 Hero Front-Row Fans + 3 Diverse Mid/Upper LOD Fans!
       const arenaLoader = new THREE.GLTFLoader();
@@ -2584,7 +2682,7 @@
       //   ROTATING WTT TROPHY PODIUM, TOWEL BOXES, COACHES & PHOTO FLASHES
       // =====================================================================
       const courtsideGroup = new THREE.Group();
-      scene.add(courtsideGroup);
+      kaiTakRoot.add(courtsideGroup);
 
       // 1. Live 3D Courtside Digital Scoreboard Texture (mounted on Umpire Desk housing!)
       const deskScoreCanvas = document.createElement('canvas');
@@ -2944,6 +3042,117 @@
             }
           }
         }
+      };
+    })();
+
+    // =========================================================================
+    // 5B. UNIFIED ARENA MANAGER — KAI TAK (PRESERVED) ↔ LA28 OLYMPIC ARENA (AAA)
+    // =========================================================================
+    const la28Arena = (typeof window.createLA28Arena === 'function')
+      ? window.createLA28Arena({ THREE, scene, renderer, camera, PHYS, IS_MOBILE })
+      : null;
+
+    const KAI_TAK_POIS = [
+      { id: 'court',   label: '🏓 球檯視角', x:  0.0,  z:  3.6, yaw: Math.PI,     camYaw: Math.PI,    camPitch: 0.14 },
+      { id: 'trophy',  label: '🏆 總決賽獎盃', x: 2.35, z: -2.55, yaw: -0.65,     camYaw: -0.65,      camPitch: 0.10 },
+      { id: 'umpire',  label: '⚖️ 裁判席',   x: -1.85, z:  0.3, yaw: -Math.PI/2, camYaw: -Math.PI/2, camPitch: 0.08 },
+      { id: 'stands',  label: '🏟️ 全景觀眾席', x: 0.0, z: 10.2, yaw: Math.PI,     camYaw: Math.PI,    camPitch: 0.12 },
+    ];
+
+    function resolveKaiTakWalkPos(nx, nz) {
+      let x = nx, z = nz;
+      const pushAABB = (minX, maxX, minZ, maxZ) => {
+        if (x > minX && x < maxX && z > minZ && z < maxZ) {
+          const dl = x - minX, dr = maxX - x, dt = z - minZ, db = maxZ - z;
+          const m = Math.min(dl, dr, dt, db);
+          if (m === dl) x = minX; else if (m === dr) x = maxX; else if (m === dt) z = minZ; else z = maxZ;
+        }
+      };
+      pushAABB(-1.05, 1.05, -1.66, 1.66);      // WTT Table
+      pushAABB(-4.25, -2.95, -1.15, 1.15);     // WTT Umpire Desk
+      const dxT = x - 3.85, dzT = z + 3.55;
+      const dT = Math.hypot(dxT, dzT);
+      if (dT < 0.85 && dT > 1e-4) { x = 3.85 + (dxT / dT) * 0.85; z = -3.55 + (dzT / dT) * 0.85; }
+      const r = Math.hypot(x, z);
+      if (r > 13.4) { const k = 13.4 / r; x *= k; z *= k; }
+      return { x, z, y: 0.0 };
+    }
+
+    const grandstand = (function createArenaManager() {
+      let activeVenue = 'kai_tak';
+      let activeMood = 'golden_hour';
+      let cachedScore = ['WANG', 'FAN', 0, 0, 0, 0, 1, 0];
+      let cachedCoachCols = [0xb91c1c, 0x1d4ed8];
+
+      function cur() { return (activeVenue === 'la28' && la28Arena) ? la28Arena : kaiTakArena; }
+
+      return {
+        kaiTakRoot,
+        kaiTakArena,
+        la28Arena,
+        getActiveVenue: () => activeVenue,
+        getActiveMood:  () => activeMood,
+        async setVenue(venueId, mood) {
+          const wantLA28 = (venueId === 'la28' && !!la28Arena);
+          activeVenue = wantLA28 ? 'la28' : 'kai_tak';
+          if (mood) activeMood = mood;
+          state.venue = activeVenue;
+          state.venueMood = activeMood;
+
+          if (wantLA28) {
+            kaiTakRoot.visible = false;
+            kaiTakLights.forEach(l => { l.visible = false; });
+            la28Arena.setMood(activeMood);
+            await la28Arena.setActive(true);
+            la28Arena.updateDeskScore(...cachedScore);
+            la28Arena.setCoachTeamColors(...cachedCoachCols);
+          } else {
+            if (la28Arena) la28Arena.setActive(false);
+            kaiTakRoot.visible = true;
+            kaiTakLights.forEach(l => { l.visible = true; });
+            scene.background = new THREE.Color(0x06070d);
+            scene.fog = new THREE.FogExp2(0x06070d, 0.020);
+            renderer.toneMappingExposure = 0.98;
+            if (kaiTakEnvTex) scene.environment = kaiTakEnvTex;
+          }
+          if (typeof applyVenueUI === 'function') applyVenueUI();
+        },
+        getPOIs() {
+          return (activeVenue === 'la28' && la28Arena) ? la28Arena.POIS : KAI_TAK_POIS;
+        },
+        getWalkFloorY(x, z) {
+          return (activeVenue === 'la28' && la28Arena) ? la28Arena.getWalkFloorY(x, z) : 0.0;
+        },
+        resolveWalkPos(nx, nz, prevX, prevZ) {
+          return (activeVenue === 'la28' && la28Arena)
+            ? la28Arena.resolveWalkPos(nx, nz, prevX, prevZ)
+            : resolveKaiTakWalkPos(nx, nz);
+        },
+        isTaylorGreeting() {
+          return (activeVenue === 'la28' && la28Arena) ? la28Arena.isTaylorGreeting() : false;
+        },
+        cheer(s = 1.0) { cur().cheer(s); },
+        triggerWave() { cur().triggerWave(); },
+        setOvation(a) { cur().setOvation(a); },
+        triggerFlash(c = 4) { cur().triggerFlash(c); },
+        updateDeskScore(p1Name, p2Name, s1, s2, p1, p2, server, speedKmh = 0) {
+          cachedScore = [p1Name, p2Name, s1, s2, p1, p2, server, speedKmh];
+          kaiTakArena.updateDeskScore(p1Name, p2Name, s1, s2, p1, p2, server);
+          if (la28Arena) la28Arena.updateDeskScore(p1Name, p2Name, s1, s2, p1, p2, server, speedKmh);
+        },
+        setCoachTeamColors(c1, c2) {
+          cachedCoachCols = [c1, c2];
+          kaiTakArena.setCoachTeamColors(c1, c2);
+          if (la28Arena) la28Arena.setCoachTeamColors(c1, c2);
+        },
+        onPointWin(side) { cur().onPointWin(side); },
+        update(dt, nowSec, ballZ = 0, rallyHits = 0, exploreInfo = null) {
+          if (activeVenue === 'la28' && la28Arena) {
+            la28Arena.update(dt, nowSec, ballZ, rallyHits, exploreInfo);
+          } else {
+            kaiTakArena.update(dt, nowSec, ballZ, rallyHits);
+          }
+        },
       };
     })();
 
@@ -4800,6 +5009,21 @@
         headYawOverride = 0.15 * sideYawSign;
       }
 
+      // Upright ground-locked walking posture during Interactive Walkable Arena Mode!
+      if (rig.exploreMode) {
+        const wSpd = Math.hypot(rig.vel.x, rig.vel.z);
+        targetPelvisYaw = rig.exploreYaw;
+        basePelY = 0.87 + PEL_Y_ADD;
+        torsoPitch = 0.03 + Math.min(0.11, wSpd * 0.025);
+        torsoTwist = 0;
+        chestExtraTwist = 0;
+        pelShiftLocalX = 0; pelShiftLocalZ = 0;
+        stanceW = 0.27;
+        stanceStaggerZ = 0.02;
+        headYawOverride = 0;
+        headPitchOverride = -0.04;
+      }
+
       // UNIFIED ZERO-LAG PELVIS & 3-STAGE SPINE COUPLING (no rubber-band body drift on mobile!)
       const sp = rig.springs;
       if (dt > 0.08) {
@@ -4988,11 +5212,12 @@
         bHead.rotation.x = THREE.MathUtils.lerp(bHead.rotation.x, levelPitch * 0.60, headAlpha);
       }
 
-      // ZERO-TWIST 2-BONE LEG IK + WORLD-SPACE FLAT-FLOOR FOOT GROUNDING
+      // ZERO-TWIST 2-BONE LEG IK + WORLD-SPACE ELEVATION-AWARE FOOT GROUNDING (supports Podium, Stairs & VIP Deck!)
+      const floorY = rig.exploreMode ? (rig.exploreFloorY || 0) : 0;
       bones[14].getWorldPosition(_aLHipW);
       bones[17].getWorldPosition(_aRHipW);
-      _lFootTarget.set(rig.anatLeftFoot.pos.x,  rig.anatLeftFoot.pos.y + (vis.lAnkleRestY || vis.ankleRestY),  rig.anatLeftFoot.pos.z);
-      _rFootTarget.set(rig.anatRightFoot.pos.x, rig.anatRightFoot.pos.y + (vis.rAnkleRestY || vis.ankleRestY), rig.anatRightFoot.pos.z);
+      _lFootTarget.set(rig.anatLeftFoot.pos.x,  floorY + rig.anatLeftFoot.pos.y + (vis.lAnkleRestY || vis.ankleRestY),  rig.anatLeftFoot.pos.z);
+      _rFootTarget.set(rig.anatRightFoot.pos.x, floorY + rig.anatRightFoot.pos.y + (vis.rAnkleRestY || vis.ankleRestY), rig.anatRightFoot.pos.z);
 
       const fwdXZ = new THREE.Vector3(sinY, 0, cosY);
       const leftXZ = new THREE.Vector3(cosY, 0, -sinY);
@@ -5004,7 +5229,7 @@
 
       if (kneeDropWeight > 0.01) {
         const dropLeg = rig.leftHanded ? aLLegIK : aRLegIK;
-        dropLeg.midPos.y = THREE.MathUtils.lerp(dropLeg.midPos.y, 0.095, kneeDropWeight);
+        dropLeg.midPos.y = THREE.MathUtils.lerp(dropLeg.midPos.y, floorY + 0.095, kneeDropWeight);
       }
       rig.lKneeWorld.copy(aLLegIK.midPos);
       rig.rKneeWorld.copy(aRLegIK.midPos);
@@ -5018,14 +5243,14 @@
       orientFootWorld(bones[19], rig.pelvisYaw - 0.16 - (rig.leftHanded ? 0 : backFootYawPivot * 0.45), rig.leftHanded ? 0 : backFootPitch * 0.55);
 
       // Dynamic Ground-Contact Shoe Shadows
-      rig.aLFootShadow.position.set(rig.anatLeftFoot.pos.x, 0.004, rig.anatLeftFoot.pos.z);
+      rig.aLFootShadow.position.set(rig.anatLeftFoot.pos.x, floorY + 0.004, rig.anatLeftFoot.pos.z);
       rig.aLFootShadow.rotation.z = -(rig.pelvisYaw + 0.16);
       rig.aLFootShadow.material.opacity = Math.max(0.12, 0.46 - rig.anatLeftFoot.pos.y * 2.4);
-      rig.aRFootShadow.position.set(rig.anatRightFoot.pos.x, 0.004, rig.anatRightFoot.pos.z);
+      rig.aRFootShadow.position.set(rig.anatRightFoot.pos.x, floorY + 0.004, rig.anatRightFoot.pos.z);
       rig.aRFootShadow.rotation.z = -(rig.pelvisYaw - 0.16);
       rig.aRFootShadow.material.opacity = Math.max(0.12, 0.46 - rig.anatRightFoot.pos.y * 2.4);
       if (rig.torsoShadow) {
-        rig.torsoShadow.position.set(rig.pelvisPos.x, 0.003, rig.pelvisPos.z);
+        rig.torsoShadow.position.set(rig.pelvisPos.x, floorY + 0.003, rig.pelvisPos.z);
         const ts = THREE.MathUtils.clamp(1.15 - (rig.pelvisPos.y - 0.65) * 0.4, 0.72, 1.25);
         rig.torsoShadow.scale.set(ts, ts, 1);
       }
@@ -5044,7 +5269,11 @@
       const playWrist = playSh.clone().addScaledVector(playW, 0.14).addScaledVector(fwdW, 0.34).add(new THREE.Vector3(0, -0.14, 0));
       const offWrist  = offSh.clone().addScaledVector(offW,  0.12).addScaledVector(fwdW, 0.28).add(new THREE.Vector3(0, -0.12, 0));
 
-      if (rig.swingType === 'ready' && rig.postureState === 'FOREHAND_STEPAROUND') {
+      if (rig.exploreMode) {
+        const wSwing = Math.min(1, moveSpeed / 2.8) * Math.sin(nowSec * 8.5) * 0.18;
+        playWrist.copy(playSh).addScaledVector(playW, 0.07).addScaledVector(fwdW, 0.03 + wSwing).add(new THREE.Vector3(0, -0.45, 0));
+        offWrist.copy(offSh).addScaledVector(offW,  0.07).addScaledVector(fwdW, 0.03 - wSwing).add(new THREE.Vector3(0, -0.45, 0));
+      } else if (rig.swingType === 'ready' && rig.postureState === 'FOREHAND_STEPAROUND') {
         playWrist.copy(playSh).addScaledVector(playW, 0.48).addScaledVector(fwdW, -0.32).add(new THREE.Vector3(0, -0.36, 0));
         offWrist.copy(offSh).addScaledVector(fwdW, 0.46).addScaledVector(playW, 0.14).add(new THREE.Vector3(0, -0.06, 0));
       }
@@ -5857,6 +6086,257 @@
       const labels = { pro: 'PRO 視角', wii: 'Wii 視角', tv: 'WTT TV 轉播', side: '側面動作特寫' };
       document.getElementById('cam-badge').textContent = labels[next];
       showBanner(labels[next], next === 'wii' ? '沉浸式過肩跟隨視角 • 鎖定球路與擊球點' : (next === 'side' ? '清晰欣賞側身發球、單膝倒地爆衝與撞台反應' : '切換賽場轉播視角'), 1.15);
+    }
+
+    // =========================================================================
+    // VENUE SWITCHER (KAI TAK PRESERVED ↔ LA28 OLYMPIC ARENA) & EXPLORE MODE
+    // =========================================================================
+    function applyVenueUI() {
+      const v = grandstand.getActiveVenue();
+      const m = grandstand.getActiveMood();
+      const bKT = document.getElementById('venue-btn-kaitak');
+      const bLG = document.getElementById('venue-btn-la28-gold');
+      const bLN = document.getElementById('venue-btn-la28-night');
+      const offCls = 'px-2.5 py-1.5 rounded-xl border border-white/15 bg-white/5 hover:bg-white/10 text-[10px] sm:text-[11px] font-black text-slate-300 transition';
+      if (bKT) bKT.className = (v === 'kai_tak')
+        ? 'px-2.5 py-1.5 rounded-xl border-2 border-orange-400 bg-orange-500/25 text-[10px] sm:text-[11px] font-black text-white shadow transition' : offCls;
+      if (bLG) bLG.className = (v === 'la28' && m === 'golden_hour')
+        ? 'px-2.5 py-1.5 rounded-xl border-2 border-amber-400 bg-gradient-to-r from-orange-500/35 to-pink-500/35 text-[10px] sm:text-[11px] font-black text-white shadow transition' : offCls;
+      if (bLN) bLN.className = (v === 'la28' && m === 'night_finals')
+        ? 'px-2.5 py-1.5 rounded-xl border-2 border-fuchsia-400 bg-gradient-to-r from-indigo-500/35 to-fuchsia-500/35 text-[10px] sm:text-[11px] font-black text-white shadow transition' : offCls;
+
+      const lbl = document.getElementById('venue-hud-label');
+      const pill = document.getElementById('venue-hud-pill');
+      const dot = document.getElementById('venue-hud-dot');
+      const sb = document.getElementById('wtt-scorebug');
+      const quickBtn = document.getElementById('btn-venue-quick');
+      const expBtn = document.getElementById('exp-btn-venue');
+      if (v === 'la28') {
+        const moodIcon = m === 'golden_hour' ? '🌅' : '🌃';
+        if (lbl) lbl.textContent = `LA28 OLYMPICS ${moodIcon}`;
+        if (pill) pill.className = 'wtt-glass px-2.5 py-1 rounded-full text-[10px] font-black flex items-center gap-1.5 border border-pink-400/55';
+        if (dot) dot.className = 'w-1.5 h-1.5 rounded-full bg-pink-400 animate-pulse';
+        if (sb) { sb.classList.remove('border-l-orange-500'); sb.classList.add('border-l-pink-500'); }
+        if (quickBtn) quickBtn.textContent = m === 'golden_hour' ? '🏟️ LA28 🌅' : '🏟️ LA28 🌃';
+        if (expBtn) expBtn.textContent = m === 'golden_hour' ? '🏟️ LA28 🌅 日落' : '🏟️ LA28 🌃 夜景';
+      } else {
+        if (lbl) lbl.textContent = 'WTT HK 2026';
+        if (pill) pill.className = 'wtt-glass px-2.5 py-1 rounded-full text-[10px] font-black flex items-center gap-1.5 border border-orange-500/40';
+        if (dot) dot.className = 'w-1.5 h-1.5 rounded-full bg-orange-500 animate-pulse';
+        if (sb) { sb.classList.remove('border-l-pink-500'); sb.classList.add('border-l-orange-500'); }
+        if (quickBtn) quickBtn.textContent = '🏟️ 啟德 HK';
+        if (expBtn) expBtn.textContent = '🏟️ 啟德 KAI TAK';
+      }
+      if (state.explore.active) rebuildExplorePOIBar();
+    }
+
+    async function selectVenue(venueId, mood) {
+      await grandstand.setVenue(venueId, mood);
+      const isLA = grandstand.getActiveVenue() === 'la28';
+      const isNight = grandstand.getActiveMood() === 'night_finals';
+      const cbar = document.getElementById('commentary-bar');
+      if (cbar) { cbar.classList.remove('opacity-100', 'translate-y-0'); cbar.classList.add('opacity-0', '-translate-y-2'); }
+      if (state.explore.active) {
+        // Clamp current walk position inside newly selected arena cleanly
+        const res = grandstand.resolveWalkPos(state.explore.x, state.explore.z, state.explore.x, state.explore.z);
+        state.explore.x = res.x; state.explore.z = res.z; state.explore.y = res.y;
+        snapExploreRigTo(res.x, res.y, res.z, state.explore.yaw);
+      }
+      showBanner(
+        isLA ? (isNight ? '🇺🇸 LA28 奧運場館 • 決賽之夜' : '🇺🇸 LA28 奧運場館 • 黃金日落') : '🇭🇰 香港啟德八極場 KAI TAK',
+        isLA ? 'LACC Hall 3 • Head Referee: Taylor Swift ✨' : '經典原版 WTT Finals 香港站',
+        1.5
+      );
+    }
+
+    function cycleVenueQuick() {
+      const v = grandstand.getActiveVenue();
+      const m = grandstand.getActiveMood();
+      if (v === 'kai_tak') selectVenue('la28', 'golden_hour');
+      else if (m === 'golden_hour') selectVenue('la28', 'night_finals');
+      else selectVenue('kai_tak');
+    }
+
+    function rebuildExplorePOIBar() {
+      const bar = document.getElementById('explore-poi-bar');
+      if (!bar) return;
+      const pois = grandstand.getPOIs();
+      bar.innerHTML = pois.map(p =>
+        `<button type="button" onclick="teleportExplorePOI('${p.id}')" class="px-2.5 py-1 rounded-full bg-white/10 hover:bg-amber-500/35 border border-white/15 text-[10px] font-black text-white whitespace-nowrap transition active:scale-95">${p.label}</button>`
+      ).join('');
+    }
+
+    function setExploreSubMode(sub) {
+      state.explore.subMode = (sub === 'orbit') ? 'orbit' : 'walk';
+      const bW = document.getElementById('exp-btn-walk');
+      const bO = document.getElementById('exp-btn-orbit');
+      const bP = document.getElementById('exp-btn-pov');
+      const joyWrap = document.getElementById('touch-joystick-wrap');
+      const isWalk = state.explore.subMode === 'walk';
+      if (bW) bW.className = isWalk
+        ? 'px-2.5 py-1 rounded-xl border-2 border-cyan-400 bg-cyan-500/25 text-[10px] sm:text-[11px] font-black text-white transition'
+        : 'px-2.5 py-1 rounded-xl border border-white/15 bg-white/5 text-[10px] sm:text-[11px] font-black text-slate-300 transition';
+      if (bO) bO.className = !isWalk
+        ? 'px-2.5 py-1 rounded-xl border-2 border-cyan-400 bg-cyan-500/25 text-[10px] sm:text-[11px] font-black text-white transition'
+        : 'px-2.5 py-1 rounded-xl border border-white/15 bg-white/5 text-[10px] sm:text-[11px] font-black text-slate-300 transition';
+      if (bP) bP.classList.toggle('hidden', !isWalk);
+      if (joyWrap) joyWrap.classList.toggle('hidden', !isWalk);
+      if (!isWalk && playerRig.activeVis) playerRig.activeVis.rootGroup.visible = true;
+      else if (isWalk && playerRig.activeVis) playerRig.activeVis.rootGroup.visible = !state.explore.firstPerson;
+      const hint = document.getElementById('explore-hint');
+      if (hint) {
+        hint.textContent = isWalk
+          ? '左搖桿 / WASD 走動 • 拖曳畫面 360° 旋轉視角 • 雙指 / 滾輪縮放 • 可走上頒獎台與樓梯至 VIP 層！'
+          : '單指 / 滑鼠左鍵拖曳 360° 環視整個場館 • 雙指縮放 / 滾輪拉近欣賞 Taylor Swift、聖火台與屋頂！';
+      }
+    }
+
+    function toggleExplorePOV() {
+      state.explore.firstPerson = !state.explore.firstPerson;
+      const bP = document.getElementById('exp-btn-pov');
+      if (bP) bP.textContent = state.explore.firstPerson ? '👀 第一人稱' : '👤 第三人稱';
+      if (playerRig.activeVis) playerRig.activeVis.rootGroup.visible = !state.explore.firstPerson;
+    }
+
+    function snapExploreRigTo(x, y, z, yaw) {
+      playerRig.pos.set(x, 0, z);
+      playerRig.vel.set(0, 0, 0);
+      playerRig.exploreYaw = yaw;
+      playerRig.exploreFloorY = y;
+      playerRig.pelvisYaw = yaw;
+      playerRig.pelvisPos.set(x, 0.87, z);
+      if (playerRig.springs) {
+        playerRig.springs.yawV = playerRig.springs.pelXV = playerRig.springs.pelYV = playerRig.springs.pelZV = 0;
+      }
+      const cy = Math.cos(yaw), sy = Math.sin(yaw);
+      const lx = x + 0.135 * cy, lz = z - 0.135 * sy;
+      const rx = x - 0.135 * cy, rz = z + 0.135 * sy;
+      if (playerRig.anatLeftFoot) {
+        playerRig.anatLeftFoot.pos.set(lx, 0, lz);
+        playerRig.anatLeftFoot.start.set(lx, 0, lz);
+        playerRig.anatLeftFoot.target.set(lx, 0, lz);
+        playerRig.anatLeftFoot.t = 1;
+      }
+      if (playerRig.anatRightFoot) {
+        playerRig.anatRightFoot.pos.set(rx, 0, rz);
+        playerRig.anatRightFoot.start.set(rx, 0, rz);
+        playerRig.anatRightFoot.target.set(rx, 0, rz);
+        playerRig.anatRightFoot.t = 1;
+      }
+      if (playerRig.activeVis) playerRig.activeVis.rootGroup.position.y = y;
+    }
+
+    function teleportExplorePOI(poiId) {
+      const pois = grandstand.getPOIs();
+      const p = pois.find(i => i.id === poiId) || pois[0];
+      if (!p) return;
+      const ex = state.explore;
+      ex.x = p.x;
+      ex.z = p.z;
+      ex.y = grandstand.getWalkFloorY(p.x, p.z);
+      ex.yaw = p.yaw;
+      ex.camYaw = p.camYaw;
+      ex.camPitch = p.camPitch;
+      ex.podiumCelebrated = false;
+      snapExploreRigTo(ex.x, ex.y, ex.z, ex.yaw);
+      if (ex.subMode === 'orbit') {
+        ex.orbitTarget.set(p.x * 0.45, ex.y + 1.35, p.z * 0.45);
+        ex.orbitYaw = p.camYaw;
+        ex.orbitPitch = Math.max(0.05, p.camPitch + 0.14);
+        ex.orbitDist = p.id === 'taylor' ? 3.8 : (p.id === 'vip' ? 14.5 : 8.2);
+      } else if (!ex.firstPerson) {
+        camera.position.copy(computeExploreWalkCamPos(ex));
+        camera.lookAt(ex.x + Math.sin(ex.camYaw) * 1.15, ex.y + 1.40, ex.z + Math.cos(ex.camYaw) * 1.15);
+      }
+      if (p.id === 'podium' && grandstand.getActiveVenue() === 'la28') {
+        ex.podiumCelebrated = true;
+        grandstand.triggerWave();
+        grandstand.triggerFlash(8);
+        showBanner('🥇 OLYMPIC GOLD MEDALIST!', '站上 LA28 奧運冠軍頒獎台 • 全場閃光燈致敬！', 1.8);
+      }
+    }
+
+    async function enterExploreMode(fromTitle = false) {
+      sfx.init();
+      // If user clicks Explore directly from Lobby while still on default Kai Tak, keep whichever venue they selected!
+      const ex = state.explore;
+      ex.active = true;
+      ex.fromTitle = !!fromTitle;
+      ex.firstPerson = false;
+      ex.podiumCelebrated = false;
+      ex.savedP1Pos.copy(playerRig.pos);
+      ex.savedP1Posture = playerRig.postureState;
+
+      // Ensure 1P character mesh is loaded cleanly
+      selectPlayerChar(state.playerChar || 'wang', state.enemyChar || 'fan');
+      if (state.venue === 'la28') await grandstand.setVenue('la28', state.venueMood);
+
+      // Spawn cleanly in front of the court looking across the table & Taylor Swift
+      ex.x = 0.0; ex.z = 3.6; ex.y = 0.0;
+      ex.yaw = Math.PI; ex.camYaw = Math.PI; ex.camPitch = 0.14; ex.camDist = 3.6;
+      ex.orbitTarget.set(0, 1.35, -0.5); ex.orbitYaw = 0.42; ex.orbitPitch = 0.24; ex.orbitDist = 11.2;
+
+      playerRig.exploreMode = true;
+      snapExploreRigTo(ex.x, ex.y, ex.z, ex.yaw);
+      if (playerRig.paddleGroup) playerRig.paddleGroup.visible = false;
+
+      // Hide title / match UI, show Explore HUD + Walk Thumbstick (hide swing joystick!)
+      document.getElementById('title-screen').classList.add('hidden');
+      document.getElementById('top-left-hud').classList.add('hidden');
+      document.getElementById('top-right-hud').classList.add('hidden');
+      document.getElementById('wtt-scorebug').classList.add('hidden');
+      document.getElementById('match-action-bar').classList.add('hidden');
+      document.getElementById('pc-hint-bar')?.classList.add('hidden');
+      document.getElementById('hand-joystick-zone')?.parentElement?.classList.add('hidden');
+      document.getElementById('touch-joystick-wrap').classList.remove('hidden');
+      const eh = document.getElementById('explore-hud');
+      eh.classList.remove('hidden'); eh.classList.add('flex');
+      const cb = document.getElementById('center-banner');
+      if (cb) { cb.classList.remove('top-10'); cb.classList.add('top-28'); }
+      const bP = document.getElementById('exp-btn-pov');
+      if (bP) bP.textContent = '👤 第三人稱';
+
+      rebuildExplorePOIBar();
+      applyVenueUI();
+      setExploreSubMode('walk');
+      camera.position.copy(computeExploreWalkCamPos(ex));
+      showBanner('🚶 場館漫步與 360° 探索模式', '走上頒獎台、走近 Taylor Swift 裁判席，或沿發光樓梯登上 VIP 層！', 1.8);
+    }
+
+    function exitExploreMode() {
+      const ex = state.explore;
+      if (!ex.active) return;
+      ex.active = false;
+      playerRig.exploreMode = false;
+      playerRig.exploreFloorY = 0;
+      playerRig.pos.copy(ex.savedP1Pos);
+      playerRig.postureState = ex.savedP1Posture || 'RECEIVE_CROUCH';
+      playerRig.vel.set(0, 0, 0);
+      if (playerRig.activeVis) {
+        playerRig.activeVis.rootGroup.position.y = 0;
+        playerRig.activeVis.rootGroup.visible = true;
+      }
+      if (playerRig.paddleGroup) playerRig.paddleGroup.visible = true;
+
+      const eh = document.getElementById('explore-hud');
+      eh.classList.add('hidden'); eh.classList.remove('flex');
+      const cb = document.getElementById('center-banner');
+      if (cb) { cb.classList.remove('top-28'); cb.classList.add('top-10'); }
+      const tb = document.getElementById('taylor-ref-badge');
+      if (tb) { tb.classList.remove('opacity-100'); tb.classList.add('opacity-0'); }
+      document.getElementById('hand-joystick-zone')?.parentElement?.classList.remove('hidden');
+
+      if (ex.fromTitle || state.gameState === 'NAMING') {
+        document.getElementById('touch-joystick-wrap').classList.add('hidden');
+        document.getElementById('title-screen').classList.remove('hidden');
+      } else {
+        document.getElementById('top-left-hud').classList.remove('hidden');
+        document.getElementById('top-right-hud').classList.remove('hidden');
+        document.getElementById('wtt-scorebug').classList.remove('hidden');
+        document.getElementById('match-action-bar').classList.remove('hidden');
+        document.getElementById('touch-joystick-wrap').classList.remove('hidden');
+        if (!state.isTouch) document.getElementById('pc-hint-bar')?.classList.remove('hidden');
+      }
     }
 
     function toggleFullscreen() {
@@ -7230,8 +7710,38 @@
     handJoyZone.addEventListener('pointerup', e => finishHandJoy(e, true));
     handJoyZone.addEventListener('pointercancel', e => finishHandJoy(e, false));
 
-    // Direct canvas drag mirrors onto the right-side hand joystick instead of drawing an orange line
+    // Direct canvas drag: 360° Look / Orbit + Pinch-Zoom in Explore Mode; Swing Joystick in Match Mode!
+    const explorePointers = new Map();
+    let explorePinchDist = 0;
+    let exploreDragBtn = 0;
+
+    canvas.addEventListener('contextmenu', e => { if (state.explore.active) e.preventDefault(); });
+    canvas.addEventListener('wheel', e => {
+      if (!state.explore.active) return;
+      e.preventDefault();
+      const ex = state.explore;
+      const delta = e.deltaY * 0.006;
+      if (ex.subMode === 'orbit') ex.orbitDist = THREE.MathUtils.clamp(ex.orbitDist + delta * 1.6, 2.2, 26.5);
+      else ex.camDist = THREE.MathUtils.clamp(ex.camDist + delta, 1.6, 7.8);
+    }, { passive: false });
+
+    window.addEventListener('keydown', e => {
+      if (!state.explore.active) return;
+      if (e.code === 'KeyV') toggleExplorePOV();
+      else if (e.code === 'Escape') exitExploreMode();
+    });
+
     canvas.addEventListener('pointerdown', e => {
+      if (state.explore.active) {
+        try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
+        explorePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+        exploreDragBtn = e.button || 0;
+        if (explorePointers.size === 2) {
+          const pts = Array.from(explorePointers.values());
+          explorePinchDist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
+        }
+        return;
+      }
       if (state.isPaused || state.gameState === 'NAMING') return;
       state.input.dragStart = { x: e.clientX, y: e.clientY };
       state.input.dragCurr = { x: e.clientX, y: e.clientY };
@@ -7241,6 +7751,35 @@
       renderHandJoystickVisual(0, 0, true);
     });
     canvas.addEventListener('pointermove', e => {
+      if (state.explore.active) {
+        const prev = explorePointers.get(e.pointerId);
+        if (!prev) return;
+        const dx = e.clientX - prev.x;
+        const dy = e.clientY - prev.y;
+        prev.x = e.clientX; prev.y = e.clientY;
+        const ex = state.explore;
+        if (explorePointers.size === 2) {
+          const pts = Array.from(explorePointers.values());
+          const dist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
+          const dd = (explorePinchDist - dist) * 0.025;
+          explorePinchDist = dist;
+          if (ex.subMode === 'orbit') ex.orbitDist = THREE.MathUtils.clamp(ex.orbitDist + dd * 1.8, 2.2, 26.5);
+          else ex.camDist = THREE.MathUtils.clamp(ex.camDist + dd, 1.6, 7.8);
+          return;
+        }
+        if (ex.subMode === 'orbit') {
+          if (exploreDragBtn === 2) {
+            ex.orbitTarget.y = THREE.MathUtils.clamp(ex.orbitTarget.y + dy * 0.015, 0.4, 12.5);
+          } else {
+            ex.orbitYaw -= dx * 0.0065;
+            ex.orbitPitch = THREE.MathUtils.clamp(ex.orbitPitch + dy * 0.0055, -0.18, 1.18);
+          }
+        } else {
+          ex.camYaw -= dx * 0.0062;
+          ex.camPitch = THREE.MathUtils.clamp(ex.camPitch + dy * 0.0048, -0.45, 0.72);
+        }
+        return;
+      }
       if (!state.input.dragStart) return;
       state.input.dragCurr = { x: e.clientX, y: e.clientY };
       const nx = THREE.MathUtils.clamp((e.clientX - state.input.dragStart.x) / 90, -1, 1);
@@ -7250,6 +7789,11 @@
       renderHandJoystickVisual(nx, ny, true);
     });
     const finishCanvasDrag = (e, triggerSwing) => {
+      if (explorePointers.has(e.pointerId)) {
+        explorePointers.delete(e.pointerId);
+        if (explorePointers.size < 2) explorePinchDist = 0;
+        if (state.explore.active) return;
+      }
       if (!state.input.dragStart) return;
       const dx = THREE.MathUtils.clamp((e.clientX - state.input.dragStart.x) / 90, -1, 1);
       const dy = THREE.MathUtils.clamp((state.input.dragStart.y - e.clientY) / 90, -1, 1);
@@ -7285,6 +7829,140 @@
       el.style.top  = `${THREE.MathUtils.clamp(y, 55, window.innerHeight - 55)}px`;
     }
 
+    function updateTaylorBadgePosition() {
+      const el = document.getElementById('taylor-ref-badge');
+      if (!el) return;
+      if (!state.explore.active || !grandstand.isTaylorGreeting() || !grandstand.la28Arena) {
+        el.classList.remove('opacity-100'); el.classList.add('opacity-0');
+        return;
+      }
+      const up = grandstand.la28Arena.umpirePos;
+      _projVec.set(up.x - 0.34, 2.02, up.z);
+      _projVec.project(camera);
+      if (_projVec.z > 1 || _projVec.z < -1) { el.classList.add('opacity-0'); return; }
+      const sx = (_projVec.x * 0.5 + 0.5) * window.innerWidth;
+      const sy = (-_projVec.y * 0.5 + 0.5) * window.innerHeight;
+      el.style.left = `${THREE.MathUtils.clamp(sx, 95, window.innerWidth - 95)}px`;
+      el.style.top  = `${THREE.MathUtils.clamp(sy, 65, window.innerHeight - 65)}px`;
+      el.classList.remove('opacity-0'); el.classList.add('opacity-100');
+    }
+
+    function computeExploreWalkCamPos(ex) {
+      const cosP = Math.cos(ex.camPitch), sinP = Math.sin(ex.camPitch);
+      let cx = ex.x - Math.sin(ex.camYaw) * cosP * ex.camDist;
+      let cz = ex.z - Math.cos(ex.camYaw) * cosP * ex.camDist;
+      let cy = Math.max(ex.y + 0.65, ex.y + 1.55 + sinP * ex.camDist);
+      if (grandstand.getActiveVenue() === 'la28') {
+        const inTunnel = (Math.abs(ex.x) <= 2.05 && ex.z <= -11.0);
+        if (inTunnel) {
+          cx = THREE.MathUtils.clamp(cx, -1.72, 1.72);
+          cz = Math.max(-16.75, cz);
+          cy = Math.min(cy, 2.92);
+        } else {
+          const camR = Math.hypot(cx, cz);
+          // Stay cleanly inside the open-air VIP Halo Deck walkway (in front of r=21.38 Tier 2 parapet fascia & below y=6.18 soffit!)
+          const maxR = (ex.y > 3.2) ? 21.15 : 22.15;
+          if (camR > maxR) {
+            const k = maxR / camR;
+            cx *= k;
+            cz *= k;
+          }
+          if (Math.hypot(cx, cz) > 19.6) {
+            cy = Math.min(cy, 5.95);
+          }
+        }
+      }
+      return new THREE.Vector3(cx, cy, cz);
+    }
+
+    function updateExploreFrame(dt, nowSec) {
+      const ex = state.explore;
+      camera.fov = 52;
+      camera.updateProjectionMatrix();
+
+      if (ex.subMode === 'walk') {
+        const k = state.input.keys;
+        let inFwd = -state.input.joyY;
+        let inRight = state.input.joyX;
+        if (k.KeyW || k.ArrowUp)    inFwd += 1;
+        if (k.KeyS || k.ArrowDown)  inFwd -= 1;
+        if (k.KeyD || k.ArrowRight) inRight += 1;
+        if (k.KeyA || k.ArrowLeft)  inRight -= 1;
+        const mag = Math.hypot(inFwd, inRight);
+        if (mag > 1) { inFwd /= mag; inRight /= mag; }
+
+        const sprint = (k.ShiftLeft || k.ShiftRight) ? 1.55 : 1.0;
+        const speed = 3.4 * sprint;
+        const fwdX = Math.sin(ex.camYaw), fwdZ = Math.cos(ex.camYaw);
+        const rgtX = -fwdZ, rgtZ = fwdX;
+        const vx = (fwdX * inFwd + rgtX * inRight) * speed;
+        const vz = (fwdZ * inFwd + rgtZ * inRight) * speed;
+
+        const prevX = ex.x, prevZ = ex.z;
+        const resolved = grandstand.resolveWalkPos(prevX + vx * dt, prevZ + vz * dt, prevX, prevZ);
+        ex.x = resolved.x;
+        ex.z = resolved.z;
+        ex.y += (resolved.y - ex.y) * Math.min(1, dt * 14);
+
+        const actualVx = dt > 1e-4 ? (ex.x - prevX) / dt : 0;
+        const actualVz = dt > 1e-4 ? (ex.z - prevZ) / dt : 0;
+        if (Math.hypot(actualVx, actualVz) > 0.15) {
+          const moveYaw = Math.atan2(actualVx, actualVz);
+          ex.yaw = lerpAngle(ex.yaw, moveYaw, Math.min(1, dt * 11));
+        }
+
+        playerRig.pos.set(ex.x, 0, ex.z);
+        playerRig.vel.set(actualVx, 0, actualVz);
+        playerRig.exploreMode = true;
+        playerRig.exploreYaw = ex.yaw;
+        playerRig.exploreFloorY = ex.y;
+        if (playerRig.activeVis) {
+          playerRig.activeVis.rootGroup.position.y = ex.y;
+          playerRig.activeVis.rootGroup.visible = !ex.firstPerson;
+        }
+
+        // Olympic Gold Medal Podium interactive hotspot!
+        if (grandstand.getActiveVenue() === 'la28' && ex.y >= 0.58 && !ex.podiumCelebrated) {
+          ex.podiumCelebrated = true;
+          grandstand.triggerWave();
+          grandstand.triggerFlash(8);
+          sfx.playCrowd();
+          showBanner('🥇 OLYMPIC GOLD MEDALIST!', '站上 LA28 奧運冠軍頒獎台 • 全場歡呼與閃光燈致敬！', 2.0);
+        } else if (ex.y < 0.18) {
+          ex.podiumCelebrated = false;
+        }
+
+        // Camera framing: 1st-Person Eye-Level vs 3rd-Person Smooth Over-the-Shoulder (spatially clamped)!
+        if (ex.firstPerson) {
+          const eyeY = ex.y + 1.62;
+          camera.position.set(ex.x, eyeY, ex.z);
+          camera.lookAt(
+            ex.x + Math.sin(ex.camYaw) * Math.cos(ex.camPitch) * 4.0,
+            eyeY - Math.sin(ex.camPitch) * 4.0,
+            ex.z + Math.cos(ex.camYaw) * Math.cos(ex.camPitch) * 4.0
+          );
+        } else {
+          const camGoal = computeExploreWalkCamPos(ex);
+          camera.position.lerp(camGoal, Math.min(1, dt * 12));
+          camera.lookAt(ex.x + Math.sin(ex.camYaw) * 1.15, ex.y + 1.40, ex.z + Math.cos(ex.camYaw) * 1.15);
+        }
+      } else {
+        // 360° Free-Drag Orbit Inspection Mode!
+        playerRig.vel.set(0, 0, 0);
+        const cosP = Math.cos(ex.orbitPitch), sinP = Math.sin(ex.orbitPitch);
+        const ox = ex.orbitTarget.x + Math.sin(ex.orbitYaw) * cosP * ex.orbitDist;
+        const oz = ex.orbitTarget.z + Math.cos(ex.orbitYaw) * cosP * ex.orbitDist;
+        const oy = Math.max(0.65, ex.orbitTarget.y + sinP * ex.orbitDist);
+        camera.position.lerp(new THREE.Vector3(ox, oy, oz), Math.min(1, dt * 11));
+        camera.lookAt(ex.orbitTarget);
+      }
+
+      updateBiomechanicalRig(wangRig, dt, nowSec);
+      updateBiomechanicalRig(playerRig, dt, nowSec);
+      updateTaylorBadgePosition();
+      renderer.render(scene, camera);
+    }
+
     let lastT = performance.now();
     let rafId = null;
     function animate(now) {
@@ -7311,16 +7989,31 @@
 
       spectators.forEach(s => { s.mesh.position.y = s.baseY + Math.abs(Math.sin(nowSec * 4 + s.phase)) * 0.11; });
 
-      grandstand.update(dt, nowSec, state.ball.pos.z, state.match.rallyHits);
-      if (!window.__WTT_ARENA) window.__WTT_ARENA = { grandstand, camera, renderer, scene, state, finishMatch, launchMatch, updateScorebug, commentary, sfx, bgm, COMMENTARY_CLIPS };
+      grandstand.update(
+        dt, nowSec, state.ball.pos.z, state.match.rallyHits,
+        state.explore.active ? { active: true, x: state.explore.x, z: state.explore.z } : null
+      );
+      if (!window.__WTT_ARENA) {
+        window.__WTT_ARENA = {
+          grandstand, camera, renderer, scene, state, finishMatch, launchMatch, updateScorebug,
+          commentary, sfx, bgm, COMMENTARY_CLIPS,
+          selectVenue, cycleVenueQuick, enterExploreMode, exitExploreMode,
+          setExploreSubMode, toggleExplorePOV, teleportExplorePOI, updateExploreFrame
+        };
+      }
       const bossRig = playerRig.charKey === 'liuguoliang' ? playerRig : (wangRig.charKey === 'liuguoliang' ? wangRig : null);
       if (bossRig) {
         bossAuraRing.visible = true;
-        bossAuraRing.position.set(bossRig.pos.x, 0.016, bossRig.pos.z);
+        bossAuraRing.position.set(bossRig.pos.x, (bossRig.exploreMode ? state.explore.y : 0) + 0.016, bossRig.pos.z);
         const pulse = 1 + Math.sin(nowSec * 5.2) * 0.08;
         bossAuraRing.scale.set(pulse, pulse, 1);
       } else {
         bossAuraRing.visible = false;
+      }
+
+      if (state.explore.active) {
+        updateExploreFrame(dt, nowSec);
+        return;
       }
 
       if (state.gameState === 'NAMING') {
