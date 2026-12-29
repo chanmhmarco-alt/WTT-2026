@@ -1,17 +1,135 @@
 /* ============================================================================
- * LA28 OPEN WORLD — MERCEDES-MAYBACH S 680 V12 4MATIC DRIVING ENGINE
- * - Wraps the rigged Blue-over-Silver Maybach S 680 GLB (maybach_s680_rigged.glb)
- * - 4 Hub-Centered Spinning & Steering Wheels (wheel_FL/FR/RL/RR, YXZ order)
- * - MAGIC BODY CONTROL Air-Suspension Chassis Squat, Dive & Roll
- * - OEM Pixel-Exact Emissive Headlights/Taillights + Night SpotLight & Light Cones
+ * LA28 FREE CITY — MULTI-VEHICLE FLEET & DRIVING PHYSICS ENGINE
+ * - Supports ALL 4 Rigged Hero Vehicles with instant Garage / Dealership swap:
+ *     1. tesla   — Tesla Model Y "Juniper" (6 Blender OEM Factory Paints!, EV Whir)
+ *     2. maybach — Mercedes-Maybach S 680 V12 4MATIC (Blue-over-Silver, Chrome Star POV)
+ *     3. ferrari — Ferrari SF90 Stradale (Rosso Corsa, 280 km/h V8 Hybrid Roar)
+ *     4. gt3     — LA28 Carbon-Gold GT3 Track Edition (315 km/h Stealth Carbon + GT3 Wing)
+ * - 4 Hub-Centered Spinning & Steering Wheels per vehicle (wheel_FL/FR/RL/RR, YXZ order)
+ * - Active Air-Suspension Squat, Dive & Roll + Hill Slope Alignment
+ * - OEM Emissive Headlights/Taillights + Night SpotLight & Fresnel Light Cones
  * - Brake-Light Booster Glow, Amber Turn Signals / Hazards & Ground Contact Shadow
- * - Arcade-Realistic V12 4MATIC Driving Physics + Handbrake Drift + Hill Slope Alignment
- * - Procedural Web Audio V12 Twin-Turbo Engine Hum, Luxury Dual-Tone Horn & Drift Screech
- * - 4 Cinema Driving Cameras (Chase Far, Chase Close, Hood Star POV, 360° Free Orbit)
- * - Seamless 9-Star Character Boarding & Exiting
+ * - Distinct Procedural Web Audio Engine Synthesis per Vehicle (EV / V12 / V8 / GT3)
+ * - 4 Cinema Driving Cameras (Chase Far, Chase Close, Hood/Cockpit POV, 360° Free Orbit)
+ * - Live AI Traffic Collision Resolver + Seamless 9-Star Character Boarding & Exiting
  * ============================================================================ */
 (function () {
   'use strict';
+
+  const VEHICLE_SPECS = {
+    tesla: {
+      id: 'tesla',
+      name: 'Tesla Model Y Juniper',
+      shortName: 'Model Y Juniper',
+      tag: '⚡ DUAL-MOTOR EV',
+      desc: '未來感貫穿光條電動 SUV，支援車城 6 款原廠 Blender 烤漆自由切換！',
+      price: 48000,
+      maxSpeed: 62.5,       // ~225 km/h
+      accel: 22.5,
+      wheelBase: 2.89,
+      wheelR: 0.355,
+      hoodY: 1.54,
+      hoodZ: 0.16,
+      shadowW: 2.52,
+      shadowL: 5.38,
+      lightZFront: -2.28,
+      lightZRear: 2.34,
+      lightX: 0.72,
+      lightYFront: 0.36,
+      lightYRear: 0.44,
+      engineType: 'ev',
+      supportsPaint: true,
+      accentHex: '#38bdf8',
+      stats: { speed: 74, accel: 86, handling: 84 },
+    },
+    maybach: {
+      id: 'maybach',
+      name: 'Mercedes-Maybach S 680',
+      shortName: 'Maybach S 680',
+      tag: '👑 V12 LUXURY',
+      desc: '藍銀雙色旗艦奢華轎車，配有立體鍍鉻引擎蓋三芒星視角與雙音豪華喇叭。',
+      price: 230000,
+      maxSpeed: 55.0,       // ~198 km/h
+      accel: 18.0,
+      wheelBase: 3.29,
+      wheelR: 0.365,
+      hoodY: 1.44,
+      hoodZ: 0.28,
+      shadowW: 2.72,
+      shadowL: 6.08,
+      lightZFront: -2.55,
+      lightZRear: 2.74,
+      lightX: 0.74,
+      lightYFront: 0.30,
+      lightYRear: 0.42,
+      engineType: 'v12',
+      supportsPaint: false,
+      accentHex: '#60a5fa',
+      stats: { speed: 68, accel: 74, handling: 78 },
+    },
+    ferrari: {
+      id: 'ferrari',
+      name: 'Ferrari SF90 Stradale',
+      shortName: 'Ferrari SF90',
+      tag: '🏎️ 986HP V8 HYBRID',
+      desc: '義大利法拉利紅旗艦超跑，280 km/h 極速爆發與熱血高轉 V8 聲浪！',
+      price: 520000,
+      maxSpeed: 77.8,       // ~280 km/h
+      accel: 26.5,
+      wheelBase: 2.65,
+      wheelR: 0.340,
+      hoodY: 1.16,
+      hoodZ: 0.14,
+      shadowW: 2.58,
+      shadowL: 5.25,
+      lightZFront: -2.22,
+      lightZRear: 2.26,
+      lightX: 0.76,
+      lightYFront: 0.22,
+      lightYRear: 0.34,
+      engineType: 'v8',
+      supportsPaint: false,
+      accentHex: '#ef4444',
+      stats: { speed: 92, accel: 94, handling: 92 },
+    },
+    gt3: {
+      id: 'gt3',
+      name: 'LA28 Carbon-Gold GT3',
+      shortName: 'LA28 GT3 Track',
+      tag: '🏁 315 KM/H TRACK ED.',
+      desc: '洛杉磯奧運限量消光碳纖香檳金賽道版，配大型鵝頸尾翼與 315 km/h 極速！',
+      price: 680000,
+      maxSpeed: 87.5,       // ~315 km/h
+      accel: 29.5,
+      wheelBase: 2.65,
+      wheelR: 0.340,
+      hoodY: 1.16,
+      hoodZ: 0.14,
+      shadowW: 2.62,
+      shadowL: 5.34,
+      lightZFront: -2.22,
+      lightZRear: 2.30,
+      lightX: 0.76,
+      lightYFront: 0.22,
+      lightYRear: 0.34,
+      engineType: 'gt3',
+      supportsPaint: false,
+      accentHex: '#facc15',
+      stats: { speed: 100, accel: 99, handling: 98 },
+    },
+  };
+
+  const VEHICLE_ORDER = ['tesla', 'maybach', 'ferrari', 'gt3'];
+
+  const TESLA_PAINTS = {
+    white:  { id: 'white',  label: '珍珠白', en: 'Pearl White',    hex: '#f1f5f9', price: 0 },
+    red:    { id: 'red',    label: '烈焰紅', en: 'Ultra Red',      hex: '#dc2626', price: 5000 },
+    yellow: { id: 'yellow', label: '賽博黃', en: 'Cyber Yellow',   hex: '#facc15', price: 5000 },
+    black:  { id: 'black',  label: '曜石黑', en: 'Obsidian Black', hex: '#1e293b', price: 5000 },
+    green:  { id: 'green',  label: '翡翠綠', en: 'Emerald Green',  hex: '#16a34a', price: 5000 },
+    blue:   { id: 'blue',   label: '深海藍', en: 'Pacific Blue',   hex: '#2563eb', price: 5000 },
+  };
+  const TESLA_PAINT_ORDER = ['white', 'red', 'yellow', 'black', 'green', 'blue'];
 
   function makeRadialGlowTexture(r, g, b, alphaMax) {
     const c = document.createElement('canvas');
@@ -23,8 +141,7 @@
     grd.addColorStop(1, `rgba(${r},${g},${b},0)`);
     ctx.fillStyle = grd;
     ctx.fillRect(0, 0, 128, 128);
-    const t = new THREE.CanvasTexture(c);
-    return t;
+    return new THREE.CanvasTexture(c);
   }
 
   function makeCarShadowTexture() {
@@ -46,7 +163,7 @@
 
   function createMaybachController(parentGroup, sfx) {
     const carRoot = new THREE.Group();
-    carRoot.name = 'Maybach_S680_Root';
+    carRoot.name = 'LA28_HeroVehicle_Root';
     parentGroup.add(carRoot);
 
     // Terrain-slope alignment group inside carRoot (carRoot holds position + yaw)
@@ -58,9 +175,9 @@
     bodyPivot.position.set(0, 0.45, 0);
     slopeGroup.add(bodyPivot);
 
-    // Grounded soft contact shadow directly under the Maybach
+    // Grounded soft contact shadow directly under the active hero car
     const shadowMesh = new THREE.Mesh(
-      new THREE.PlaneGeometry(2.72, 6.08),
+      new THREE.PlaneGeometry(1.0, 1.0),
       new THREE.MeshBasicMaterial({
         map: makeCarShadowTexture(),
         transparent: true,
@@ -71,7 +188,8 @@
       })
     );
     shadowMesh.rotation.x = -Math.PI / 2;
-    shadowMesh.position.set(0, 0.032, -0.06);
+    shadowMesh.position.set(0, 0.032, -0.04);
+    shadowMesh.scale.set(2.72, 6.08, 1);
     slopeGroup.add(shadowMesh);
 
     // Dynamic Headlights Rig (Soft Fresnel Volumetric Mist Beams + Real Night SpotLight!)
@@ -124,7 +242,7 @@
     beamR.rotation.x = -0.05;
     headlightRig.add(beamL, beamR);
 
-    // Front bright white LED headlamp glare sprites (zero floating cubes, crisp soft optical bloom!)
+    // Front bright white LED headlamp glare sprites
     const headHaloMat = new THREE.SpriteMaterial({
       map: makeRadialGlowTexture(235, 246, 255, 0.95),
       transparent: true,
@@ -140,8 +258,8 @@
     headHaloR.scale.set(0.92, 0.52, 1);
     headlightRig.add(headHaloL, headHaloR);
 
-    // Real Night SpotLight projecting ahead onto Figueroa Blvd & Stadium Facade!
-    const headSpot = new THREE.SpotLight(0xf0f6ff, 0.0, 72, Math.PI * 0.28, 0.52, 1.3);
+    // Real Night SpotLight projecting ahead onto boulevards & landmarks!
+    const headSpot = new THREE.SpotLight(0xf0f6ff, 0.0, 76, Math.PI * 0.29, 0.52, 1.28);
     headSpot.position.set(0, 0.44, -2.45);
     const headSpotTarget = new THREE.Object3D();
     headSpotTarget.position.set(0, -0.35, -24.0);
@@ -149,7 +267,7 @@
     headSpot.target = headSpotTarget;
     headlightRig.add(headSpot);
 
-    // Rear Brake-Light Crimson Bloom Sprites (brighten crisply on braking!)
+    // Rear Brake-Light Crimson Bloom Sprites
     const brakeHaloMat = new THREE.SpriteMaterial({
       map: makeRadialGlowTexture(255, 36, 30, 0.95),
       transparent: true,
@@ -200,54 +318,16 @@
     let wakeCursor = 0;
     const _wDummy = new THREE.Object3D();
 
+    // Multi-Vehicle Fleet Registry (Zero draw calls for inactive vehicles!)
+    const fleet = {}; // vehicleId -> { bodyGroup, wheelsGroup, wheels:{FL,FR,RL,RR}, emissiveMats:[], paintMats:[] }
     const wheels = { FL: null, FR: null, RL: null, RR: null };
-    const bodyEmissiveMats = [];
-    let modelLoaded = false;
 
-    function attachLoadedGLTF(gltfScene) {
-      if (modelLoaded) return;
-      modelLoaded = true;
-
-      gltfScene.updateMatrixWorld(true);
-      const container = (gltfScene.children.length === 1 && !gltfScene.children[0].isMesh)
-        ? gltfScene.children[0]
-        : gltfScene;
-
-      // Separate the 4 hub-centered wheels from the chassis body so MAGIC BODY CONTROL suspension tilts smoothly!
-      const items = container.children.slice();
-      items.forEach(ch => {
-        const n = (ch.name || '');
-        if (n === 'wheel_FL' || n === 'wheel_FR' || n === 'wheel_RL' || n === 'wheel_RR') {
-          ch.rotation.order = 'YXZ';
-          slopeGroup.add(ch);
-          if (n === 'wheel_FL') wheels.FL = ch;
-          else if (n === 'wheel_FR') wheels.FR = ch;
-          else if (n === 'wheel_RL') wheels.RL = ch;
-          else if (n === 'wheel_RR') wheels.RR = ch;
-        } else {
-          // Shift down by bodyPivot Y (0.45) so world height stays exact at Y=0!
-          ch.position.y -= 0.45;
-          bodyPivot.add(ch);
-        }
-      });
-
-      // Tune Maybach metallic sheen & capture OEM emissiveMap material!
-      slopeGroup.traverse(obj => {
-        if (!obj.isMesh || !obj.material) return;
-        const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
-        mats.forEach(m => {
-          m.envMapIntensity = 1.25;
-          if (m.emissiveMap) {
-            m.emissive = new THREE.Color(0xffffff);
-            m.emissiveIntensity = 0.85;
-            bodyEmissiveMats.push(m);
-          }
-        });
-      });
-    }
-
-    // Driving Physics State
+    // Driving Physics & Active Vehicle State
     const st = {
+      activeVehicleId: 'maybach',
+      activeVehicleName: VEHICLE_SPECS.maybach.name,
+      teslaColor: 'white',
+      teslaPaintTex: null,
       pos: new THREE.Vector3(8.5, 0.05, 62.5),
       vel: new THREE.Vector3(0, 0, 0),
       yaw: -0.42,           // 0 = nose facing -Z; -0.42 = graceful showroom angle toward Figueroa!
@@ -275,8 +355,174 @@
       hornTimer: 0,
     };
 
-    // Procedural V12 Twin-Turbo Engine Hum & Dual-Tone Maybach Horn
+    function getActiveSpec() {
+      return VEHICLE_SPECS[st.activeVehicleId] || VEHICLE_SPECS.maybach;
+    }
+
+    function applyLightAndShadowFit(spec) {
+      shadowMesh.scale.set(spec.shadowW, spec.shadowL, 1);
+      beamL.position.set(-spec.lightX, spec.lightYFront, spec.lightZFront);
+      beamR.position.set( spec.lightX, spec.lightYFront, spec.lightZFront);
+      headHaloL.position.set(-spec.lightX, spec.lightYFront + 0.03, spec.lightZFront - 0.06);
+      headHaloR.position.set( spec.lightX, spec.lightYFront + 0.03, spec.lightZFront - 0.06);
+      headSpot.position.set(0, spec.lightYFront + 0.14, spec.lightZFront + 0.08);
+      brakeL.position.set(-spec.lightX, spec.lightYRear, spec.lightZRear);
+      brakeR.position.set( spec.lightX, spec.lightYRear, spec.lightZRear);
+      turnFL.position.set(-(spec.lightX + 0.12), spec.lightYFront, spec.lightZFront + 0.03);
+      turnFR.position.set( (spec.lightX + 0.12), spec.lightYFront, spec.lightZFront + 0.03);
+      turnRL.position.set(-(spec.lightX + 0.10), spec.lightYRear - 0.02, spec.lightZRear - 0.02);
+      turnRR.position.set( (spec.lightX + 0.10), spec.lightYRear - 0.02, spec.lightZRear - 0.02);
+    }
+
+    function syncFleetVisibility() {
+      const activeId = st.activeVehicleId;
+      Object.keys(fleet).forEach(vid => {
+        const rec = fleet[vid];
+        const on = (vid === activeId);
+        rec.bodyGroup.visible = on;
+        rec.wheelsGroup.visible = on;
+      });
+      const rec = fleet[activeId];
+      if (rec) {
+        wheels.FL = rec.wheels.FL;
+        wheels.FR = rec.wheels.FR;
+        wheels.RL = rec.wheels.RL;
+        wheels.RR = rec.wheels.RR;
+      } else {
+        wheels.FL = wheels.FR = wheels.RL = wheels.RR = null;
+      }
+      const spec = getActiveSpec();
+      st.activeVehicleName = spec.name;
+      applyLightAndShadowFit(spec);
+    }
+
+    function registerVehicleGLTF(vehicleId, gltfScene) {
+      if (!VEHICLE_SPECS[vehicleId] || fleet[vehicleId]) return;
+
+      const bodyGroup = new THREE.Group();
+      bodyGroup.name = `VehicleBody_${vehicleId}`;
+      const wheelsGroup = new THREE.Group();
+      wheelsGroup.name = `VehicleWheels_${vehicleId}`;
+      bodyPivot.add(bodyGroup);
+      slopeGroup.add(wheelsGroup);
+
+      const rec = {
+        bodyGroup,
+        wheelsGroup,
+        wheels: { FL: null, FR: null, RL: null, RR: null },
+        emissiveMats: [],
+        paintMats: [],
+      };
+
+      gltfScene.updateMatrixWorld(true);
+      const container = (gltfScene.children.length === 1 && !gltfScene.children[0].isMesh)
+        ? gltfScene.children[0]
+        : gltfScene;
+
+      const items = container.children.slice();
+      items.forEach(ch => {
+        const n = (ch.name || '');
+        if (n === 'wheel_FL' || n === 'wheel_FR' || n === 'wheel_RL' || n === 'wheel_RR') {
+          ch.rotation.order = 'YXZ';
+          wheelsGroup.add(ch);
+          if (n === 'wheel_FL') rec.wheels.FL = ch;
+          else if (n === 'wheel_FR') rec.wheels.FR = ch;
+          else if (n === 'wheel_RL') rec.wheels.RL = ch;
+          else if (n === 'wheel_RR') rec.wheels.RR = ch;
+        } else {
+          // Shift down by bodyPivot Y (0.45) so world ground contact stays exact at Y=0!
+          ch.position.y -= 0.45;
+          bodyGroup.add(ch);
+        }
+      });
+
+      const inspectGroup = (grp) => {
+        grp.traverse(obj => {
+          if (!obj.isMesh || !obj.material) return;
+          const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+          mats.forEach(m => {
+            m.envMapIntensity = vehicleId === 'gt3' ? 1.15 : 1.28;
+            if (m.emissiveMap) {
+              m.emissive = new THREE.Color(0xffffff);
+              m.emissiveIntensity = 0.85;
+              rec.emissiveMats.push(m);
+            }
+            if (vehicleId === 'tesla' && m.map && rec.paintMats.indexOf(m) === -1) {
+              rec.paintMats.push(m);
+            }
+          });
+        });
+      };
+      inspectGroup(bodyGroup);
+      inspectGroup(wheelsGroup);
+
+      fleet[vehicleId] = rec;
+
+      // Apply pending Tesla paint if already selected before GLB finished loading
+      if (vehicleId === 'tesla' && st.teslaPaintTex) {
+        rec.paintMats.forEach(m => { m.map = st.teslaPaintTex; m.needsUpdate = true; });
+      }
+
+      syncFleetVisibility();
+    }
+
+    function attachLoadedGLTF(gltfScene) {
+      registerVehicleGLTF('maybach', gltfScene);
+    }
+
+    function setActiveVehicle(vehicleId) {
+      if (!VEHICLE_SPECS[vehicleId]) return false;
+      st.activeVehicleId = vehicleId;
+      syncFleetVisibility();
+      // Reset suspension & gently refresh engine timbre if running
+      st.suspPitch = 0;
+      st.suspRoll = 0;
+      updateEngineTimbre();
+      return true;
+    }
+
+    function setTeslaPaintTexture(colorKey, tex) {
+      if (!TESLA_PAINTS[colorKey]) return;
+      st.teslaColor = colorKey;
+      if (tex) {
+        st.teslaPaintTex = tex;
+        const rec = fleet.tesla;
+        if (rec) {
+          rec.paintMats.forEach(m => {
+            m.map = tex;
+            m.needsUpdate = true;
+          });
+        }
+      }
+    }
+
+    // Procedural Multi-Vehicle Engine Audio (EV Whir / V12 Purr / Ferrari V8 Roar / GT3 Track Exhaust)
     let engineOsc1 = null, engineOsc2 = null, engineGain = null, engineFilter = null;
+
+    function updateEngineTimbre() {
+      if (!engineOsc1 || !engineOsc2 || !engineFilter) return;
+      const spec = getActiveSpec();
+      try {
+        if (spec.engineType === 'ev') {
+          engineOsc1.type = 'sine';
+          engineOsc2.type = 'triangle';
+          engineFilter.Q.value = 1.4;
+        } else if (spec.engineType === 'v8') {
+          engineOsc1.type = 'sawtooth';
+          engineOsc2.type = 'sawtooth';
+          engineFilter.Q.value = 3.2;
+        } else if (spec.engineType === 'gt3') {
+          engineOsc1.type = 'sawtooth';
+          engineOsc2.type = 'square';
+          engineFilter.Q.value = 3.6;
+        } else {
+          // Maybach silky V12
+          engineOsc1.type = 'sawtooth';
+          engineOsc2.type = 'triangle';
+          engineFilter.Q.value = 2.2;
+        }
+      } catch (_) {}
+    }
 
     function ensureEngineAudio(active) {
       if (!sfx || sfx.muted || !sfx.ctx) return;
@@ -285,8 +531,6 @@
         if (active && !engineOsc1) {
           const o1 = ctx.createOscillator();
           const o2 = ctx.createOscillator();
-          o1.type = 'sawtooth'; o1.frequency.value = 54;
-          o2.type = 'triangle'; o2.frequency.value = 81;
           const flt = ctx.createBiquadFilter();
           flt.type = 'lowpass'; flt.frequency.value = 180; flt.Q.value = 2.2;
           const g = ctx.createGain();
@@ -294,17 +538,39 @@
           o1.connect(flt); o2.connect(flt); flt.connect(g).connect(ctx.destination);
           o1.start(); o2.start();
           engineOsc1 = o1; engineOsc2 = o2; engineFilter = flt; engineGain = g;
+          updateEngineTimbre();
         }
+        const spec = getActiveSpec();
         if (engineGain) {
-          const tgt = active ? (0.022 + Math.min(0.055, Math.abs(st.speed) * 0.0014)) : 0.0001;
+          const absSpd = Math.abs(st.speed);
+          const baseVol = spec.engineType === 'ev'
+            ? (absSpd < 0.8 ? 0.003 : 0.012 + Math.min(0.036, absSpd * 0.0007))
+            : (0.022 + Math.min(0.058, absSpd * 0.0011));
+          const tgt = active ? baseVol : 0.0001;
           engineGain.gain.setTargetAtTime(tgt, ctx.currentTime, 0.08);
         }
         if (active && engineOsc1 && engineOsc2 && engineFilter) {
-          const rpmNorm = THREE.MathUtils.clamp((Math.abs(st.speed) % 13.5) / 13.5 * 0.65 + Math.abs(st.speed) / 55 * 0.55, 0, 1.3);
-          const fBase = 48 + rpmNorm * 82;
-          engineOsc1.frequency.setTargetAtTime(fBase, ctx.currentTime, 0.06);
-          engineOsc2.frequency.setTargetAtTime(fBase * 1.5, ctx.currentTime, 0.06);
-          engineFilter.frequency.setTargetAtTime(165 + rpmNorm * 420, ctx.currentTime, 0.08);
+          const absSpd = Math.abs(st.speed);
+          const spdNorm = THREE.MathUtils.clamp(absSpd / spec.maxSpeed, 0, 1.15);
+          if (spec.engineType === 'ev') {
+            const fEv = 185 + spdNorm * 560;
+            engineOsc1.frequency.setTargetAtTime(fEv, ctx.currentTime, 0.06);
+            engineOsc2.frequency.setTargetAtTime(fEv * 2.01, ctx.currentTime, 0.06);
+            engineFilter.frequency.setTargetAtTime(420 + spdNorm * 1150, ctx.currentTime, 0.08);
+          } else if (spec.engineType === 'v8' || spec.engineType === 'gt3') {
+            const gearSpan = spec.engineType === 'gt3' ? 16.5 : 15.0;
+            const rpmNorm = THREE.MathUtils.clamp((absSpd % gearSpan) / gearSpan * 0.72 + spdNorm * 0.62, 0, 1.38);
+            const fBase = (spec.engineType === 'gt3' ? 88 : 74) + rpmNorm * 155;
+            engineOsc1.frequency.setTargetAtTime(fBase, ctx.currentTime, 0.05);
+            engineOsc2.frequency.setTargetAtTime(fBase * 1.498, ctx.currentTime, 0.05);
+            engineFilter.frequency.setTargetAtTime(260 + rpmNorm * 820, ctx.currentTime, 0.07);
+          } else {
+            const rpmNorm = THREE.MathUtils.clamp((absSpd % 13.5) / 13.5 * 0.65 + spdNorm * 0.55, 0, 1.3);
+            const fBase = 48 + rpmNorm * 82;
+            engineOsc1.frequency.setTargetAtTime(fBase, ctx.currentTime, 0.06);
+            engineOsc2.frequency.setTargetAtTime(fBase * 1.5, ctx.currentTime, 0.06);
+            engineFilter.frequency.setTargetAtTime(165 + rpmNorm * 420, ctx.currentTime, 0.08);
+          }
         }
       } catch (_) {}
     }
@@ -314,15 +580,20 @@
       if (!sfx || sfx.muted || !sfx.ctx) return;
       try {
         const ctx = sfx.ctx, now = ctx.currentTime;
-        // Authentic Mercedes-Benz dual-tone harmonic chord (F#4 + A#4)
-        [370.0, 466.16].forEach(freq => {
+        const spec = getActiveSpec();
+        const freqs = spec.engineType === 'v8' || spec.engineType === 'gt3'
+          ? [440.0, 554.37]      // Italian Exotic High Dual-Tone Horn (A4 + C#5)
+          : spec.engineType === 'ev'
+            ? [392.0, 493.88]    // Clean Modern EV Dual-Tone (G4 + B4)
+            : [370.0, 466.16];   // Mercedes-Maybach Luxury Chord (F#4 + A#4)
+        freqs.forEach(freq => {
           const o = ctx.createOscillator();
           const flt = ctx.createBiquadFilter();
           const g = ctx.createGain();
           o.type = 'sawtooth';
           o.frequency.setValueAtTime(freq, now);
           flt.type = 'lowpass';
-          flt.frequency.setValueAtTime(1350, now);
+          flt.frequency.setValueAtTime(1400, now);
           g.gain.setValueAtTime(0.001, now);
           g.gain.linearRampToValueAtTime(0.095, now + 0.03);
           g.gain.setValueAtTime(0.085, now + 0.34);
@@ -347,9 +618,8 @@
     }
 
     function getDriverExitPos(terrainHeightFn) {
-      // Driver side (LHD = -X local -> (-cos(yaw), +sin(yaw)) world)
-      const ex = st.pos.x - Math.cos(st.yaw) * 2.15;
-      const ez = st.pos.z + Math.sin(st.yaw) * 2.15;
+      const ex = st.pos.x - Math.cos(st.yaw) * 2.25;
+      const ez = st.pos.z + Math.sin(st.yaw) * 2.25;
       const ey = terrainHeightFn ? terrainHeightFn(ex, ez) : 0.05;
       return new THREE.Vector3(ex, ey, ez);
     }
@@ -383,10 +653,11 @@
     const _camGoal = new THREE.Vector3();
     const _camLook = new THREE.Vector3();
 
-    function update(dt, nowSec, input, terrainHeightFn, resolveColliderFn, weatherInfo, activeOpenWorld) {
+    function update(dt, nowSec, input, terrainHeightFn, resolveColliderFn, weatherInfo, activeOpenWorld, trafficResolveFn) {
       if (st.hornTimer > 0) st.hornTimer = Math.max(0, st.hornTimer - dt);
+      const spec = getActiveSpec();
 
-      // 1. Controls -> V12 4MATIC Acceleration, Braking, Reverse & Speed-Sensitive Steering
+      // 1. Controls -> Vehicle-Specific Acceleration, Braking, Reverse & Speed-Sensitive Steering
       let throttle = 0;
       let brake = 0;
       let steerIn = 0;
@@ -395,12 +666,12 @@
       if (st.isDriving && input) {
         throttle  = THREE.MathUtils.clamp(input.throttle || 0, 0, 1);
         brake     = THREE.MathUtils.clamp(input.brake || 0, 0, 1);
-        steerIn   = THREE.MathUtils.clamp(input.steer || 0, -1, 1); // +1 = left, -1 = right
+        steerIn   = THREE.MathUtils.clamp(input.steer || 0, -1, 1);
         handbrake = !!input.handbrake;
       }
 
-      const MAX_FWD_SPEED = 51.4; // ~185 km/h twin-turbo V12 autobahn/LA cruising!
-      const MAX_REV_SPEED = -12.5; // ~45 km/h reverse
+      const MAX_FWD_SPEED = spec.maxSpeed;
+      const MAX_REV_SPEED = -13.5;
       const wetGrip = weatherInfo ? (1.0 - weatherInfo.wetness * 0.22) : 1.0;
 
       let accel = 0;
@@ -409,50 +680,47 @@
       if (st.isDriving) {
         if (throttle > 0.02) {
           if (st.speed < -0.5) {
-            accel = 28.0 * throttle; // Crisp brake from reverse
+            accel = 30.0 * throttle;
             st.braking = true;
           } else {
-            // Strong low-end V12 torque curve tapering smoothly toward top speed
             const speedFrac = THREE.MathUtils.clamp(st.speed / MAX_FWD_SPEED, 0, 1);
-            accel = (17.5 * (1.0 - speedFrac * 0.68) + 2.5) * throttle;
+            accel = (spec.accel * (1.0 - speedFrac * 0.64) + 3.2) * throttle;
           }
         }
         if (brake > 0.02) {
           if (st.speed > 0.6) {
-            accel -= 29.0 * brake * wetGrip;
+            accel -= (spec.engineType === 'gt3' ? 36.0 : 30.0) * brake * wetGrip;
             st.braking = true;
           } else {
-            accel -= 10.5 * brake; // Smooth reverse engagement
+            accel -= 11.0 * brake;
           }
         }
         if (handbrake) {
           st.braking = true;
-          accel -= Math.sign(st.speed) * Math.min(Math.abs(st.speed) * 6.0, 18.0);
+          accel -= Math.sign(st.speed) * Math.min(Math.abs(st.speed) * 6.0, 20.0);
         }
-        // Aerodynamic drag & rolling resistance
-        const drag = (0.0115 * st.speed * Math.abs(st.speed)) + st.speed * 0.24;
+        const dragCoeff = 0.0085 * (55.0 / MAX_FWD_SPEED);
+        const drag = (dragCoeff * st.speed * Math.abs(st.speed)) + st.speed * 0.22;
         st.speed += (accel - drag) * dt;
         if (Math.abs(throttle) < 0.02 && Math.abs(brake) < 0.02 && Math.abs(st.speed) < 0.28) {
           st.speed *= Math.max(0, 1 - dt * 8);
         }
         st.speed = THREE.MathUtils.clamp(st.speed, MAX_REV_SPEED, MAX_FWD_SPEED);
       } else {
-        // Parked smoothly with electronic parking brake!
         st.speed *= Math.max(0, 1 - dt * 7.5);
         if (Math.abs(st.speed) < 0.05) st.speed = 0;
         st.lateralSlip *= Math.max(0, 1 - dt * 9.0);
       }
 
-      // Smooth front wheel steering angle (speed-sensitive for stable 180 km/h highway feel!)
-      const maxSteer = THREE.MathUtils.lerp(0.56, 0.22, THREE.MathUtils.clamp(Math.abs(st.speed) / 42.0, 0, 1));
+      // Smooth front wheel steering angle (speed-sensitive for high-speed supercar stability!)
+      const maxSteer = THREE.MathUtils.lerp(0.58, 0.20, THREE.MathUtils.clamp(Math.abs(st.speed) / (MAX_FWD_SPEED * 0.85), 0, 1));
       const targetSteer = steerIn * maxSteer;
-      st.steerAngle += (targetSteer - st.steerAngle) * Math.min(1, dt * 11.0);
+      st.steerAngle += (targetSteer - st.steerAngle) * Math.min(1, dt * 11.5);
 
-      // Yaw turning & controlled Maybach 4MATIC drift
-      const wheelBase = 3.29;
+      const wheelBase = spec.wheelBase;
       const moveSign = st.speed >= -0.05 ? 1 : -1;
       const absSpd = Math.abs(st.speed);
-      const driftBoost = (handbrake && absSpd > 8.0) ? 1.52 : (weatherInfo && weatherInfo.wetness > 0.5 && absSpd > 18 ? 1.15 : 1.0);
+      const driftBoost = (handbrake && absSpd > 8.0) ? 1.52 : (weatherInfo && weatherInfo.wetness > 0.5 && absSpd > 18 ? 1.14 : 1.0);
       if (absSpd > 0.12) {
         const yawRate = (st.speed / wheelBase) * Math.tan(st.steerAngle) * driftBoost * THREE.MathUtils.clamp(absSpd / 2.2, 0.25, 1.0);
         st.yaw += yawRate * dt;
@@ -460,16 +728,16 @@
           st.lateralSlip += -steerIn * absSpd * 0.34 * dt;
           st.drifting = true;
         } else {
-          st.lateralSlip *= Math.max(0, 1 - dt * (5.5 * wetGrip));
+          st.lateralSlip *= Math.max(0, 1 - dt * (5.8 * wetGrip));
           st.drifting = Math.abs(st.lateralSlip) > 2.4;
         }
       } else {
         st.lateralSlip *= Math.max(0, 1 - dt * 9.0);
         st.drifting = false;
       }
-      st.lateralSlip = THREE.MathUtils.clamp(st.lateralSlip, -11.0, 11.0);
+      st.lateralSlip = THREE.MathUtils.clamp(st.lateralSlip, -11.5, 11.5);
 
-      // World velocity vector (Nose = -Z at yaw=0 -> fwd = (-sin(yaw), -cos(yaw)), right = (cos(yaw), -sin(yaw)))
+      // World velocity vector (Nose = -Z at yaw=0)
       _fwd.set(-Math.sin(st.yaw), 0, -Math.cos(st.yaw));
       _rgt.set(Math.cos(st.yaw), 0, -Math.sin(st.yaw));
       st.vel.set(
@@ -480,9 +748,9 @@
 
       let nx = st.pos.x + st.vel.x * dt;
       let nz = st.pos.z + st.vel.z * dt;
-      // Keep cleanly within the 1.28 km playable LA basin (inside the mountain ring!)
-      nx = THREE.MathUtils.clamp(nx, -610, 610);
-      nz = THREE.MathUtils.clamp(nz, -535, 610);
+      // Keep cleanly within the expanded 1.8 km Free City LA basin!
+      nx = THREE.MathUtils.clamp(nx, -650, 650);
+      nz = THREE.MathUtils.clamp(nz, -535, 635);
 
       if (resolveColliderFn) {
         const res = resolveColliderFn(nx, nz, 2.35);
@@ -491,6 +759,15 @@
           nz = res.z;
           st.speed *= 0.35;
           st.lateralSlip *= 0.2;
+        }
+      }
+      if (trafficResolveFn) {
+        const tres = trafficResolveFn(nx, nz, 2.25);
+        if (tres.hit) {
+          nx = tres.x;
+          nz = tres.z;
+          st.speed *= 0.45;
+          st.lateralSlip *= 0.25;
         }
       }
 
@@ -502,13 +779,12 @@
       else if (st.kmh < 1 && throttle < 0.05) st.gear = 'N';
       else st.gear = 'D';
 
-      // 2. Terrain Pitch & Roll Alignment (crucial for climbing Griffith Hilltop Overlook smoothly!)
+      // 2. Terrain Pitch & Roll Alignment
       if (terrainHeightFn) {
         const hFront = terrainHeightFn(nx + _fwd.x * 2.2, nz + _fwd.z * 2.2);
         const hBack  = terrainHeightFn(nx - _fwd.x * 2.2, nz - _fwd.z * 2.2);
         const hRight = terrainHeightFn(nx + _rgt.x * 1.1, nz + _rgt.z * 1.1);
         const hLeft  = terrainHeightFn(nx - _rgt.x * 1.1, nz - _rgt.z * 1.1);
-        // Pitch nose UP (+X rotation in Three.js lifts -Z up!) when hFront > hBack
         const tgtPitch = Math.atan2(hFront - hBack, 4.4);
         const tgtRoll  = Math.atan2(hLeft - hRight, 2.2);
         st.slopePitch += (tgtPitch - st.slopePitch) * Math.min(1, dt * 10);
@@ -520,16 +796,17 @@
       slopeGroup.rotation.x = st.slopePitch;
       slopeGroup.rotation.z = st.slopeRoll;
 
-      // 3. MAGIC BODY CONTROL Air-Suspension Squat / Dive / Body Roll!
-      const tgtSuspPitch = THREE.MathUtils.clamp((throttle * 0.026 - (st.braking ? 0.034 : 0)) * (absSpd > 0.5 ? 1 : 0.35), -0.045, 0.038);
-      const tgtSuspRoll  = THREE.MathUtils.clamp(st.steerAngle * Math.min(absSpd / 18.0, 1.3) * 0.085 * moveSign, -0.058, 0.058);
-      st.suspPitch += (tgtSuspPitch - st.suspPitch) * Math.min(1, dt * 7.5);
-      st.suspRoll  += (tgtSuspRoll  - st.suspRoll)  * Math.min(1, dt * 7.5);
+      // 3. Active Suspension Squat / Dive / Roll (tighter on GT3 & Ferrari!)
+      const stiff = (spec.engineType === 'gt3' || spec.engineType === 'v8') ? 0.58 : 1.0;
+      const tgtSuspPitch = THREE.MathUtils.clamp((throttle * 0.026 - (st.braking ? 0.034 : 0)) * (absSpd > 0.5 ? 1 : 0.35) * stiff, -0.045, 0.038);
+      const tgtSuspRoll  = THREE.MathUtils.clamp(st.steerAngle * Math.min(absSpd / 18.0, 1.3) * 0.085 * moveSign * stiff, -0.058, 0.058);
+      st.suspPitch += (tgtSuspPitch - st.suspPitch) * Math.min(1, dt * 7.8);
+      st.suspRoll  += (tgtSuspRoll  - st.suspRoll)  * Math.min(1, dt * 7.8);
       bodyPivot.rotation.x = st.suspPitch;
       bodyPivot.rotation.z = st.suspRoll;
 
       // 4. Hub-Centered 4-Wheel Spin & Front Steering!
-      const WHEEL_R = 0.365;
+      const WHEEL_R = spec.wheelR;
       st.wheelSpin -= (st.speed / WHEEL_R) * dt;
       if (wheels.FL) { wheels.FL.rotation.y = st.steerAngle; wheels.FL.rotation.x = st.wheelSpin; }
       if (wheels.FR) { wheels.FR.rotation.y = st.steerAngle; wheels.FR.rotation.x = st.wheelSpin; }
@@ -546,14 +823,17 @@
       beamL.visible = beamAlpha > 0.025;
       beamR.visible = beamAlpha > 0.025;
       headHaloMat.opacity = st.headlightsOn ? (0.34 + darkFactor * 0.56) : 0.0;
-      headSpot.intensity = st.headlightsOn ? (0.35 + darkFactor * 4.5) : 0.0;
+      headSpot.intensity = st.headlightsOn ? (0.35 + darkFactor * 4.6) : 0.0;
 
       const brakeVal = st.braking ? 1.0 : (st.headlightsOn ? 0.28 : 0.06);
       brakeHaloMat.opacity = brakeVal * 0.85;
 
       const emTarget = (st.headlightsOn ? 2.15 : 0.72) + (st.braking ? 1.35 : 0);
-      for (let i = 0; i < bodyEmissiveMats.length; i++) {
-        bodyEmissiveMats[i].emissiveIntensity = emTarget;
+      const activeRec = fleet[st.activeVehicleId];
+      if (activeRec) {
+        for (let i = 0; i < activeRec.emissiveMats.length; i++) {
+          activeRec.emissiveMats[i].emissiveIntensity = emTarget;
+        }
       }
 
       // Automatic Turn Signal / Hazard Blinker!
@@ -564,9 +844,9 @@
       // 6. Tire Drift Smoke & Wet Asphalt Spray!
       const sprayActive = st.isDriving && ((st.drifting && absSpd > 6) || (weatherInfo && weatherInfo.wetness > 0.45 && absSpd > 14));
       if (sprayActive && Math.random() < 0.72) {
-        const rearX = st.pos.x - _fwd.x * 1.65;
-        const rearZ = st.pos.z - _fwd.z * 1.65;
-        const side = Math.random() < 0.5 ? -0.9 : 0.9;
+        const rearX = st.pos.x - _fwd.x * 1.55;
+        const rearZ = st.pos.z - _fwd.z * 1.55;
+        const side = Math.random() < 0.5 ? -0.88 : 0.88;
         spawnWake(rearX + _rgt.x * side, st.pos.y, rearZ + _rgt.z * side, -st.vel.x, -st.vel.z, st.drifting ? 1.2 : 0.85);
       }
       for (let i = 0; i < WAKE_COUNT; i++) {
@@ -587,55 +867,53 @@
       }
       wakeMesh.instanceMatrix.needsUpdate = true;
 
-      // 7. V12 Luxury Engine Audio!
+      // 7. Dynamic Per-Vehicle Engine Audio!
       ensureEngineAudio(!!activeOpenWorld && st.isDriving);
     }
 
     function updateDrivingCamera(camera, dt) {
       if (!st.isDriving) return;
-      // Smoothly track car yaw for Forza-style dynamic chase cam
+      const spec = getActiveSpec();
       let dYaw = st.yaw - st.chaseYaw;
       while (dYaw > Math.PI) dYaw -= Math.PI * 2;
       while (dYaw < -Math.PI) dYaw += Math.PI * 2;
-      st.chaseYaw += dYaw * Math.min(1, dt * (st.speed < -0.5 ? 2.0 : 5.2));
+      st.chaseYaw += dYaw * Math.min(1, dt * (st.speed < -0.5 ? 2.0 : 5.4));
 
       const fwdX = -Math.sin(st.chaseYaw), fwdZ = -Math.cos(st.chaseYaw);
-      const speedNorm = THREE.MathUtils.clamp(Math.abs(st.speed) / 48.0, 0, 1);
+      const speedNorm = THREE.MathUtils.clamp(Math.abs(st.speed) / spec.maxSpeed, 0, 1);
 
       if (st.camMode === 'hood_star') {
-        // Iconic Mercedes-Maybach Driver / Hood Star POV looking straight over the gleaming standing Chrome Star!
         const cFwdX = -Math.sin(st.yaw), cFwdZ = -Math.cos(st.yaw);
         const cRgtX = Math.cos(st.yaw), cRgtZ = -Math.sin(st.yaw);
-        // Position right above steering column / windshield base so the blue hood + Chrome Star gleam at bottom-center!
         _camGoal.set(
-          st.pos.x + cFwdX * 0.28 - cRgtX * 0.36,
-          st.pos.y + 1.44 + st.slopePitch * 0.4,
-          st.pos.z + cFwdZ * 0.28 - cRgtZ * 0.36
+          st.pos.x + cFwdX * spec.hoodZ - cRgtX * 0.34,
+          st.pos.y + spec.hoodY + st.slopePitch * 0.4,
+          st.pos.z + cFwdZ * spec.hoodZ - cRgtZ * 0.34
         );
         _camLook.set(
           st.pos.x + cFwdX * 26.0,
-          st.pos.y + 1.10 + Math.sin(st.slopePitch) * 26.0,
+          st.pos.y + (spec.hoodY - 0.32) + Math.sin(st.slopePitch) * 26.0,
           st.pos.z + cFwdZ * 26.0
         );
         camera.position.copy(_camGoal);
         camera.lookAt(_camLook);
-        const tgtFov = 58 + speedNorm * 10;
+        const tgtFov = 58 + speedNorm * 12;
         if (Math.abs(camera.fov - tgtFov) > 0.1) { camera.fov = tgtFov; camera.updateProjectionMatrix(); }
       } else if (st.camMode === 'orbit') {
         const cp = Math.cos(st.camOrbitPitch), sp = Math.sin(st.camOrbitPitch);
         const ang = st.yaw + st.camOrbitYaw;
         _camGoal.set(
           st.pos.x + Math.sin(ang) * cp * st.camOrbitDist,
-          Math.max(st.pos.y + 0.65, st.pos.y + 1.15 + sp * st.camOrbitDist),
+          Math.max(st.pos.y + 0.65, st.pos.y + 1.12 + sp * st.camOrbitDist),
           st.pos.z + Math.cos(ang) * cp * st.camOrbitDist
         );
         camera.position.lerp(_camGoal, Math.min(1, dt * 10));
-        camera.lookAt(st.pos.x, st.pos.y + 0.95, st.pos.z);
+        camera.lookAt(st.pos.x, st.pos.y + 0.92, st.pos.z);
         if (Math.abs(camera.fov - 54) > 0.1) { camera.fov = 54; camera.updateProjectionMatrix(); }
       } else {
         const isClose = st.camMode === 'chase_close';
-        const dist = (isClose ? 5.65 : 8.15) + speedNorm * (isClose ? 0.95 : 1.55);
-        const hgt  = isClose ? 1.88 : 2.72;
+        const dist = (isClose ? 5.55 : 8.05) + speedNorm * (isClose ? 1.1 : 1.85);
+        const hgt  = isClose ? 1.82 : 2.65;
         _camGoal.set(
           st.pos.x - fwdX * dist,
           st.pos.y + hgt - Math.sin(st.slopePitch) * 2.2,
@@ -643,12 +921,12 @@
         );
         _camLook.set(
           st.pos.x + fwdX * 8.5,
-          st.pos.y + 1.18 + Math.sin(st.slopePitch) * 8.5,
+          st.pos.y + 1.15 + Math.sin(st.slopePitch) * 8.5,
           st.pos.z + fwdZ * 8.5
         );
         camera.position.lerp(_camGoal, Math.min(1, dt * 9.5));
         camera.lookAt(_camLook);
-        const tgtFov = (isClose ? 58 : 56) + speedNorm * 11;
+        const tgtFov = (isClose ? 58 : 56) + speedNorm * 13;
         if (Math.abs(camera.fov - tgtFov) > 0.1) { camera.fov = tgtFov; camera.updateProjectionMatrix(); }
       }
     }
@@ -657,7 +935,16 @@
       carRoot,
       state: st,
       wheels,
+      fleet,
+      VEHICLE_SPECS,
+      VEHICLE_ORDER,
+      TESLA_PAINTS,
+      TESLA_PAINT_ORDER,
+      getActiveSpec,
+      registerVehicleGLTF,
       attachLoadedGLTF,
+      setActiveVehicle,
+      setTeslaPaintTexture,
       setTransform,
       getDriverExitPos,
       cycleCamera,
@@ -669,5 +956,12 @@
     };
   }
 
-  window.WTTMaybachController = { create: createMaybachController };
+  window.WTTMaybachController = {
+    create: createMaybachController,
+    VEHICLE_SPECS,
+    VEHICLE_ORDER,
+    TESLA_PAINTS,
+    TESLA_PAINT_ORDER,
+  };
+  window.WTTVehicleController = window.WTTMaybachController;
 })();

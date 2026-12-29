@@ -14,16 +14,17 @@
     onerror="var s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js';document.head.appendChild(s);"></script>
   <script src="./assets/arena_la28/la28_arena.js?v=20261228la4"></script>
   <script src="./assets/gameplay_pro.js?v=20261228gp1"></script>
-  <script src="./assets/openworld_la/la_sky_weather.js?v=20261229ow1"></script>
-  <script src="./assets/openworld_la/la_traffic_interact.js?v=20261229ow1"></script>
-  <script src="./assets/openworld_la/maybach_controller.js?v=20261229ow1"></script>
-  <script src="./assets/openworld_la/la_openworld.js?v=20261229ow1"></script>
+  <script src="./assets/openworld_la/la_sky_weather.js?v=20261229ow2"></script>
+  <script src="./assets/openworld_la/la_traffic_interact.js?v=20261229ow2"></script>
+  <script src="./assets/openworld_la/la_city_traffic.js?v=20261229ow2"></script>
+  <script src="./assets/openworld_la/maybach_controller.js?v=20261229ow2"></script>
+  <script src="./assets/openworld_la/la_openworld.js?v=20261229ow2"></script>
   <style>
     @import url('https://fonts.googleapis.com/css2?family=Inter:wght@500;700;900&family=Noto+Sans+TC:wght@500;700;900&family=Orbitron:wght@600;800;900&display=swap');
     * { box-sizing: border-box; user-select: none; -webkit-user-select: none; }
     #game-canvas, #joystick-zone, #hand-joystick-zone, .touch-btn, .ow-touch { touch-action: none; }
-    #title-screen, #title-screen *, #upgrade-modal, #upgrade-modal *, #result-modal, #result-modal * { touch-action: pan-y; }
-    #title-screen, #upgrade-modal, #result-modal { -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
+    #title-screen, #title-screen *, #upgrade-modal, #upgrade-modal *, #result-modal, #result-modal *, #ow-starter-modal, #ow-starter-modal *, #ow-autocity-modal, #ow-autocity-modal * { touch-action: pan-y; }
+    #title-screen, #upgrade-modal, #result-modal, #ow-starter-modal, #ow-autocity-modal { -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
     html, body {
       margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden;
       background: #06070d; font-family: 'Inter', 'Noto Sans TC', sans-serif; color: #f8fafc;
@@ -86,6 +87,7 @@
           </h1>
         </div>
         <div class="flex flex-wrap items-center justify-end gap-2">
+          <span id="lobby-cash-badge" class="px-2.5 py-1 rounded-xl bg-emerald-950/85 border border-emerald-400/60 text-[11px] font-sport font-black text-emerald-300 shadow whitespace-nowrap">💰 $35,000</span>
           <div class="flex items-center gap-1">
             <span class="text-[10px] font-black text-cyan-300 hidden sm:inline">5局3勝:</span>
             <button type="button" id="pts-5" onclick="setMatchPoints(5)" class="px-2 py-1 rounded-lg border border-white/15 bg-white/5 text-[10px] font-black text-slate-300 transition">5分</button>
@@ -235,7 +237,7 @@
         </button>
         <button type="button" id="btn-lobby-openworld" onclick="enterOpenWorld(true)"
           class="py-3 px-3.5 rounded-2xl font-black text-xs sm:text-sm bg-gradient-to-r from-sky-900 via-blue-800 to-cyan-700 hover:brightness-115 border-2 border-sky-300/75 text-white shadow-[0_0_20px_rgba(56,189,248,0.38)] transition flex items-center justify-center gap-1.5">
-          <span>🚘</span> 洛杉磯開放世界 (Maybach)
+          <span>🚘</span> LA28 自由城 Free City
         </button>
         <button type="button" onclick="enterExploreMode(true)"
           class="py-3 px-3.5 rounded-2xl font-black text-xs sm:text-sm bg-gradient-to-r from-indigo-900/90 via-fuchsia-900/80 to-amber-800/80 hover:brightness-110 border border-amber-300/55 text-white shadow-lg transition flex items-center justify-center gap-1.5">
@@ -297,9 +299,9 @@
 
   <div id="ow-loading-overlay" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/85 backdrop-blur-md">
     <div class="wtt-glass rounded-3xl p-6 border border-sky-400/50 shadow-2xl max-w-sm w-[90vw] text-center space-y-3">
-      <div class="text-2xl">🌴🚘🏟️</div>
-      <div class="text-base font-black text-white tracking-wide">載入 LA28 洛杉磯開放世界...</div>
-      <div id="ow-load-status" class="text-xs text-sky-300 font-bold">準備 Maybach S 680 與洛杉磯場館外觀模型</div>
+      <div class="text-2xl">🏛️🚘🏙️</div>
+      <div class="text-base font-black text-white tracking-wide">載入 LA28 自由城 Free City...</div>
+      <div id="ow-load-status" class="text-xs text-sky-300 font-bold">準備國會大廈、未來車城、摩天大樓與 4 大超跑車隊</div>
       <div class="w-full h-2.5 rounded-full bg-slate-800 overflow-hidden border border-white/15">
         <div id="ow-load-bar" class="h-full bg-gradient-to-r from-sky-400 via-blue-500 to-amber-400 transition-all duration-150" style="width:8%;"></div>
       </div>
@@ -307,44 +309,52 @@
   </div>
 
   <div id="openworld-hud" class="fixed inset-0 z-40 pointer-events-none hidden">
-    <!-- Top Header Strip: District GPS, Weather Presets, 24h Time Slider & Portal/Exit -->
+    <!-- Top Header Strip: District GPS, Live Cash, Weather Presets, 24h Time Slider & Portal/Exit -->
     <div class="fixed inset-x-0 top-2 px-2 flex flex-col items-center gap-1.5 pointer-events-none">
-      <div class="wtt-glass rounded-2xl px-2.5 py-1.5 border border-sky-400/45 shadow-2xl pointer-events-auto flex flex-wrap items-center justify-center gap-1.5 max-w-[98vw]">
-        <span id="ow-district-label" class="px-2 py-0.5 rounded-lg bg-sky-500/20 border border-sky-300/40 text-[10px] sm:text-[11px] font-black text-sky-100 whitespace-nowrap">
+      <div class="wtt-glass rounded-2xl px-2 py-1 border border-sky-400/45 shadow-2xl pointer-events-auto flex items-center justify-center gap-1.5 max-w-[98vw] overflow-x-auto">
+        <span id="ow-district-label" class="px-2 py-0.5 rounded-lg bg-sky-500/20 border border-sky-300/40 text-[10px] font-black text-sky-100 whitespace-nowrap max-w-[195px] sm:max-w-[240px] truncate">
           🏟️ LA28 OLYMPIC ARENA • GRAND VIP PLAZA
         </span>
-        <span id="ow-signal-badge" class="px-2 py-0.5 rounded-lg bg-slate-900/80 border border-white/15 text-[10px] font-black text-emerald-300 whitespace-nowrap">
+        <button type="button" id="ow-cash-badge" onclick="openAutoCityModal('garage')" title="點擊開啟 LA28 車城與個人車庫"
+          class="px-2 py-0.5 rounded-lg bg-emerald-950/90 hover:bg-emerald-900 border border-emerald-400/70 text-[10px] font-sport font-black text-emerald-300 whitespace-nowrap shadow transition shrink-0">
+          💰 $35,000
+        </button>
+        <span id="ow-signal-badge" class="px-1.5 py-0.5 rounded-lg bg-slate-900/80 border border-white/15 text-[10px] font-black text-emerald-300 whitespace-nowrap shrink-0">
           🚦 NS 🟢 | EW 🔴
         </span>
-        <div class="flex items-center gap-1 border-l border-white/15 pl-1.5">
-          <button type="button" id="ow-wx-noon" onclick="setOpenWorldWeather('noon')" class="px-2 py-1 rounded-lg text-[10px] font-black border border-white/15 bg-white/5 text-amber-100 hover:bg-white/15 transition">☀️ 中午</button>
-          <button type="button" id="ow-wx-golden" onclick="setOpenWorldWeather('golden')" class="px-2 py-1 rounded-lg text-[10px] font-black border-2 border-amber-400 bg-amber-500/25 text-white transition">🌇 黃昏</button>
-          <button type="button" id="ow-wx-night" onclick="setOpenWorldWeather('night')" class="px-2 py-1 rounded-lg text-[10px] font-black border border-white/15 bg-white/5 text-indigo-200 hover:bg-white/15 transition">🌙 夜景</button>
-          <button type="button" id="ow-wx-rain" onclick="setOpenWorldWeather('rain')" class="px-2 py-1 rounded-lg text-[10px] font-black border border-white/15 bg-white/5 text-cyan-200 hover:bg-white/15 transition">🌧️ 暴雨</button>
-          <button type="button" id="ow-wx-cycle" onclick="toggleOpenWorldCycle()" class="px-2 py-1 rounded-lg text-[10px] font-black border border-white/15 bg-white/5 text-slate-200 hover:bg-white/15 transition">⏱️ 24h</button>
+        <div class="flex items-center gap-1 border-l border-white/15 pl-1.5 shrink-0">
+          <button type="button" id="ow-wx-noon" onclick="setOpenWorldWeather('noon')" class="px-1.5 py-0.5 rounded-lg text-[10px] font-black border border-white/15 bg-white/5 text-amber-100 hover:bg-white/15 transition">☀️ 中午</button>
+          <button type="button" id="ow-wx-golden" onclick="setOpenWorldWeather('golden')" class="px-1.5 py-0.5 rounded-lg text-[10px] font-black border-2 border-amber-400 bg-amber-500/25 text-white transition">🌇 黃昏</button>
+          <button type="button" id="ow-wx-night" onclick="setOpenWorldWeather('night')" class="px-1.5 py-0.5 rounded-lg text-[10px] font-black border border-white/15 bg-white/5 text-indigo-200 hover:bg-white/15 transition">🌙 夜景</button>
+          <button type="button" id="ow-wx-rain" onclick="setOpenWorldWeather('rain')" class="px-1.5 py-0.5 rounded-lg text-[10px] font-black border border-white/15 bg-white/5 text-cyan-200 hover:bg-white/15 transition">🌧️ 暴雨</button>
+          <button type="button" id="ow-wx-cycle" onclick="toggleOpenWorldCycle()" class="px-1.5 py-0.5 rounded-lg text-[10px] font-black border border-white/15 bg-white/5 text-slate-200 hover:bg-white/15 transition">⏱️ 24h</button>
         </div>
-        <div class="hidden md:flex items-center gap-1.5 border-l border-white/15 pl-2">
-          <span id="ow-clock-label" class="text-[10px] font-sport font-bold text-amber-200 w-10 text-center">18:12</span>
+        <div class="hidden xl:flex items-center gap-1 border-l border-white/15 pl-1.5 shrink-0">
+          <span id="ow-clock-label" class="text-[10px] font-sport font-bold text-amber-200 w-9 text-center">18:12</span>
           <input id="ow-hour-slider" type="range" min="0" max="24" step="0.1" value="18.2" oninput="setOpenWorldHour(parseFloat(this.value))"
-            class="w-20 accent-amber-400 cursor-pointer" />
+            class="w-16 accent-amber-400 cursor-pointer" />
         </div>
-        <div class="flex items-center gap-1 border-l border-white/15 pl-1.5">
-          <button type="button" onclick="enterArenaFromOpenWorld()" class="px-2.5 py-1 rounded-xl bg-gradient-to-r from-amber-500 to-orange-600 hover:brightness-110 border border-amber-200/70 text-[10px] sm:text-[11px] font-black text-white shadow transition">
-            🏟️ 進入場館內部
+        <div class="flex items-center gap-1 border-l border-white/15 pl-1.5 shrink-0">
+          <button type="button" onclick="openAutoCityModal('garage')" class="px-2 py-0.5 rounded-xl bg-gradient-to-r from-cyan-600 to-sky-600 hover:brightness-110 border border-cyan-200/70 text-[10px] font-black text-white shadow transition whitespace-nowrap">
+            🚘 車城/車庫
           </button>
-          <button type="button" onclick="exitOpenWorld(false)" class="px-2.5 py-1 rounded-xl bg-rose-600/90 hover:bg-rose-500 border border-rose-300/60 text-[10px] sm:text-[11px] font-black text-white shadow transition">
+          <button type="button" onclick="enterArenaFromOpenWorld()" class="px-2 py-0.5 rounded-xl bg-gradient-to-r from-amber-500 to-orange-600 hover:brightness-110 border border-amber-200/70 text-[10px] font-black text-white shadow transition whitespace-nowrap">
+            🏟️ 打球賺錢
+          </button>
+          <button type="button" onclick="exitOpenWorld(false)" class="px-2 py-0.5 rounded-xl bg-rose-600/90 hover:bg-rose-500 border border-rose-300/60 text-[10px] font-black text-white shadow transition whitespace-nowrap">
             ✕ 返回
           </button>
         </div>
       </div>
 
-      <!-- Fast-Travel Chips & Camera Mode Bar -->
+      <!-- Fast-Travel Chips & Camera/Music Bar -->
       <div class="pointer-events-auto flex items-center gap-1 overflow-x-auto max-w-[96vw] px-2 py-1 rounded-full wtt-glass border border-white/15">
         <button type="button" onclick="teleportOpenWorld('stadium')" class="px-2.5 py-0.5 rounded-full bg-white/10 hover:bg-white/20 text-[10px] font-black text-amber-200 whitespace-nowrap transition">🏟️ 奧運場館</button>
-        <button type="button" onclick="teleportOpenWorld('figueroa')" class="px-2.5 py-0.5 rounded-full bg-white/10 hover:bg-white/20 text-[10px] font-black text-emerald-200 whitespace-nowrap transition">🚦 Figueroa 路口</button>
+        <button type="button" onclick="teleportOpenWorld('parliament')" class="px-2.5 py-0.5 rounded-full bg-rose-500/25 hover:bg-rose-500/40 border border-rose-300/45 text-[10px] font-black text-amber-100 whitespace-nowrap transition">🏛️ 國會大廈</button>
+        <button type="button" onclick="teleportOpenWorld('autocity')" class="px-2.5 py-0.5 rounded-full bg-cyan-500/25 hover:bg-cyan-500/40 border border-cyan-300/45 text-[10px] font-black text-cyan-100 whitespace-nowrap transition">🚘 車城購車</button>
+        <button type="button" onclick="teleportOpenWorld('skyline')" class="px-2.5 py-0.5 rounded-full bg-white/10 hover:bg-white/20 text-[10px] font-black text-slate-200 whitespace-nowrap transition">🏙️ 摩天大樓區</button>
         <button type="button" onclick="teleportOpenWorld('overlook')" class="px-2.5 py-0.5 rounded-full bg-white/10 hover:bg-white/20 text-[10px] font-black text-sky-200 whitespace-nowrap transition">⛰️ 山頂觀景台</button>
-        <button type="button" onclick="teleportOpenWorld('east_ring')" class="px-2.5 py-0.5 rounded-full bg-white/10 hover:bg-white/20 text-[10px] font-black text-lime-200 whitespace-nowrap transition">🌴 奧運棕櫚環道</button>
-        <button type="button" onclick="teleportBackToMaybach()" class="px-2.5 py-0.5 rounded-full bg-sky-500/25 hover:bg-sky-500/40 border border-sky-300/40 text-[10px] font-black text-sky-100 whitespace-nowrap transition">🚘 回到 Maybach</button>
+        <button type="button" onclick="teleportBackToMaybach()" class="px-2.5 py-0.5 rounded-full bg-sky-500/25 hover:bg-sky-500/40 border border-sky-300/40 text-[10px] font-black text-sky-100 whitespace-nowrap transition">🔑 回到座駕</button>
         <button type="button" id="ow-cam-btn" onclick="cycleOpenWorldCamera()" class="px-2.5 py-0.5 rounded-full bg-purple-500/25 hover:bg-purple-500/40 border border-purple-300/40 text-[10px] font-black text-purple-100 whitespace-nowrap transition">🎥 視角 (C)</button>
         <button type="button" id="ow-btn-music" onclick="toggleOpenWorldMusic()" class="px-2.5 py-0.5 rounded-full bg-amber-500/25 hover:bg-amber-500/40 border border-amber-300/55 text-[10px] font-black text-amber-100 whitespace-nowrap transition">🎵 Country Roads ON</button>
       </div>
@@ -360,10 +370,10 @@
       </div>
     </div>
 
-    <!-- Contextual Bottom-Center Action Prompt (Board Maybach / Enter Stadium Portal / Photo Bench) -->
+    <!-- Contextual Bottom-Center Action Prompt (Board Vehicle / Auto City / Stadium Portal / Photo Bench) -->
     <div id="ow-context-prompt" class="fixed bottom-16 sm:bottom-14 left-1/2 -translate-x-1/2 pointer-events-auto hidden flex-wrap items-center justify-center gap-2 z-40"></div>
 
-    <!-- Touch Steering Controls (Bottom-Left, visible ONLY while Driving Maybach!) -->
+    <!-- Touch Steering Controls (Bottom-Left, visible ONLY while Driving!) -->
     <div id="ow-drive-steer-wrap" class="fixed bottom-5 left-3 pointer-events-auto hidden items-center gap-2.5">
       <button type="button" id="ow-steer-left"
         class="ow-touch w-16 h-16 sm:w-[70px] sm:h-[70px] rounded-2xl wtt-glass border-2 border-sky-400/60 text-2xl font-black text-white shadow-xl active:scale-95 active:bg-sky-500/40 transition flex items-center justify-center">
@@ -375,9 +385,8 @@
       </button>
     </div>
 
-    <!-- Maybach Digital Speedometer + Driving Pedals (Bottom-Right, visible ONLY while Driving!) -->
+    <!-- Digital Speedometer + Driving Pedals (Bottom-Right, visible ONLY while Driving!) -->
     <div id="ow-drive-cockpit" class="fixed bottom-4 right-3 pointer-events-auto hidden flex-col items-end gap-2">
-      <!-- Utility Pills + Mercedes-Maybach Digital Speedometer -->
       <div class="flex items-center gap-1.5">
         <button type="button" id="ow-btn-lights" onclick="toggleMaybachLights()" class="px-2.5 py-1.5 rounded-xl wtt-glass border border-amber-300/40 text-[10px] font-black text-amber-200 hover:bg-white/15 transition">💡 自動燈 (L)</button>
         <button type="button" onclick="honkMaybachHorn()" class="px-2.5 py-1.5 rounded-xl wtt-glass border border-sky-300/40 text-[10px] font-black text-sky-200 hover:bg-white/15 transition">📯 喇叭 (H)</button>
@@ -388,7 +397,6 @@
           <span class="text-[9px] font-black text-slate-400">KM/H</span>
         </div>
       </div>
-      <!-- Tactile iPad Driving Pedals -->
       <div class="flex items-end gap-2">
         <button type="button" id="ow-btn-drift"
           class="ow-touch px-3.5 py-3 rounded-2xl wtt-glass border-2 border-amber-400/60 text-xs font-black text-amber-200 shadow-lg active:scale-95 active:bg-amber-500/40 transition">
@@ -407,7 +415,65 @@
 
     <!-- Compact Walk Mode Bottom Hint -->
     <div id="ow-walk-hint" class="fixed bottom-2.5 left-1/2 -translate-x-1/2 pointer-events-none px-3.5 py-1 rounded-full wtt-glass border border-white/15 text-[10px] sm:text-[11px] font-bold text-slate-200 whitespace-nowrap max-w-[94vw] truncate">
-      WASD / 左搖桿移動 • 拖曳 360° 環視 • 走近 Maybach 按 E 上車駕駛 • 走上階梯進入 LA28 奧運場館！
+      WASD / 左搖桿移動 • 按 E 上車/進車城/進場館 • 按 G 開啟車庫 • 探索國會大廈、摩天大樓與 36 輛多彩 Tesla 車流！
+    </div>
+  </div>
+
+  <!-- ========================================================================= -->
+  <!-- MODAL 1: FIRST-TIME FREE CITY STARTER CAR PICKER (CHOOSE 1 OF 4 FREE!)    -->
+  <!-- ========================================================================= -->
+  <div id="ow-starter-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-3 bg-slate-950/85 backdrop-blur-md overflow-y-auto">
+    <div class="wtt-glass wtt-gold-border rounded-3xl max-w-3xl w-full p-4 sm:p-5 shadow-2xl border-2 border-amber-400/70 my-auto">
+      <div class="text-center mb-3.5">
+        <span class="px-3 py-0.5 rounded-full text-[10px] font-black tracking-widest bg-gradient-to-r from-cyan-500 to-amber-500 text-slate-950">WELCOME TO LA28 FREE CITY • PHASE 2</span>
+        <h2 class="text-lg sm:text-2xl font-black text-white mt-1.5">🎁 選擇你的免費初始座駕！</h2>
+        <p class="text-[11px] sm:text-xs text-slate-300 mt-0.5">
+          從 4 台旗艦精修車輛中免費領取 1 台出發！其餘車輛與 6 款 Tesla 原廠烤漆可隨時前往 <strong class="text-cyan-300">LA28 車城 (Auto City)</strong> 使用桌球賽獎金購買！
+        </p>
+      </div>
+      <div id="ow-starter-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5"></div>
+    </div>
+  </div>
+
+  <!-- ========================================================================= -->
+  <!-- MODAL 2: LA28 AUTO CITY DEALERSHIP & PERSONAL GARAGE (GTA-STYLE SHOP!)    -->
+  <!-- ========================================================================= -->
+  <div id="ow-autocity-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-3 bg-slate-950/85 backdrop-blur-md overflow-y-auto">
+    <div class="wtt-glass rounded-3xl max-w-4xl w-full max-h-[92vh] overflow-y-auto p-4 sm:p-5 shadow-2xl border-2 border-cyan-400/65 my-auto">
+      <div class="flex flex-wrap items-center justify-between gap-2 pb-3 mb-3 border-b border-white/15">
+        <div>
+          <div class="flex items-center gap-2">
+            <span class="px-2.5 py-0.5 rounded-full text-[10px] font-black tracking-wider bg-gradient-to-r from-cyan-400 to-blue-500 text-slate-950">LA28 AUTO CITY</span>
+            <h2 id="autocity-modal-title" class="text-base sm:text-xl font-black text-white">🚘 未來旗艦車城 • 購車與個人車庫</h2>
+          </div>
+          <p class="text-[10px] sm:text-[11px] text-slate-300 mt-0.5">
+            打桌球比賽賺取獎金（休閒 +$15k / 專業 +$35k / 傳奇 +$75k / BOSS 劉國梁 +$150k）• Phase 3 將開放 GTA 搶車任務！
+          </p>
+        </div>
+        <div class="flex items-center gap-2">
+          <div class="px-3 py-1.5 rounded-xl bg-emerald-950/90 border border-emerald-400/70 text-right">
+            <div class="text-[9px] font-bold text-emerald-200/80">自由城現金</div>
+            <div id="autocity-cash-val" class="font-sport text-sm sm:text-base font-black text-emerald-300 leading-tight">$35,000</div>
+          </div>
+          <button type="button" onclick="closeAutoCityModal()" class="px-3 py-2 rounded-xl bg-rose-600/90 hover:bg-rose-500 border border-rose-300/60 text-xs font-black text-white shadow transition">
+            ✕ 關閉
+          </button>
+        </div>
+      </div>
+
+      <!-- 4 Hero Vehicles Dealership Grid -->
+      <div id="autocity-cars-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 mb-4"></div>
+
+      <!-- Tesla Model Y Juniper 6-Color Blender Factory Paint Studio -->
+      <div class="rounded-2xl p-3 bg-slate-900/80 border border-cyan-400/35">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+          <div>
+            <span class="text-xs font-black text-cyan-200">🎨 Tesla Model Y Juniper 原廠 Blender 烤漆工坊</span>
+            <span class="text-[10px] text-slate-400 ml-1.5">6 款城市同款車漆 • 珍珠白免費 / 其餘每款 $5,000（購買即永久解鎖）</span>
+          </div>
+        </div>
+        <div id="autocity-tesla-paints" class="grid grid-cols-3 sm:grid-cols-6 gap-2"></div>
+      </div>
     </div>
   </div>
 
@@ -751,6 +817,7 @@
           <div class="flex justify-between"><span>🌈 彩虹絕殺</span><strong id="result-rainbows" class="text-pink-300 font-sport">2</strong></div>
           <div class="flex justify-between"><span>🛡️ 完美防反</span><strong id="result-parries" class="text-yellow-300 font-sport">1</strong></div>
           <div class="flex justify-between border-t border-white/10 pt-1"><span>總獲技能點</span><strong id="result-sp-gain" class="text-emerald-400 font-sport">+250 SP</strong></div>
+          <div class="flex justify-between"><span>💰 自由城獎金</span><strong id="result-cash-gain" class="text-amber-300 font-sport">+$35,000</strong></div>
         </div>
         <div class="bg-black/60 rounded-xl p-2 border border-white/10 flex flex-col items-center">
           <span class="text-[9px] font-black text-slate-300 mb-1">2D 得分落點熱圖</span>
@@ -776,8 +843,9 @@
         </div>
       </div>
 
-      <div class="grid grid-cols-3 gap-2">
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
         <button type="button" onclick="rematchCurrent()" class="py-2.5 rounded-xl wtt-orange-grad font-black text-xs text-white">再戰一場</button>
+        <button type="button" onclick="document.getElementById('result-modal').classList.add('hidden'); enterOpenWorld(true);" class="py-2.5 rounded-xl bg-sky-600 hover:bg-sky-500 font-black text-xs text-white">🚘 自由城買車</button>
         <button type="button" onclick="document.getElementById('result-modal').classList.add('hidden'); openCharSelect();" class="py-2.5 rounded-xl bg-cyan-700 hover:bg-cyan-600 font-black text-xs text-white">🎭 選角</button>
         <button type="button" onclick="openUpgradeModal(false)" class="py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 font-black text-xs">⚙️ 設定/升級</button>
       </div>
@@ -2016,9 +2084,19 @@
         activePhotoSpot: null,
         lastInteract: null,
         prevPromptKey: '',
+        modalOpen: false,
         touchInput: { gas: false, brake: false, left: false, right: false, drift: false },
         savedP1Pos: new THREE.Vector3(),
         savedP1Posture: 'RECEIVE_CROUCH',
+      },
+      city: {
+        cash: 35000,
+        ownedCars: [],
+        activeCar: 'maybach',
+        teslaColor: 'white',
+        ownedTeslaColors: ['white'],
+        starterChosen: false,
+        wantedStars: 0, // Phase 3 GTA robbery/hijack hook
       },
       skillCine: {
         active: false,
@@ -2044,7 +2122,8 @@
         timer: 0,
         duration: 5.0,
         startPos: new THREE.Vector3(),
-        pendingGain: 200
+        pendingGain: 200,
+        pendingCash: 35000
       },
       match: {
         isWarmup: false,
@@ -2114,7 +2193,8 @@
       try {
         localStorage.setItem(SAVE_KEY, JSON.stringify({
           sp: state.sp, stats: state.stats, playerChar: state.playerChar, enemyChar: state.enemyChar,
-          difficulty: state.difficulty, matchPoints: state.matchPoints, footworkAssist: state.footworkAssist
+          difficulty: state.difficulty, matchPoints: state.matchPoints, footworkAssist: state.footworkAssist,
+          city: state.city
         }));
       } catch (e) {}
     }
@@ -2134,6 +2214,16 @@
         if (CHAR_META[data.enemyChar]) state.enemyChar = data.enemyChar;
         if (data.difficulty && DIFFICULTY[data.difficulty]) state.difficulty = data.difficulty;
         if (data.matchPoints && [5, 7, 11].includes(data.matchPoints)) state.matchPoints = data.matchPoints;
+        if (data.city && typeof data.city === 'object') {
+          if (typeof data.city.cash === 'number' && data.city.cash >= 0) state.city.cash = Math.floor(data.city.cash);
+          if (Array.isArray(data.city.ownedCars)) state.city.ownedCars = data.city.ownedCars.filter(c => ['tesla', 'maybach', 'ferrari', 'gt3'].includes(c));
+          if (['tesla', 'maybach', 'ferrari', 'gt3'].includes(data.city.activeCar)) state.city.activeCar = data.city.activeCar;
+          if (['white', 'red', 'yellow', 'black', 'green', 'blue'].includes(data.city.teslaColor)) state.city.teslaColor = data.city.teslaColor;
+          if (Array.isArray(data.city.ownedTeslaColors) && data.city.ownedTeslaColors.length) {
+            state.city.ownedTeslaColors = Array.from(new Set(['white', ...data.city.ownedTeslaColors]));
+          }
+          state.city.starterChosen = !!data.city.starterChosen;
+        }
       } catch (e) {}
     }
 
@@ -6848,6 +6938,256 @@
       for (let i = 0; i < trailPool.length; i++) trailPool[i].visible = vis;
     }
 
+    function formatCash(n) {
+      return '$' + Math.max(0, Math.round(n || 0)).toLocaleString('en-US');
+    }
+
+    function updateCityCashUI() {
+      const txt = formatCash(state.city.cash);
+      const lb = document.getElementById('lobby-cash-badge');
+      if (lb) lb.textContent = `💰 ${txt}`;
+      const owb = document.getElementById('ow-cash-badge');
+      if (owb) owb.textContent = `💰 ${txt}`;
+      const acv = document.getElementById('autocity-cash-val');
+      if (acv) acv.textContent = txt;
+    }
+
+    function getActiveVehicleSpec() {
+      const specs = window.WTTMaybachController && window.WTTMaybachController.VEHICLE_SPECS;
+      const vid = (openWorld && openWorld.maybach && openWorld.maybach.state.activeVehicleId) || state.city.activeCar || 'maybach';
+      return (specs && specs[vid]) || { id: 'maybach', name: 'Mercedes-Maybach S 680', shortName: 'Maybach S 680', maxSpeed: 55.0 };
+    }
+
+    function renderCarStatBar(label, pct, colorCls) {
+      return `<div class="flex items-center gap-1.5 text-[10px] font-bold">
+        <span class="w-8 text-slate-400">${label}</span>
+        <div class="flex-1 h-1.5 rounded-full bg-slate-800 overflow-hidden">
+          <div class="h-full ${colorCls}" style="width:${pct}%"></div>
+        </div>
+        <span class="w-6 text-right font-sport text-[9px] text-slate-300">${pct}</span>
+      </div>`;
+    }
+
+    function renderStarterCarModal() {
+      const grid = document.getElementById('ow-starter-grid');
+      if (!grid || !window.WTTMaybachController) return;
+      const { VEHICLE_SPECS, VEHICLE_ORDER } = window.WTTMaybachController;
+      grid.innerHTML = VEHICLE_ORDER.map(vid => {
+        const s = VEHICLE_SPECS[vid];
+        const topKmh = Math.round(s.maxSpeed * 3.6);
+        const paintHint = s.supportsPaint ? `<div class="mt-1 text-[10px] font-bold text-cyan-300">🎨 支援 6 款原廠 Blender 烤漆自由切換</div>` : '';
+        return `
+          <div class="rounded-2xl p-3 bg-slate-900/90 border border-white/15 hover:border-amber-400/80 transition flex flex-col justify-between gap-2 shadow-lg">
+            <div>
+              <div class="flex items-center justify-between gap-1.5 mb-1">
+                <span class="px-2 py-0.5 rounded-full text-[9px] font-black bg-white/10 text-amber-200">${s.tag}</span>
+                <span class="font-sport text-xs font-black text-sky-300">${topKmh} KM/H</span>
+              </div>
+              <div class="text-sm sm:text-base font-black text-white">${s.name}</div>
+              <p class="text-[10px] text-slate-300 mt-0.5 leading-snug">${s.desc}</p>
+              ${paintHint}
+              <div class="mt-2 space-y-1">
+                ${renderCarStatBar('極速', s.stats.speed, 'bg-gradient-to-r from-sky-400 to-cyan-300')}
+                ${renderCarStatBar('加速', s.stats.accel, 'bg-gradient-to-r from-amber-400 to-orange-400')}
+                ${renderCarStatBar('操控', s.stats.handling, 'bg-gradient-to-r from-emerald-400 to-teal-300')}
+              </div>
+            </div>
+            <button type="button" onclick="selectStarterCar('${vid}')"
+              class="w-full py-2 rounded-xl bg-gradient-to-r from-amber-500 to-orange-600 hover:brightness-115 border border-amber-200/80 text-xs font-black text-white shadow transition">
+              🎁 免費領取此車出發！（原價 ${formatCash(s.price)}）
+            </button>
+          </div>`;
+      }).join('');
+    }
+
+    function openStarterCarModal() {
+      const m = document.getElementById('ow-starter-modal');
+      if (!m) return;
+      renderStarterCarModal();
+      state.openWorld.modalOpen = true;
+      m.classList.remove('hidden');
+      m.classList.add('flex');
+    }
+
+    function selectStarterCar(vehicleId) {
+      if (!window.WTTMaybachController || !window.WTTMaybachController.VEHICLE_SPECS[vehicleId]) return;
+      sfx.init();
+      state.city.starterChosen = true;
+      if (!state.city.ownedCars.includes(vehicleId)) state.city.ownedCars.push(vehicleId);
+      state.city.activeCar = vehicleId;
+      if (openWorld) {
+        openWorld.setVehicle(vehicleId);
+        if (vehicleId === 'tesla') openWorld.setTeslaColor(state.city.teslaColor);
+      }
+      saveProgress();
+      updateCityCashUI();
+      const m = document.getElementById('ow-starter-modal');
+      if (m) { m.classList.add('hidden'); m.classList.remove('flex'); }
+      state.openWorld.modalOpen = false;
+      state.openWorld.prevPromptKey = '';
+      syncOpenWorldHUDMode();
+      sfx.playChime(true);
+      const spec = getActiveVehicleSpec();
+      showBanner(`🎁 初始座駕已交付：${spec.name}！`, '走近按 E 立即上車 • 隨時可前往 LA28 車城買更多豪車！', 2.4);
+    }
+
+    function renderAutoCityModal() {
+      updateCityCashUI();
+      const grid = document.getElementById('autocity-cars-grid');
+      const paintGrid = document.getElementById('autocity-tesla-paints');
+      if (!grid || !window.WTTMaybachController) return;
+      const { VEHICLE_SPECS, VEHICLE_ORDER, TESLA_PAINTS, TESLA_PAINT_ORDER } = window.WTTMaybachController;
+
+      grid.innerHTML = VEHICLE_ORDER.map(vid => {
+        const s = VEHICLE_SPECS[vid];
+        const owned = state.city.ownedCars.includes(vid);
+        const active = state.city.activeCar === vid;
+        const canAfford = state.city.cash >= s.price;
+        const topKmh = Math.round(s.maxSpeed * 3.6);
+        const badge = active
+          ? `<span class="px-2 py-0.5 rounded-full text-[9px] font-black bg-emerald-500/25 border border-emerald-400 text-emerald-200">🔥 當前座駕</span>`
+          : owned
+            ? `<span class="px-2 py-0.5 rounded-full text-[9px] font-black bg-sky-500/25 border border-sky-400 text-sky-200">✅ 車庫已擁有</span>`
+            : `<span class="px-2 py-0.5 rounded-full text-[9px] font-black bg-amber-500/20 border border-amber-400/60 text-amber-200 font-sport">${formatCash(s.price)}</span>`;
+        const btnCls = active
+          ? 'bg-emerald-600/85 hover:bg-emerald-500 border-emerald-300/70 text-white'
+          : owned
+            ? 'bg-gradient-to-r from-sky-600 to-blue-600 hover:brightness-115 border-sky-200/70 text-white'
+            : canAfford
+              ? 'bg-gradient-to-r from-amber-500 to-orange-600 hover:brightness-115 border-amber-200/80 text-white'
+              : 'bg-slate-800/90 border-slate-600 text-slate-400 cursor-not-allowed';
+        const btnTxt = active
+          ? '🔑 召喚至身旁並駕駛'
+          : owned
+            ? '🔑 從車庫切換駕駛'
+            : canAfford
+              ? `💳 購買並立即提車 (${formatCash(s.price)})`
+              : `🔒 現金不足（尚差 ${formatCash(s.price - state.city.cash)}）`;
+        return `
+          <div class="rounded-2xl p-3 bg-slate-900/90 border ${active ? 'border-emerald-400 shadow-[0_0_20px_rgba(16,185,129,0.28)]' : 'border-white/15'} flex flex-col justify-between gap-2">
+            <div>
+              <div class="flex items-center justify-between gap-1.5 mb-1">
+                <span class="px-2 py-0.5 rounded-full text-[9px] font-black bg-white/10 text-cyan-200">${s.tag}</span>
+                ${badge}
+              </div>
+              <div class="flex items-baseline justify-between gap-2">
+                <div class="text-sm sm:text-base font-black text-white">${s.name}</div>
+                <span class="font-sport text-xs font-black text-sky-300">${topKmh} KM/H</span>
+              </div>
+              <p class="text-[10px] text-slate-300 mt-0.5 leading-snug">${s.desc}</p>
+              <div class="mt-2 space-y-1">
+                ${renderCarStatBar('極速', s.stats.speed, 'bg-gradient-to-r from-sky-400 to-cyan-300')}
+                ${renderCarStatBar('加速', s.stats.accel, 'bg-gradient-to-r from-amber-400 to-orange-400')}
+                ${renderCarStatBar('操控', s.stats.handling, 'bg-gradient-to-r from-emerald-400 to-teal-300')}
+              </div>
+            </div>
+            <button type="button" onclick="buyOrEquipCar('${vid}')"
+              class="w-full py-2 rounded-xl border text-xs font-black shadow transition ${btnCls}">
+              ${btnTxt}
+            </button>
+          </div>`;
+      }).join('');
+
+      if (paintGrid) {
+        paintGrid.innerHTML = TESLA_PAINT_ORDER.map(ck => {
+          const p = TESLA_PAINTS[ck];
+          const owned = state.city.ownedTeslaColors.includes(ck);
+          const active = state.city.teslaColor === ck;
+          const border = active ? 'border-2 border-cyan-300 ring-2 ring-cyan-400/40 bg-cyan-950/60' : 'border border-white/15 bg-slate-950/80 hover:border-white/40';
+          return `
+            <button type="button" onclick="buyOrApplyTeslaPaint('${ck}')"
+              class="rounded-xl p-2 ${border} flex flex-col items-center gap-1 transition">
+              <span class="w-7 h-7 rounded-full border-2 border-white/70 shadow-inner" style="background:${p.hex};"></span>
+              <span class="text-[10px] font-black text-white leading-none">${p.label}</span>
+              <span class="text-[9px] font-bold ${active ? 'text-cyan-300' : (owned ? 'text-emerald-300' : 'text-amber-300')}">
+                ${active ? '✓ 使用中' : (owned ? '免費噴塗' : formatCash(p.price))}
+              </span>
+            </button>`;
+        }).join('');
+      }
+    }
+
+    function openAutoCityModal(mode = 'showroom') {
+      const m = document.getElementById('ow-autocity-modal');
+      if (!m) return;
+      const titleEl = document.getElementById('autocity-modal-title');
+      if (titleEl) {
+        titleEl.textContent = mode === 'showroom'
+          ? '🚘 LA28 未來旗艦車城 • 超跑展廳與購車中心'
+          : '🔑 LA28 車城與個人車庫 • 購車 / 換車 / 烤漆';
+      }
+      renderAutoCityModal();
+      state.openWorld.modalOpen = true;
+      state.openWorld.touchInput.gas = state.openWorld.touchInput.brake = state.openWorld.touchInput.left = state.openWorld.touchInput.right = state.openWorld.touchInput.drift = false;
+      m.classList.remove('hidden');
+      m.classList.add('flex');
+    }
+
+    function closeAutoCityModal() {
+      const m = document.getElementById('ow-autocity-modal');
+      if (m) { m.classList.add('hidden'); m.classList.remove('flex'); }
+      state.openWorld.modalOpen = false;
+    }
+
+    function buyOrEquipCar(vehicleId) {
+      if (!window.WTTMaybachController || !window.WTTMaybachController.VEHICLE_SPECS[vehicleId]) return;
+      sfx.init();
+      const spec = window.WTTMaybachController.VEHICLE_SPECS[vehicleId];
+      const alreadyOwned = state.city.ownedCars.includes(vehicleId);
+      if (!alreadyOwned) {
+        if (state.city.cash < spec.price) {
+          showBanner('💰 自由城現金不足', `尚差 ${formatCash(spec.price - state.city.cash)} • 打桌球比賽贏取高額獎金即可購買！`, 2.0);
+          return;
+        }
+        state.city.cash -= spec.price;
+        state.city.ownedCars.push(vehicleId);
+        sfx.playChime(true);
+      }
+      state.city.activeCar = vehicleId;
+      if (openWorld) {
+        openWorld.setVehicle(vehicleId);
+        if (vehicleId === 'tesla') openWorld.setTeslaColor(state.city.teslaColor);
+        // Spawn vehicle crisply on Auto City VIP delivery driveway if near showroom, else right beside player!
+        const ow = state.openWorld;
+        const nearShowroom = openWorld.isNearAutoCity(ow.walkX, ow.walkZ) || (openWorld.maybach.state.isDriving && openWorld.isNearAutoCity(openWorld.maybach.state.pos.x, openWorld.maybach.state.pos.z));
+        if (nearShowroom) {
+          openWorld.maybach.setTransform(-29.0, 205.0, -Math.PI / 2, openWorld.terrainHeight);
+        } else if (!openWorld.maybach.state.isDriving) {
+          const sx = ow.walkX + Math.sin(ow.walkYaw) * 4.2;
+          const sz = ow.walkZ + Math.cos(ow.walkYaw) * 4.2;
+          const col = openWorld.resolveWorldCollision(sx, sz, 2.4);
+          openWorld.maybach.setTransform(col.x, col.z, ow.walkYaw + Math.PI, openWorld.terrainHeight);
+        }
+      }
+      saveProgress();
+      updateCityCashUI();
+      closeAutoCityModal();
+      state.openWorld.prevPromptKey = '';
+      syncOpenWorldHUDMode();
+      showBanner(alreadyOwned ? `🔑 已切換座駕：${spec.name}` : `🎉 恭喜購入新車：${spec.name}！`, '車城已完成交車，立即上車體驗極速快感！', 2.2);
+    }
+
+    function buyOrApplyTeslaPaint(colorKey) {
+      if (!window.WTTMaybachController || !window.WTTMaybachController.TESLA_PAINTS[colorKey]) return;
+      sfx.init();
+      const paint = window.WTTMaybachController.TESLA_PAINTS[colorKey];
+      const owned = state.city.ownedTeslaColors.includes(colorKey);
+      if (!owned) {
+        if (state.city.cash < paint.price) {
+          showBanner('💰 烤漆現金不足', `需要 ${formatCash(paint.price)} • 打桌球賽贏取獎金！`, 1.8);
+          return;
+        }
+        state.city.cash -= paint.price;
+        state.city.ownedTeslaColors.push(colorKey);
+        sfx.playChime(true);
+      }
+      state.city.teslaColor = colorKey;
+      if (openWorld) openWorld.setTeslaColor(colorKey);
+      saveProgress();
+      renderAutoCityModal();
+      showBanner(`🎨 Tesla 烤漆已套用：${paint.label}`, `${paint.en} Blender 原廠金屬漆已完成噴塗！`, 1.6);
+    }
+
     function syncOpenWorldHUDMode() {
       const isDrv = !!(openWorld && openWorld.maybach.state.isDriving);
       const steerWrap = document.getElementById('ow-drive-steer-wrap');
@@ -6863,15 +7203,18 @@
       if (joyWrap)   joyWrap.classList.toggle('hidden', isDrv);
 
       const pName = (CHAR_META[playerRig.charKey] && CHAR_META[playerRig.charKey].shortName) || state.playerName || 'P1';
+      const vSpec = getActiveVehicleSpec();
       if (actorBadge) {
-        actorBadge.textContent = isDrv ? `🚘 駕駛中：${pName} • Maybach S 680` : `🚶 步行中：${pName}`;
+        actorBadge.textContent = isDrv ? `🚘 駕駛中：${pName} • ${vSpec.shortName}` : `🚶 步行中：${pName}`;
       }
       if (camBtn && openWorld) {
         const cm = openWorld.maybach.state.camMode;
-        const labels = { chase_far: '🎥 追尾視角 (C)', chase_close: '🏎️ 貼地視角 (C)', hood_star: '⭐ 三芒星視角 (C)', orbit: '🔄 360°環車 (C)' };
+        const hoodLabel = vSpec.id === 'maybach' ? '⭐ 三芒星視角 (C)' : '🏁 駕駛艙視角 (C)';
+        const labels = { chase_far: '🎥 追尾視角 (C)', chase_close: '🏎️ 貼地視角 (C)', hood_star: hoodLabel, orbit: '🔄 360°環車 (C)' };
         camBtn.textContent = isDrv ? (labels[cm] || '🎥 視角 (C)') : '🎥 360° 步行視角';
       }
       setOpenWorldRigVisible(playerRig, !isDrv);
+      updateCityCashUI();
     }
 
     function syncOpenWorldWeatherButtons() {
@@ -6898,9 +7241,9 @@
       if (sl) sl.value = openWorld.skyWeather.state.hour.toFixed(1);
       syncOpenWorldWeatherButtons();
       const labels = {
-        noon:   ['☀️ LA 晴朗正午', '陽光普照南加州與 LA28 奧運場館！'],
-        golden: ['🌇 LA 黃金日落', '加州魔幻時刻金色晚霞籠罩 Figueroa 大道！'],
-        night:  ['🌙 LA 奧運決賽之夜', '星空、奧運探照燈與 Maybach LED 頭燈全開！'],
+        noon:   ['☀️ LA 晴朗正午', '陽光普照南加州、國會大廈與 LA28 自由城！'],
+        golden: ['🌇 LA 黃金日落', '加州魔幻時刻金色晚霞籠罩摩天大樓與國會大廈！'],
+        night:  ['🌙 LA 奧運決賽之夜', '國會大廈金頂燈光、摩天大樓窗燈與 36 輛車燈全開！'],
         rain:   ['🌧️ 洛杉磯暴雨', '3D 暴雨、閃電雷鳴與鏡面濕滑反光柏油路！'],
       };
       if (labels[presetId]) showBanner(labels[presetId][0], labels[presetId][1], 1.5);
@@ -6925,7 +7268,6 @@
         openWorld.maybach.cycleCamera();
         syncOpenWorldHUDMode();
       } else {
-        // Cycle walking camera distance (close hero / wide scenic)
         state.openWorld.camDist = state.openWorld.camDist > 5.5 ? 3.8 : 7.2;
       }
     }
@@ -6953,7 +7295,6 @@
       ow.activePhotoSpot = null;
 
       if (car.state.isDriving) {
-        // Exit Maybach cleanly onto asphalt beside the left driver door!
         car.state.isDriving = false;
         const exitPos = car.getDriverExitPos(openWorld.terrainHeight);
         const col = openWorld.resolveWorldCollision(exitPos.x, exitPos.z, 0.55);
@@ -6966,14 +7307,14 @@
         snapExploreRigTo(ow.walkX, ow.walkY, ow.walkZ, ow.walkYaw);
         playerRig.exploreMode = true;
         syncOpenWorldHUDMode();
-        showBanner('🚶 已下車步行', '可在廣場漫步、拍照或直接走進 LA28 奧運場館！', 1.4);
+        showBanner('🚶 已下車步行', '可漫步國會大廈、進入車城買車或走進 LA28 奧運場館！', 1.4);
       } else {
-        // Board Maybach S 680!
         car.state.isDriving = true;
         car.state.chaseYaw = car.state.yaw;
         syncOpenWorldHUDMode();
         const pName = (CHAR_META[playerRig.charKey] && CHAR_META[playerRig.charKey].shortName) || state.playerName || 'P1';
-        showBanner('🚘 Mercedes-Maybach S 680 V12 啟動！', `${pName} 坐進駕駛座 • WASD / 觸控踏板馳騁洛杉磯！`, 1.7);
+        const vSpec = getActiveVehicleSpec();
+        showBanner(`🚘 ${vSpec.name} 啟動！`, `${pName} 坐進駕駛座 • 極速 ${Math.round(vSpec.maxSpeed * 3.6)} km/h 馳騁自由城！`, 1.7);
       }
     }
 
@@ -6992,7 +7333,6 @@
         ow.walkYaw = spot.yaw;
         ow.camYaw = spot.yaw;
         snapExploreRigTo(ow.walkX, ow.walkY, ow.walkZ, ow.walkYaw);
-        // Also bring Maybach nearby so player can drive right away at Overlook or Figueroa!
         openWorld.maybach.setTransform(spot.x, spot.z, spot.yaw, openWorld.terrainHeight);
       }
       showBanner('📍 快速傳送完成', spot.label, 1.3);
@@ -7008,7 +7348,8 @@
       ow.walkYaw = openWorld.maybach.state.yaw;
       ow.camYaw = openWorld.maybach.state.yaw + 0.35;
       snapExploreRigTo(ow.walkX, ow.walkY, ow.walkZ, ow.walkYaw);
-      showBanner('🚘 回到 Maybach S 680 身旁', '按 E 或點擊上方按鈕立即上車駕駛！', 1.3);
+      const vSpec = getActiveVehicleSpec();
+      showBanner(`🔑 回到 ${vSpec.shortName} 身旁`, '按 E 或點擊上方按鈕立即上車駕駛！', 1.3);
     }
 
     function toggleOpenWorldPhotoSpot() {
@@ -7031,19 +7372,17 @@
     async function enterOpenWorld(fromTitle = false) {
       if (!openWorld) return;
       sfx.init();
-      // Start Country Roads MP3 synchronously inside user click/tap gesture (required for iPad Safari audio unlock!)
       owBgm.enter();
-      // Cleanly leave interior Explore Mode if open
       if (state.explore.active) exitExploreMode();
 
       const ow = state.openWorld;
       ow.fromTitle = !!fromTitle;
       ow.activePhotoSpot = null;
       ow.prevPromptKey = '';
+      ow.modalOpen = false;
       ow.savedP1Pos.copy(playerRig.pos);
       ow.savedP1Posture = playerRig.postureState;
 
-      // Hide lobby & match HUD immediately and show sleek loading toast on first launch!
       document.getElementById('title-screen').classList.add('hidden');
       document.getElementById('top-left-hud').classList.add('hidden');
       document.getElementById('top-right-hud').classList.add('hidden');
@@ -7068,7 +7407,11 @@
       });
       if (loadOv) { loadOv.classList.add('hidden'); loadOv.classList.remove('flex'); }
 
-      // Activate Open World & isolate interior arena cleanly!
+      // Sync active saved vehicle & Tesla paint!
+      const chosenId = state.city.activeCar || 'maybach';
+      openWorld.setVehicle(chosenId);
+      openWorld.setTeslaColor(state.city.teslaColor || 'white');
+
       setInteriorSceneVisible(false);
       ow.active = true;
       openWorld.setActive(true);
@@ -7079,14 +7422,12 @@
       if (sl) sl.value = openWorld.skyWeather.state.hour.toFixed(1);
       syncOpenWorldWeatherButtons();
 
-      // Expand camera far clipping plane for 1.6km Los Angeles basin, San Gabriel Mountains & Sky Dome!
       camera.near = 0.25;
-      camera.far = 2600;
+      camera.far = 2800;
       camera.fov = 56;
       camera.updateProjectionMatrix();
       renderer.toneMappingExposure = 1.06;
 
-      // Spawn player cleanly beside the Blue-over-Silver Maybach framing BOTH the car & towering LA28 Stadium!
       ow.walkX = 4.9;
       ow.walkZ = 65.0;
       ow.walkY = openWorld.terrainHeight(ow.walkX, ow.walkZ) + 0.085;
@@ -7103,14 +7444,20 @@
       if (cb) { cb.classList.remove('top-10'); cb.classList.add('top-28'); }
       syncOpenWorldHUDMode();
 
-      // Snap initial postcard hero camera smoothly!
       camera.position.set(
         ow.walkX - Math.sin(ow.camYaw) * ow.camDist,
         ow.walkY + 2.05,
         ow.walkZ - Math.cos(ow.camYaw) * ow.camDist
       );
       camera.lookAt(5.8, 4.6, 12.0);
-      showBanner('🌴 LA28 洛杉磯開放世界 Phase 1', '🎵 Country Roads 伴您駕駛雙色 Maybach S 680 馳騁洛杉磯！', 2.2);
+
+      // On first visit to Free City, open the FREE 4-Car Starter Picker!
+      if (!state.city.starterChosen) {
+        openStarterCarModal();
+      } else {
+        const vSpec = getActiveVehicleSpec();
+        showBanner('🏛️ LA28 自由城 Free City Phase 2', `🎵 Country Roads 伴您駕駛 ${vSpec.shortName} 探索國會大廈與未來車城！`, 2.2);
+      }
     }
 
     async function exitOpenWorld(goToArenaInside = false) {
@@ -7118,7 +7465,12 @@
       if (!ow.active) return;
       ow.active = false;
       ow.activePhotoSpot = null;
+      ow.modalOpen = false;
       ow.touchInput.gas = ow.touchInput.brake = ow.touchInput.left = ow.touchInput.right = ow.touchInput.drift = false;
+
+      closeAutoCityModal();
+      const sm = document.getElementById('ow-starter-modal');
+      if (sm) { sm.classList.add('hidden'); sm.classList.remove('flex'); }
 
       owBgm.exit();
       if (openWorld) {
@@ -7126,7 +7478,6 @@
         openWorld.setActive(false);
       }
 
-      // Hide Open World HUD & flash
       const owHud = document.getElementById('openworld-hud');
       if (owHud) owHud.classList.add('hidden');
       const fl = document.getElementById('ow-camera-flash');
@@ -7136,7 +7487,6 @@
       const _hb = document.getElementById('pc-hint-bar');
       if (_hb) _hb.style.display = '';
 
-      // Restore interior Table Tennis camera frustum & scene!
       camera.near = 0.08;
       camera.far = 160;
       camera.fov = 46;
@@ -7159,10 +7509,11 @@
         ? (openWorld && openWorld.skyWeather.state.preset === 'night' ? 'night_finals' : 'golden_hour')
         : state.venueMood;
       await grandstand.setVenue(targetVenue, targetMood);
+      updateCityCashUI();
 
       if (goToArenaInside) {
         await enterExploreMode(ow.fromTitle);
-        showBanner('🏟️ 已步入 LA28 奧運場館內部！', 'Taylor Swift 裁判長正在場內等候 • 可 360° 探索或返回開打！', 2.0);
+        showBanner('🏟️ 已步入 LA28 奧運場館內部！', 'Taylor Swift 裁判長正在場內等候 • 可 360° 探索或開打贏獎金！', 2.0);
         return;
       }
 
@@ -7185,9 +7536,33 @@
 
     function handleOpenWorldKeyDown(e) {
       if (!openWorld || !state.openWorld.active) return;
-      if (e.code === 'KeyE') {
+      const acModal = document.getElementById('ow-autocity-modal');
+      const acOpen = acModal && !acModal.classList.contains('hidden');
+      const stModal = document.getElementById('ow-starter-modal');
+      const stOpen = stModal && !stModal.classList.contains('hidden');
+
+      if (e.code === 'Escape') {
+        if (acOpen) { closeAutoCityModal(); return; }
+        if (stOpen) return;
+        if (state.openWorld.activePhotoSpot) state.openWorld.activePhotoSpot = null;
+        else exitOpenWorld(false);
+        return;
+      }
+      if (stOpen || acOpen) {
+        if (e.code === 'KeyG' && acOpen) closeAutoCityModal();
+        return;
+      }
+      if (e.code === 'KeyG') {
+        openAutoCityModal('garage');
+      } else if (e.code === 'KeyE') {
         if (openWorld.maybach.state.isDriving) {
-          toggleMaybachDriving();
+          if (state.openWorld.lastInteract && state.openWorld.lastInteract.nearAutoCity) {
+            openAutoCityModal('showroom');
+          } else {
+            toggleMaybachDriving();
+          }
+        } else if (state.openWorld.lastInteract && state.openWorld.lastInteract.nearAutoCity) {
+          openAutoCityModal('showroom');
         } else if (state.openWorld.lastInteract && state.openWorld.lastInteract.nearCar) {
           toggleMaybachDriving();
         } else if (state.openWorld.lastInteract && state.openWorld.lastInteract.nearPortal) {
@@ -7207,9 +7582,6 @@
         openWorld.maybach.state.hazards = !openWorld.maybach.state.hazards;
       } else if (e.code === 'Space') {
         e.preventDefault();
-      } else if (e.code === 'Escape') {
-        if (state.openWorld.activePhotoSpot) state.openWorld.activePhotoSpot = null;
-        else exitOpenWorld(false);
       }
     }
 
@@ -7254,26 +7626,31 @@
       const ti = ow.touchInput;
       const car = openWorld.maybach;
       const isDrv = car.state.isDriving;
+      const pausedByModal = !!ow.modalOpen;
 
-      // 1. Gather Driving or Walking Inputs
-      const carInput = {
-        throttle: (k.KeyW || k.ArrowUp || ti.gas) ? 1 : 0,
-        brake:    (k.KeyS || k.ArrowDown || ti.brake) ? 1 : 0,
-        steer:    ((k.KeyA || k.ArrowLeft || ti.left) ? 1 : 0) - ((k.KeyD || k.ArrowRight || ti.right) ? 1 : 0),
-        handbrake: !!(k.Space || ti.drift),
-      };
+      // 1. Gather Driving or Walking Inputs (frozen cleanly when Starter / Auto City modal is open!)
+      const carInput = pausedByModal
+        ? { throttle: 0, brake: 0, steer: 0, handbrake: false }
+        : {
+            throttle: (k.KeyW || k.ArrowUp || ti.gas) ? 1 : 0,
+            brake:    (k.KeyS || k.ArrowDown || ti.brake) ? 1 : 0,
+            steer:    ((k.KeyA || k.ArrowLeft || ti.left) ? 1 : 0) - ((k.KeyD || k.ArrowRight || ti.right) ? 1 : 0),
+            handbrake: !!(k.Space || ti.drift),
+          };
 
       if (!isDrv) {
-        let inFwd = -state.input.joyY;
-        let inRight = state.input.joyX;
-        if (k.KeyW || k.ArrowUp)    inFwd += 1;
-        if (k.KeyS || k.ArrowDown)  inFwd -= 1;
-        if (k.KeyD || k.ArrowRight) inRight += 1;
-        if (k.KeyA || k.ArrowLeft)  inRight -= 1;
+        let inFwd = pausedByModal ? 0 : -state.input.joyY;
+        let inRight = pausedByModal ? 0 : state.input.joyX;
+        if (!pausedByModal) {
+          if (k.KeyW || k.ArrowUp)    inFwd += 1;
+          if (k.KeyS || k.ArrowDown)  inFwd -= 1;
+          if (k.KeyD || k.ArrowRight) inRight += 1;
+          if (k.KeyA || k.ArrowLeft)  inRight -= 1;
+        }
         const mag = Math.hypot(inFwd, inRight);
         if (mag > 1) { inFwd /= mag; inRight /= mag; }
 
-        const sprint = (k.ShiftLeft || k.ShiftRight) ? 1.65 : 1.0;
+        const sprint = (!pausedByModal && (k.ShiftLeft || k.ShiftRight)) ? 1.65 : 1.0;
         const speed = 5.4 * sprint;
         const fwdX = Math.sin(ow.camYaw), fwdZ = Math.cos(ow.camYaw);
         const rgtX = -fwdZ, rgtZ = fwdX;
@@ -7281,8 +7658,8 @@
         const vz = (fwdZ * inFwd + rgtZ * inRight) * speed;
 
         const prevX = ow.walkX, prevZ = ow.walkZ;
-        let nx = THREE.MathUtils.clamp(prevX + vx * dt, -610, 610);
-        let nz = THREE.MathUtils.clamp(prevZ + vz * dt, -535, 610);
+        let nx = THREE.MathUtils.clamp(prevX + vx * dt, -650, 650);
+        let nz = THREE.MathUtils.clamp(prevZ + vz * dt, -535, 635);
         const col = openWorld.resolveWorldCollision(nx, nz, 0.55);
         ow.walkX = col.x;
         ow.walkZ = col.z;
@@ -7317,7 +7694,7 @@
         _owActorVel.copy(car.state.vel);
       }
 
-      // 2. Step Open World Engine (Sky/Weather, Maybach V12, LADOT Signals, Gate, Cones, Hydrants!)
+      // 2. Step Open World Engine (Sky/Weather, Multi-Vehicle Fleet, 36 Tesla AI Traffic, LADOT Signals, Gate, Cones, Hydrants!)
       const res = openWorld.update(dt, nowSec, _owActorPos, _owActorVel, carInput);
       ow.lastInteract = res;
       ow.photoSpot = res ? res.nearestPhotoSpot : null;
@@ -7357,7 +7734,6 @@
         const fl = document.getElementById('ow-camera-flash');
         if (fl) fl.style.opacity = String(sig.cameraFlashAlpha * 0.85);
 
-        // Live 24h Clock Readout
         const hTot = res.weatherInfo.hour;
         const hh = Math.floor(hTot) % 24;
         const mm = Math.floor((hTot - Math.floor(hTot)) * 60);
@@ -7372,18 +7748,22 @@
           }
         }
 
-        // Contextual Interactive Action Prompt Bar (Board Maybach / Enter Stadium Portal / Photo Bench)
-        const pKey = `${res.nearCar ? 1 : 0}_${res.nearPortal ? 1 : 0}_${ow.photoSpot ? ow.photoSpot.label : ''}_${ow.activePhotoSpot ? 1 : 0}_${isDrv ? 1 : 0}`;
+        // Contextual Interactive Action Prompt Bar (Auto City Dealership / Board Hero Car / Stadium Portal / Photo Bench)
+        const vSpec = getActiveVehicleSpec();
+        const pKey = `${res.nearAutoCity ? 1 : 0}_${res.nearCar ? 1 : 0}_${res.nearPortal ? 1 : 0}_${vSpec.id}_${ow.photoSpot ? ow.photoSpot.label : ''}_${ow.activePhotoSpot ? 1 : 0}_${isDrv ? 1 : 0}`;
         if (pKey !== ow.prevPromptKey) {
           ow.prevPromptKey = pKey;
           const box = document.getElementById('ow-context-prompt');
           if (box) {
             const btns = [];
+            if (res.nearAutoCity) {
+              btns.push(`<button type="button" onclick="openAutoCityModal('showroom')" class="px-4 py-2 rounded-2xl bg-gradient-to-r from-cyan-500 to-sky-600 hover:brightness-115 border-2 border-cyan-200/90 text-xs sm:text-sm font-black text-white shadow-[0_0_26px_rgba(34,211,238,0.7)] animate-pulse transition">🚘 進入 LA28 車城選購車輛 / 烤漆 (E)</button>`);
+            }
             if (res.nearCar && !isDrv) {
-              btns.push(`<button type="button" onclick="toggleMaybachDriving()" class="px-4 py-2 rounded-2xl bg-gradient-to-r from-sky-600 to-blue-700 hover:brightness-115 border-2 border-sky-200/80 text-xs sm:text-sm font-black text-white shadow-[0_0_24px_rgba(56,189,248,0.65)] animate-pulse transition">🚘 駕駛 Mercedes-Maybach S 680 (E)</button>`);
+              btns.push(`<button type="button" onclick="toggleMaybachDriving()" class="px-4 py-2 rounded-2xl bg-gradient-to-r from-sky-600 to-blue-700 hover:brightness-115 border-2 border-sky-200/80 text-xs sm:text-sm font-black text-white shadow-[0_0_24px_rgba(56,189,248,0.65)] transition">🚘 駕駛 ${vSpec.name} (E)</button>`);
             }
             if (res.nearPortal) {
-              btns.push(`<button type="button" onclick="enterArenaFromOpenWorld()" class="px-4 py-2 rounded-2xl bg-gradient-to-r from-amber-500 to-orange-600 hover:brightness-115 border-2 border-amber-200/80 text-xs sm:text-sm font-black text-white shadow-[0_0_24px_rgba(249,115,22,0.65)] transition">🏟️ 進入 LA28 奧運場館內部</button>`);
+              btns.push(`<button type="button" onclick="enterArenaFromOpenWorld()" class="px-4 py-2 rounded-2xl bg-gradient-to-r from-amber-500 to-orange-600 hover:brightness-115 border-2 border-amber-200/80 text-xs sm:text-sm font-black text-white shadow-[0_0_24px_rgba(249,115,22,0.65)] transition">🏟️ 進入 LA28 奧運場館打球賺獎金</button>`);
             }
             if (ow.activePhotoSpot) {
               btns.push(`<button type="button" onclick="toggleOpenWorldPhotoSpot()" class="px-4 py-2 rounded-2xl bg-rose-600/90 border border-rose-200/70 text-xs font-black text-white shadow-xl">✕ 退出明信片拍照視角 (ESC)</button>`);
@@ -7410,7 +7790,6 @@
         }
       }
 
-      // Live Circular GPS Minimap
       const mmCvs = document.getElementById('ow-minimap');
       const heading = isDrv ? car.state.yaw : (ow.camYaw + Math.PI);
       openWorld.drawMinimap(mmCvs, _owActorPos.x, _owActorPos.z, heading, isDrv);
@@ -7549,6 +7928,7 @@
       document.getElementById('shop-spd-lv').textContent = state.stats.speed;
       document.getElementById('shop-spn-lv').textContent = state.stats.spin;
       document.getElementById('shop-ctl-lv').textContent = state.stats.control;
+      updateCityCashUI();
     }
 
     function openUpgradeModal(fromTitle) {
@@ -7578,11 +7958,20 @@
       btn.textContent = '重置存檔';
       state.sp = 120; state.stats = { speed: 1, spin: 1, control: 1 };
       state.playerChar = 'wang'; state.difficulty = 'pro'; state.footworkAssist = true;
+      state.city = {
+        cash: 35000,
+        ownedCars: [],
+        activeCar: 'maybach',
+        teslaColor: 'white',
+        ownedTeslaColors: ['white'],
+        starterChosen: false,
+        wantedStars: 0,
+      };
       try { localStorage.removeItem(SAVE_KEY); } catch (e) {}
       selectPlayerChar('wang');
       applyDifficultyUI(state.difficulty);
       applyMatchPointsUI(state.matchPoints); applyBossJerseyUI(); applyFootworkAssistUI(); updateStatsUI();
-      showBanner('存檔已重置', '球拍等級與 SP 已恢復預設', 1.1);
+      showBanner('存檔已重置', '球拍等級、SP 與自由城資產已恢復預設', 1.1);
     }
 
     function upgradeStat(k) {
@@ -8614,7 +9003,7 @@
       updateScorebug();
     }
 
-    function openResultModal(won, gain) {
+    function openResultModal(won, gain, cashGain = 0) {
       const m = state.match;
       state.gameState = 'SUMMARY';
       if (playerRig.paddleGroup) playerRig.paddleGroup.visible = true;
@@ -8638,6 +9027,8 @@
       const grEl = document.getElementById('result-grade-badge');
       if (grEl) grEl.textContent = rep.grade;
       document.getElementById('result-sp-gain').textContent = `+${gain} SP`;
+      const cgEl = document.getElementById('result-cash-gain');
+      if (cgEl) cgEl.textContent = `+${formatCash(cashGain)}`;
 
       const setBar = (id, pct) => { const el = document.getElementById(id); if (el) el.style.width = `${pct}%`; };
       const setTxt = (id, t)   => { const el = document.getElementById(id); if (el) el.textContent = t; };
@@ -8653,11 +9044,30 @@
       gameplayPro.renderHeatMap(document.getElementById('result-heatmap-canvas'));
     }
 
+    function computeMatchCashReward(won, rep, m) {
+      const isBoss = state.enemyChar === 'liuguoliang';
+      let baseCash = 0;
+      if (won) {
+        if (m.isWarmup) baseCash = 8000;
+        else if (isBoss) baseCash = 150000;
+        else if (state.difficulty === 'legend') baseCash = 75000;
+        else if (state.difficulty === 'pro') baseCash = 35000;
+        else baseCash = 15000;
+      } else {
+        baseCash = m.isWarmup ? 3000 : (state.difficulty === 'legend' || isBoss ? 12000 : 6000);
+      }
+      const skillBonus = (rep.stats.rainbowHits || 0) * 2000 + (rep.stats.perfect || 0) * 500;
+      return baseCash + skillBonus;
+    }
+
     function finishMatch(won) {
       const m = state.match;
       const rep = gameplayPro.computeMatchReport(won);
       const gain = (won ? (m.isWarmup ? 60 : 200) : 50) + rep.bonusSP;
-      state.sp += gain; saveProgress(); updateStatsUI();
+      const cashGain = computeMatchCashReward(won, rep, m);
+      state.sp += gain;
+      state.city.cash += cashGain;
+      saveProgress(); updateStatsUI();
       commentary.onMatchEnd(won);
       sfx.playChime(won);
       if (won) {
@@ -8667,6 +9077,7 @@
         state.celebrateCine.timer = 0;
         state.celebrateCine.duration = 5.0;
         state.celebrateCine.pendingGain = gain;
+        state.celebrateCine.pendingCash = cashGain;
         state.celebrateCine.startPos.copy(playerRig.pos);
         document.getElementById('match-action-bar').classList.add('hidden');
         document.getElementById('touch-joystick-wrap').classList.add('hidden');
@@ -8674,7 +9085,7 @@
         triggerSwingAnim(wangRig, 'react_wrysmile', null);
         showWangBubble('😅 苦笑致意，下場再戰！', 3.5);
         const venueLabel = grandstand.getActiveVenue() === 'la28' ? 'LA28 奧運總決賽' : 'WTT 香港總決賽';
-        showBanner('🏆 冠軍誕生！', `${state.playerName} ${m.p1Sets}-${m.p2Sets} 奪得${venueLabel}冠軍！(評級 ${rep.grade})`, 4.8);
+        showBanner('🏆 冠軍誕生！', `${state.playerName} ${m.p1Sets}-${m.p2Sets} 奪冠！(評級 ${rep.grade} • 獎金 +${formatCash(cashGain)})`, 4.8);
         grandstand.cheer(1.2);
         grandstand.setOvation(true);
         grandstand.triggerWave();
@@ -8682,7 +9093,7 @@
       } else {
         triggerSwingAnim(wangRig, 'celebrate_win_5s', null);
         showWangBubble('🏆 霸氣奪勝！', 3.2);
-        openResultModal(false, gain);
+        openResultModal(false, gain, cashGain);
       }
     }
 
@@ -9516,6 +9927,8 @@
           setOpenWorldWeather, setOpenWorldHour, toggleOpenWorldCycle, teleportOpenWorld,
           teleportBackToMaybach, cycleOpenWorldCamera, toggleMaybachLights, honkMaybachHorn,
           toggleOpenWorldPhotoSpot, updateOpenWorldFrame, owBgm, toggleOpenWorldMusic,
+          openAutoCityModal, closeAutoCityModal, openStarterCarModal, selectStarterCar,
+          buyOrEquipCar, buyOrApplyTeslaPaint, updateCityCashUI, formatCash,
           gameplayPro, triggerUltimate, lockActiveSkillBar, lockActiveServeMeter,
           triggerTacticalTimeout, openUpgradeModal, closeUpgradeModal,
           attemptPlayerSwing, playerRig, wangRig, openResultModal,
@@ -9863,7 +10276,7 @@
             if (_ab) _ab.style.visibility = '';
             if (_tj) _tj.style.visibility = '';
             if (_hb) _hb.style.visibility = '';
-            openResultModal(cc.won, cc.pendingGain);
+            openResultModal(cc.won, cc.pendingGain, cc.pendingCash);
           }
         }
       } else if (state.gameState === 'BREAK') {
