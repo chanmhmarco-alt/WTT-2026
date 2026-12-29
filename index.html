@@ -14,10 +14,14 @@
     onerror="var s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js';document.head.appendChild(s);"></script>
   <script src="./assets/arena_la28/la28_arena.js?v=20261228la4"></script>
   <script src="./assets/gameplay_pro.js?v=20261228gp1"></script>
+  <script src="./assets/openworld_la/la_sky_weather.js?v=20261229ow1"></script>
+  <script src="./assets/openworld_la/la_traffic_interact.js?v=20261229ow1"></script>
+  <script src="./assets/openworld_la/maybach_controller.js?v=20261229ow1"></script>
+  <script src="./assets/openworld_la/la_openworld.js?v=20261229ow1"></script>
   <style>
     @import url('https://fonts.googleapis.com/css2?family=Inter:wght@500;700;900&family=Noto+Sans+TC:wght@500;700;900&family=Orbitron:wght@600;800;900&display=swap');
     * { box-sizing: border-box; user-select: none; -webkit-user-select: none; }
-    #game-canvas, #joystick-zone, #hand-joystick-zone, .touch-btn { touch-action: none; }
+    #game-canvas, #joystick-zone, #hand-joystick-zone, .touch-btn, .ow-touch { touch-action: none; }
     #title-screen, #title-screen *, #upgrade-modal, #upgrade-modal *, #result-modal, #result-modal * { touch-action: pan-y; }
     #title-screen, #upgrade-modal, #result-modal { -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
     html, body {
@@ -56,6 +60,8 @@
     .eq-bar:nth-child(3) { animation-delay: 0.24s; }
     .eq-bar:nth-child(4) { animation-delay: 0.36s; }
     .eq-idle .eq-bar { animation: none; transform: scaleY(0.25); opacity: 0.45; }
+    .ow-pill-active { border: 2px solid #fbbf24 !important; background: rgba(245, 158, 11, 0.30) !important; color: #ffffff !important; }
+    .ow-pill-cycle-active { border: 2px solid #34d399 !important; background: rgba(16, 185, 129, 0.30) !important; color: #ffffff !important; }
   </style>
 </head>
 <body>
@@ -221,19 +227,23 @@
         </div>
       </div>
 
-      <!-- LAUNCH FIGHT, EXPLORE ARENA & GAMEPLAY SETTINGS / UPGRADE BUTTONS -->
-      <div class="grid grid-cols-1 sm:grid-cols-[1.35fr_1fr_0.95fr] gap-2">
+      <!-- LAUNCH FIGHT, LA28 OPEN WORLD, EXPLORE ARENA & GAMEPLAY SETTINGS -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-[1.25fr_1.18fr_0.95fr_0.85fr] gap-2">
         <button type="button" onclick="launchMatch()"
           class="py-3.5 px-4 rounded-2xl font-black italic text-sm sm:text-base tracking-wide wtt-orange-grad text-white shadow-[0_0_24px_rgba(249,115,22,0.5)] border-2 border-amber-300/80 hover:brightness-110 active:scale-[0.99] transition flex items-center justify-center gap-2">
           <span>⚔️</span> FIGHT! 開始巔峰對決
         </button>
+        <button type="button" id="btn-lobby-openworld" onclick="enterOpenWorld(true)"
+          class="py-3 px-3.5 rounded-2xl font-black text-xs sm:text-sm bg-gradient-to-r from-sky-900 via-blue-800 to-cyan-700 hover:brightness-115 border-2 border-sky-300/75 text-white shadow-[0_0_20px_rgba(56,189,248,0.38)] transition flex items-center justify-center gap-1.5">
+          <span>🚘</span> 洛杉磯開放世界 (Maybach)
+        </button>
         <button type="button" onclick="enterExploreMode(true)"
           class="py-3 px-3.5 rounded-2xl font-black text-xs sm:text-sm bg-gradient-to-r from-indigo-900/90 via-fuchsia-900/80 to-amber-800/80 hover:brightness-110 border border-amber-300/55 text-white shadow-lg transition flex items-center justify-center gap-1.5">
-          <span>🚶</span> 漫步探索場館 (360°)
+          <span>🚶</span> 漫步場館 (360°)
         </button>
         <button type="button" onclick="openUpgradeModal(true)"
           class="py-3 px-3.5 rounded-2xl font-black text-xs sm:text-sm bg-slate-900 hover:bg-slate-800 border border-purple-400/45 text-purple-200 shadow-lg transition flex items-center justify-center gap-1.5">
-          <span>⚙️</span> 玩法設定 / 升級
+          <span>⚙️</span> 設定 / 升級
         </button>
       </div>
     </div>
@@ -263,6 +273,10 @@
         class="px-2.5 py-1 rounded-xl border border-fuchsia-400/45 bg-fuchsia-500/20 text-[10px] sm:text-[11px] font-black text-fuchsia-100 transition">
         🏟️ 切換場館
       </button>
+      <button type="button" onclick="enterOpenWorld(false)"
+        class="px-2.5 py-1 rounded-xl border border-sky-300/60 bg-sky-600/35 hover:bg-sky-500/45 text-[10px] sm:text-[11px] font-black text-sky-100 transition">
+        🌴 走出洛杉磯開放世界
+      </button>
       <button type="button" onclick="exitExploreMode()"
         class="px-3 py-1 rounded-xl bg-rose-600/90 hover:bg-rose-500 border border-rose-300/60 text-[10px] sm:text-[11px] font-black text-white shadow transition">
         ✕ 返回
@@ -273,6 +287,126 @@
     <!-- Compact Bottom Control Hint -->
     <div id="explore-hint" class="fixed bottom-3 left-1/2 -translate-x-1/2 pointer-events-none px-3.5 py-1.5 rounded-full wtt-glass border border-white/15 text-[10px] sm:text-[11px] font-bold text-slate-200 whitespace-nowrap max-w-[94vw] truncate">
       左搖桿 / WASD 走動 • 拖曳畫面 360° 旋轉視角 • 雙指 / 滾輪縮放 • 可走上頒獎台與樓梯至 VIP 層！
+    </div>
+  </div>
+
+  <!-- ========================================================================= -->
+  <!-- LA28 OPEN WORLD HUD (1.6KM LOS ANGELES + MAYBACH S 680 + SKY/WEATHER)     -->
+  <!-- ========================================================================= -->
+  <div id="ow-camera-flash" class="fixed inset-0 z-50 pointer-events-none bg-white transition-opacity duration-75" style="opacity:0;"></div>
+
+  <div id="ow-loading-overlay" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/85 backdrop-blur-md">
+    <div class="wtt-glass rounded-3xl p-6 border border-sky-400/50 shadow-2xl max-w-sm w-[90vw] text-center space-y-3">
+      <div class="text-2xl">🌴🚘🏟️</div>
+      <div class="text-base font-black text-white tracking-wide">載入 LA28 洛杉磯開放世界...</div>
+      <div id="ow-load-status" class="text-xs text-sky-300 font-bold">準備 Maybach S 680 與洛杉磯場館外觀模型</div>
+      <div class="w-full h-2.5 rounded-full bg-slate-800 overflow-hidden border border-white/15">
+        <div id="ow-load-bar" class="h-full bg-gradient-to-r from-sky-400 via-blue-500 to-amber-400 transition-all duration-150" style="width:8%;"></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="openworld-hud" class="fixed inset-0 z-40 pointer-events-none hidden">
+    <!-- Top Header Strip: District GPS, Weather Presets, 24h Time Slider & Portal/Exit -->
+    <div class="fixed inset-x-0 top-2 px-2 flex flex-col items-center gap-1.5 pointer-events-none">
+      <div class="wtt-glass rounded-2xl px-2.5 py-1.5 border border-sky-400/45 shadow-2xl pointer-events-auto flex flex-wrap items-center justify-center gap-1.5 max-w-[98vw]">
+        <span id="ow-district-label" class="px-2 py-0.5 rounded-lg bg-sky-500/20 border border-sky-300/40 text-[10px] sm:text-[11px] font-black text-sky-100 whitespace-nowrap">
+          🏟️ LA28 OLYMPIC ARENA • GRAND VIP PLAZA
+        </span>
+        <span id="ow-signal-badge" class="px-2 py-0.5 rounded-lg bg-slate-900/80 border border-white/15 text-[10px] font-black text-emerald-300 whitespace-nowrap">
+          🚦 NS 🟢 | EW 🔴
+        </span>
+        <div class="flex items-center gap-1 border-l border-white/15 pl-1.5">
+          <button type="button" id="ow-wx-noon" onclick="setOpenWorldWeather('noon')" class="px-2 py-1 rounded-lg text-[10px] font-black border border-white/15 bg-white/5 text-amber-100 hover:bg-white/15 transition">☀️ 中午</button>
+          <button type="button" id="ow-wx-golden" onclick="setOpenWorldWeather('golden')" class="px-2 py-1 rounded-lg text-[10px] font-black border-2 border-amber-400 bg-amber-500/25 text-white transition">🌇 黃昏</button>
+          <button type="button" id="ow-wx-night" onclick="setOpenWorldWeather('night')" class="px-2 py-1 rounded-lg text-[10px] font-black border border-white/15 bg-white/5 text-indigo-200 hover:bg-white/15 transition">🌙 夜景</button>
+          <button type="button" id="ow-wx-rain" onclick="setOpenWorldWeather('rain')" class="px-2 py-1 rounded-lg text-[10px] font-black border border-white/15 bg-white/5 text-cyan-200 hover:bg-white/15 transition">🌧️ 暴雨</button>
+          <button type="button" id="ow-wx-cycle" onclick="toggleOpenWorldCycle()" class="px-2 py-1 rounded-lg text-[10px] font-black border border-white/15 bg-white/5 text-slate-200 hover:bg-white/15 transition">⏱️ 24h</button>
+        </div>
+        <div class="hidden md:flex items-center gap-1.5 border-l border-white/15 pl-2">
+          <span id="ow-clock-label" class="text-[10px] font-sport font-bold text-amber-200 w-10 text-center">18:12</span>
+          <input id="ow-hour-slider" type="range" min="0" max="24" step="0.1" value="18.2" oninput="setOpenWorldHour(parseFloat(this.value))"
+            class="w-20 accent-amber-400 cursor-pointer" />
+        </div>
+        <div class="flex items-center gap-1 border-l border-white/15 pl-1.5">
+          <button type="button" onclick="enterArenaFromOpenWorld()" class="px-2.5 py-1 rounded-xl bg-gradient-to-r from-amber-500 to-orange-600 hover:brightness-110 border border-amber-200/70 text-[10px] sm:text-[11px] font-black text-white shadow transition">
+            🏟️ 進入場館內部
+          </button>
+          <button type="button" onclick="exitOpenWorld(false)" class="px-2.5 py-1 rounded-xl bg-rose-600/90 hover:bg-rose-500 border border-rose-300/60 text-[10px] sm:text-[11px] font-black text-white shadow transition">
+            ✕ 返回
+          </button>
+        </div>
+      </div>
+
+      <!-- Fast-Travel Chips & Camera Mode Bar -->
+      <div class="pointer-events-auto flex items-center gap-1 overflow-x-auto max-w-[96vw] px-2 py-1 rounded-full wtt-glass border border-white/15">
+        <button type="button" onclick="teleportOpenWorld('stadium')" class="px-2.5 py-0.5 rounded-full bg-white/10 hover:bg-white/20 text-[10px] font-black text-amber-200 whitespace-nowrap transition">🏟️ 奧運場館</button>
+        <button type="button" onclick="teleportOpenWorld('figueroa')" class="px-2.5 py-0.5 rounded-full bg-white/10 hover:bg-white/20 text-[10px] font-black text-emerald-200 whitespace-nowrap transition">🚦 Figueroa 路口</button>
+        <button type="button" onclick="teleportOpenWorld('overlook')" class="px-2.5 py-0.5 rounded-full bg-white/10 hover:bg-white/20 text-[10px] font-black text-sky-200 whitespace-nowrap transition">⛰️ 山頂觀景台</button>
+        <button type="button" onclick="teleportOpenWorld('east_ring')" class="px-2.5 py-0.5 rounded-full bg-white/10 hover:bg-white/20 text-[10px] font-black text-lime-200 whitespace-nowrap transition">🌴 奧運棕櫚環道</button>
+        <button type="button" onclick="teleportBackToMaybach()" class="px-2.5 py-0.5 rounded-full bg-sky-500/25 hover:bg-sky-500/40 border border-sky-300/40 text-[10px] font-black text-sky-100 whitespace-nowrap transition">🚘 回到 Maybach</button>
+        <button type="button" id="ow-cam-btn" onclick="cycleOpenWorldCamera()" class="px-2.5 py-0.5 rounded-full bg-purple-500/25 hover:bg-purple-500/40 border border-purple-300/40 text-[10px] font-black text-purple-100 whitespace-nowrap transition">🎥 視角 (C)</button>
+      </div>
+    </div>
+
+    <!-- Live Circular GPS Minimap (Upper-Left cleanly clear of iPad bottom thumbs!) -->
+    <div id="ow-minimap-wrap" class="fixed left-3 top-[102px] sm:top-[94px] pointer-events-none flex flex-col items-start gap-1">
+      <div class="rounded-full p-1 bg-slate-950/80 border border-sky-400/50 shadow-[0_0_24px_rgba(0,0,0,0.65)]">
+        <canvas id="ow-minimap" width="112" height="112" class="w-[96px] h-[96px] sm:w-[112px] sm:h-[112px] rounded-full block"></canvas>
+      </div>
+      <div id="ow-actor-badge" class="px-2 py-0.5 rounded-full wtt-glass border border-white/15 text-[9px] font-black text-slate-200 whitespace-nowrap">
+        🚶 步行探索中
+      </div>
+    </div>
+
+    <!-- Contextual Bottom-Center Action Prompt (Board Maybach / Enter Stadium Portal / Photo Bench) -->
+    <div id="ow-context-prompt" class="fixed bottom-16 sm:bottom-14 left-1/2 -translate-x-1/2 pointer-events-auto hidden flex-wrap items-center justify-center gap-2 z-40"></div>
+
+    <!-- Touch Steering Controls (Bottom-Left, visible ONLY while Driving Maybach!) -->
+    <div id="ow-drive-steer-wrap" class="fixed bottom-5 left-3 pointer-events-auto hidden items-center gap-2.5">
+      <button type="button" id="ow-steer-left"
+        class="ow-touch w-16 h-16 sm:w-[70px] sm:h-[70px] rounded-2xl wtt-glass border-2 border-sky-400/60 text-2xl font-black text-white shadow-xl active:scale-95 active:bg-sky-500/40 transition flex items-center justify-center">
+        ◀
+      </button>
+      <button type="button" id="ow-steer-right"
+        class="ow-touch w-16 h-16 sm:w-[70px] sm:h-[70px] rounded-2xl wtt-glass border-2 border-sky-400/60 text-2xl font-black text-white shadow-xl active:scale-95 active:bg-sky-500/40 transition flex items-center justify-center">
+        ▶
+      </button>
+    </div>
+
+    <!-- Maybach Digital Speedometer + Driving Pedals (Bottom-Right, visible ONLY while Driving!) -->
+    <div id="ow-drive-cockpit" class="fixed bottom-4 right-3 pointer-events-auto hidden flex-col items-end gap-2">
+      <!-- Utility Pills + Mercedes-Maybach Digital Speedometer -->
+      <div class="flex items-center gap-1.5">
+        <button type="button" id="ow-btn-lights" onclick="toggleMaybachLights()" class="px-2.5 py-1.5 rounded-xl wtt-glass border border-amber-300/40 text-[10px] font-black text-amber-200 hover:bg-white/15 transition">💡 自動燈 (L)</button>
+        <button type="button" onclick="honkMaybachHorn()" class="px-2.5 py-1.5 rounded-xl wtt-glass border border-sky-300/40 text-[10px] font-black text-sky-200 hover:bg-white/15 transition">📯 喇叭 (H)</button>
+        <button type="button" onclick="toggleMaybachDriving()" class="px-2.5 py-1.5 rounded-xl bg-rose-600/85 hover:bg-rose-500 border border-rose-300/60 text-[10px] font-black text-white shadow transition">🚶 下車 (E)</button>
+        <div class="wtt-glass rounded-2xl px-3.5 py-1.5 border border-sky-300/60 shadow-2xl flex items-baseline gap-2">
+          <span id="ow-gear-badge" class="px-1.5 py-0.5 rounded bg-sky-500/30 border border-sky-300/50 font-sport text-xs font-black text-sky-200">D</span>
+          <span id="ow-speed-val" class="font-sport text-2xl sm:text-3xl font-black text-white leading-none tabular-nums">0</span>
+          <span class="text-[9px] font-black text-slate-400">KM/H</span>
+        </div>
+      </div>
+      <!-- Tactile iPad Driving Pedals -->
+      <div class="flex items-end gap-2">
+        <button type="button" id="ow-btn-drift"
+          class="ow-touch px-3.5 py-3 rounded-2xl wtt-glass border-2 border-amber-400/60 text-xs font-black text-amber-200 shadow-lg active:scale-95 active:bg-amber-500/40 transition">
+          💨 甩尾<br/><span class="text-[9px] opacity-75">SPACE</span>
+        </button>
+        <button type="button" id="ow-pedal-brake"
+          class="ow-touch w-16 h-16 sm:w-[70px] sm:h-[70px] rounded-2xl bg-rose-950/85 border-2 border-rose-400/75 text-xs font-black text-rose-100 shadow-xl active:scale-95 active:bg-rose-600/75 transition flex flex-col items-center justify-center">
+          <span class="text-lg">🛑</span><span>煞車/R</span>
+        </button>
+        <button type="button" id="ow-pedal-gas"
+          class="ow-touch w-[72px] h-20 sm:w-20 sm:h-24 rounded-2xl bg-gradient-to-t from-emerald-800/90 to-sky-600/85 border-2 border-emerald-300/85 text-xs font-black text-white shadow-[0_0_20px_rgba(16,185,129,0.45)] active:scale-95 active:brightness-125 transition flex flex-col items-center justify-center">
+          <span class="text-xl">⚡</span><span>油門 GAS</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Compact Walk Mode Bottom Hint -->
+    <div id="ow-walk-hint" class="fixed bottom-2.5 left-1/2 -translate-x-1/2 pointer-events-none px-3.5 py-1 rounded-full wtt-glass border border-white/15 text-[10px] sm:text-[11px] font-bold text-slate-200 whitespace-nowrap max-w-[94vw] truncate">
+      WASD / 左搖桿移動 • 拖曳 360° 環視 • 走近 Maybach 按 E 上車駕駛 • 走上階梯進入 LA28 奧運場館！
     </div>
   </div>
 
@@ -346,6 +480,9 @@
     </button>
     <button type="button" onclick="toggleHudVisibility()" id="btn-hide-hud" class="wtt-glass px-2 xl:px-2.5 py-1 rounded-full text-[10px] font-bold text-slate-200 hover:bg-white/15 border border-white/20">
       👁 隱藏<span class="hidden xl:inline">介面 (H)</span>
+    </button>
+    <button type="button" onclick="enterOpenWorld(false)" class="hud-auto-hide wtt-glass px-2 xl:px-2.5 py-1 rounded-full text-[10px] font-bold text-sky-200 hover:bg-white/15 border border-sky-400/50">
+      🚘 LA開放世界
     </button>
     <button type="button" onclick="enterExploreMode(false)" class="hud-auto-hide wtt-glass px-2 xl:px-2.5 py-1 rounded-full text-[10px] font-bold text-cyan-200 hover:bg-white/15 border border-cyan-400/40">
       🚶 漫步<span class="hidden xl:inline"> / 360°</span>
@@ -1742,6 +1879,22 @@
         orbitPitch: 0.24,
         orbitDist: 10.5,
         podiumCelebrated: false,
+        savedP1Pos: new THREE.Vector3(),
+        savedP1Posture: 'RECEIVE_CROUCH',
+      },
+      openWorld: {
+        active: false,
+        fromTitle: false,
+        walkX: 4.2, walkY: 0.05, walkZ: 65.2,
+        walkYaw: Math.PI - 0.16,
+        camYaw: Math.PI - 0.16,
+        camPitch: 0.10,
+        camDist: 4.8,
+        photoSpot: null,
+        activePhotoSpot: null,
+        lastInteract: null,
+        prevPromptKey: '',
+        touchInput: { gas: false, brake: false, left: false, right: false, drift: false },
         savedP1Pos: new THREE.Vector3(),
         savedP1Posture: 'RECEIVE_CROUCH',
       },
@@ -3328,6 +3481,10 @@
         },
       };
     })();
+
+    const openWorld = window.WTTLAOpenWorld
+      ? window.WTTLAOpenWorld.create(scene, renderer, sfx, (t, s, d) => { if (typeof showBanner === 'function') showBanner(t, s, d); })
+      : null;
 
     // Golden Emperor Boss Aura Ring (illuminates beneath Final Boss Liu Guoliang!)
     const bossAuraRing = new THREE.Mesh(
@@ -6533,6 +6690,600 @@
       }
     }
 
+    // =========================================================================
+    // 10B. LA28 OPEN WORLD MODE — 1.6KM LOS ANGELES + MAYBACH S 680 + PORTAL
+    // =========================================================================
+    function setOpenWorldRigVisible(rig, vis) {
+      if (!rig) return;
+      if (rig.activeVis && rig.activeVis.rootGroup) rig.activeVis.rootGroup.visible = vis;
+      if (rig.aLFootShadow) rig.aLFootShadow.visible = vis;
+      if (rig.aRFootShadow) rig.aRFootShadow.visible = vis;
+      if (rig.torsoShadow)  rig.torsoShadow.visible  = vis;
+    }
+
+    function setInteriorSceneVisible(vis) {
+      if (!vis) {
+        kaiTakRoot.visible = false;
+        kaiTakLights.forEach(l => { l.visible = false; });
+        if (la28Arena) la28Arena.setActive(false);
+      }
+      setOpenWorldRigVisible(wangRig, vis);
+      if (wangRig.paddleGroup) wangRig.paddleGroup.visible = vis;
+      if (wangRig.paddleRibbon && wangRig.paddleRibbon.mesh) wangRig.paddleRibbon.mesh.visible = vis;
+      if (playerRig.paddleGroup) playerRig.paddleGroup.visible = vis;
+      if (playerRig.paddleRibbon && playerRig.paddleRibbon.mesh) playerRig.paddleRibbon.mesh.visible = vis;
+
+      ballMesh.visible = vis;
+      ballShadow.visible = vis;
+      sweetSpotHalo.visible = vis;
+      timingOuterRing.visible = vis;
+      pocketFloorRing.visible = vis;
+      spinCueRing.visible = vis;
+      targetRing.visible = vis;
+      impactRing.visible = vis;
+      bossAuraRing.visible = false;
+      for (let i = 0; i < trailPool.length; i++) trailPool[i].visible = vis;
+    }
+
+    function syncOpenWorldHUDMode() {
+      const isDrv = !!(openWorld && openWorld.maybach.state.isDriving);
+      const steerWrap = document.getElementById('ow-drive-steer-wrap');
+      const cockpit   = document.getElementById('ow-drive-cockpit');
+      const walkHint  = document.getElementById('ow-walk-hint');
+      const joyWrap   = document.getElementById('touch-joystick-wrap');
+      const actorBadge = document.getElementById('ow-actor-badge');
+      const camBtn    = document.getElementById('ow-cam-btn');
+
+      if (steerWrap) { steerWrap.classList.toggle('hidden', !isDrv); steerWrap.classList.toggle('flex', isDrv); }
+      if (cockpit)   { cockpit.classList.toggle('hidden', !isDrv);   cockpit.classList.toggle('flex', isDrv); }
+      if (walkHint)  walkHint.classList.toggle('hidden', isDrv);
+      if (joyWrap)   joyWrap.classList.toggle('hidden', isDrv);
+
+      const pName = (CHAR_META[playerRig.charKey] && CHAR_META[playerRig.charKey].shortName) || state.playerName || 'P1';
+      if (actorBadge) {
+        actorBadge.textContent = isDrv ? `🚘 駕駛中：${pName} • Maybach S 680` : `🚶 步行中：${pName}`;
+      }
+      if (camBtn && openWorld) {
+        const cm = openWorld.maybach.state.camMode;
+        const labels = { chase_far: '🎥 追尾視角 (C)', chase_close: '🏎️ 貼地視角 (C)', hood_star: '⭐ 三芒星視角 (C)', orbit: '🔄 360°環車 (C)' };
+        camBtn.textContent = isDrv ? (labels[cm] || '🎥 視角 (C)') : '🎥 360° 步行視角';
+      }
+      setOpenWorldRigVisible(playerRig, !isDrv);
+    }
+
+    function syncOpenWorldWeatherButtons() {
+      if (!openWorld) return;
+      const p = openWorld.skyWeather.state.preset;
+      const cyc = openWorld.skyWeather.state.autoCycle;
+      ['noon', 'golden', 'night', 'rain'].forEach(id => {
+        const b = document.getElementById('ow-wx-' + id);
+        if (!b) return;
+        b.classList.remove('border-2', 'border-amber-400', 'bg-amber-500/25');
+        b.classList.toggle('ow-pill-active', p === id);
+      });
+      const bc = document.getElementById('ow-wx-cycle');
+      if (bc) {
+        bc.classList.toggle('ow-pill-cycle-active', cyc);
+      }
+    }
+
+    function setOpenWorldWeather(presetId) {
+      if (!openWorld) return;
+      openWorld.skyWeather.setAutoCycle(false);
+      openWorld.skyWeather.setPreset(presetId);
+      const sl = document.getElementById('ow-hour-slider');
+      if (sl) sl.value = openWorld.skyWeather.state.hour.toFixed(1);
+      syncOpenWorldWeatherButtons();
+      const labels = {
+        noon:   ['☀️ LA 晴朗正午', '陽光普照南加州與 LA28 奧運場館！'],
+        golden: ['🌇 LA 黃金日落', '加州魔幻時刻金色晚霞籠罩 Figueroa 大道！'],
+        night:  ['🌙 LA 奧運決賽之夜', '星空、奧運探照燈與 Maybach LED 頭燈全開！'],
+        rain:   ['🌧️ 洛杉磯暴雨', '3D 暴雨、閃電雷鳴與鏡面濕滑反光柏油路！'],
+      };
+      if (labels[presetId]) showBanner(labels[presetId][0], labels[presetId][1], 1.5);
+    }
+
+    function setOpenWorldHour(hourVal) {
+      if (!openWorld) return;
+      openWorld.skyWeather.setAutoCycle(false);
+      openWorld.skyWeather.setTimeOfDay(hourVal);
+      syncOpenWorldWeatherButtons();
+    }
+
+    function toggleOpenWorldCycle() {
+      if (!openWorld) return;
+      openWorld.skyWeather.setAutoCycle(!openWorld.skyWeather.state.autoCycle);
+      syncOpenWorldWeatherButtons();
+    }
+
+    function cycleOpenWorldCamera() {
+      if (!openWorld) return;
+      if (openWorld.maybach.state.isDriving) {
+        openWorld.maybach.cycleCamera();
+        syncOpenWorldHUDMode();
+      } else {
+        // Cycle walking camera distance (close hero / wide scenic)
+        state.openWorld.camDist = state.openWorld.camDist > 5.5 ? 3.8 : 7.2;
+      }
+    }
+
+    function toggleMaybachLights() {
+      if (!openWorld) return;
+      const mode = openWorld.maybach.toggleHeadlights();
+      const btn = document.getElementById('ow-btn-lights');
+      if (btn) {
+        btn.textContent = mode === 'on' ? '💡 頭燈常亮 (L)' : (mode === 'off' ? '💡 頭燈關閉 (L)' : '💡 自動燈 (L)');
+      }
+    }
+
+    function honkMaybachHorn() {
+      if (!openWorld) return;
+      sfx.init();
+      openWorld.maybach.honkHorn();
+    }
+
+    function toggleMaybachDriving() {
+      if (!openWorld || !state.openWorld.active) return;
+      sfx.init();
+      const ow = state.openWorld;
+      const car = openWorld.maybach;
+      ow.activePhotoSpot = null;
+
+      if (car.state.isDriving) {
+        // Exit Maybach cleanly onto asphalt beside the left driver door!
+        car.state.isDriving = false;
+        const exitPos = car.getDriverExitPos(openWorld.terrainHeight);
+        const col = openWorld.resolveWorldCollision(exitPos.x, exitPos.z, 0.55);
+        ow.walkX = col.x;
+        ow.walkZ = col.z;
+        ow.walkY = openWorld.terrainHeight(col.x, col.z) + 0.085;
+        ow.walkYaw = car.state.yaw + Math.PI * 0.5;
+        ow.camYaw = car.state.yaw + 0.35;
+        ow.camPitch = 0.14;
+        snapExploreRigTo(ow.walkX, ow.walkY, ow.walkZ, ow.walkYaw);
+        playerRig.exploreMode = true;
+        syncOpenWorldHUDMode();
+        showBanner('🚶 已下車步行', '可在廣場漫步、拍照或直接走進 LA28 奧運場館！', 1.4);
+      } else {
+        // Board Maybach S 680!
+        car.state.isDriving = true;
+        car.state.chaseYaw = car.state.yaw;
+        syncOpenWorldHUDMode();
+        const pName = (CHAR_META[playerRig.charKey] && CHAR_META[playerRig.charKey].shortName) || state.playerName || 'P1';
+        showBanner('🚘 Mercedes-Maybach S 680 V12 啟動！', `${pName} 坐進駕駛座 • WASD / 觸控踏板馳騁洛杉磯！`, 1.7);
+      }
+    }
+
+    function teleportOpenWorld(spotId) {
+      if (!openWorld || !state.openWorld.active) return;
+      const spot = openWorld.state.fastTravelSpots.find(s => s.id === spotId);
+      if (!spot) return;
+      const ow = state.openWorld;
+      ow.activePhotoSpot = null;
+      if (openWorld.maybach.state.isDriving) {
+        openWorld.maybach.setTransform(spot.x, spot.z, spot.yaw, openWorld.terrainHeight);
+      } else {
+        ow.walkX = spot.walkX;
+        ow.walkZ = spot.walkZ;
+        ow.walkY = openWorld.terrainHeight(spot.walkX, spot.walkZ) + 0.085;
+        ow.walkYaw = spot.yaw;
+        ow.camYaw = spot.yaw;
+        snapExploreRigTo(ow.walkX, ow.walkY, ow.walkZ, ow.walkYaw);
+        // Also bring Maybach nearby so player can drive right away at Overlook or Figueroa!
+        openWorld.maybach.setTransform(spot.x, spot.z, spot.yaw, openWorld.terrainHeight);
+      }
+      showBanner('📍 快速傳送完成', spot.label, 1.3);
+    }
+
+    function teleportBackToMaybach() {
+      if (!openWorld || !state.openWorld.active) return;
+      const ow = state.openWorld;
+      ow.activePhotoSpot = null;
+      if (openWorld.maybach.state.isDriving) return;
+      const p = openWorld.maybach.getDriverExitPos(openWorld.terrainHeight);
+      ow.walkX = p.x; ow.walkZ = p.z; ow.walkY = p.y + 0.085;
+      ow.walkYaw = openWorld.maybach.state.yaw;
+      ow.camYaw = openWorld.maybach.state.yaw + 0.35;
+      snapExploreRigTo(ow.walkX, ow.walkY, ow.walkZ, ow.walkYaw);
+      showBanner('🚘 回到 Maybach S 680 身旁', '按 E 或點擊上方按鈕立即上車駕駛！', 1.3);
+    }
+
+    function toggleOpenWorldPhotoSpot() {
+      const ow = state.openWorld;
+      if (ow.activePhotoSpot) {
+        ow.activePhotoSpot = null;
+        showBanner('📷 已退出觀景拍照模式', '', 1.0);
+      } else if (ow.photoSpot) {
+        ow.activePhotoSpot = ow.photoSpot;
+        showBanner('📸 洛杉磯絕美觀景明信片視角', ow.photoSpot.label, 1.8);
+      }
+    }
+
+    async function enterOpenWorld(fromTitle = false) {
+      if (!openWorld) return;
+      sfx.init();
+      // Cleanly leave interior Explore Mode if open
+      if (state.explore.active) exitExploreMode();
+
+      const ow = state.openWorld;
+      ow.fromTitle = !!fromTitle;
+      ow.activePhotoSpot = null;
+      ow.prevPromptKey = '';
+      ow.savedP1Pos.copy(playerRig.pos);
+      ow.savedP1Posture = playerRig.postureState;
+
+      // Hide lobby & match HUD immediately and show sleek loading toast on first launch!
+      document.getElementById('title-screen').classList.add('hidden');
+      document.getElementById('top-left-hud').classList.add('hidden');
+      document.getElementById('top-right-hud').classList.add('hidden');
+      document.getElementById('wtt-scorebug').classList.add('hidden');
+      document.getElementById('match-action-bar').classList.add('hidden');
+      const _hb = document.getElementById('pc-hint-bar');
+      if (_hb) { _hb.classList.add('hidden'); _hb.style.display = 'none'; }
+      document.getElementById('hand-joystick-zone')?.parentElement?.classList.add('hidden');
+
+      const loadOv = document.getElementById('ow-loading-overlay');
+      const loadBar = document.getElementById('ow-load-bar');
+      const loadTxt = document.getElementById('ow-load-status');
+      if (!openWorld.state.loaded && loadOv) {
+        loadOv.classList.remove('hidden');
+        loadOv.classList.add('flex');
+      }
+
+      selectPlayerChar(state.playerChar || 'wang', state.enemyChar || 'fan');
+      await openWorld.ensureLoaded((prog, fname) => {
+        if (loadBar) loadBar.style.width = `${Math.max(8, Math.round(prog * 100))}%`;
+        if (loadTxt) loadTxt.textContent = `載入 3D 資產 (${Math.round(prog * 100)}%)：${fname}`;
+      });
+      if (loadOv) { loadOv.classList.add('hidden'); loadOv.classList.remove('flex'); }
+
+      // Activate Open World & isolate interior arena cleanly!
+      setInteriorSceneVisible(false);
+      ow.active = true;
+      openWorld.setActive(true);
+      openWorld.maybach.state.isDriving = false;
+      openWorld.maybach.setTransform(8.6, 62.2, -0.58, openWorld.terrainHeight);
+      openWorld.skyWeather.setPreset('golden');
+      const sl = document.getElementById('ow-hour-slider');
+      if (sl) sl.value = openWorld.skyWeather.state.hour.toFixed(1);
+      syncOpenWorldWeatherButtons();
+
+      // Expand camera far clipping plane for 1.6km Los Angeles basin, San Gabriel Mountains & Sky Dome!
+      camera.near = 0.25;
+      camera.far = 2600;
+      camera.fov = 56;
+      camera.updateProjectionMatrix();
+      renderer.toneMappingExposure = 1.06;
+
+      // Spawn player cleanly beside the Blue-over-Silver Maybach framing BOTH the car & towering LA28 Stadium!
+      ow.walkX = 4.9;
+      ow.walkZ = 65.0;
+      ow.walkY = openWorld.terrainHeight(ow.walkX, ow.walkZ) + 0.085;
+      ow.walkYaw = Math.PI - 0.14;
+      ow.camYaw = Math.PI - 0.14;
+      ow.camPitch = 0.09;
+      ow.camDist = 5.4;
+      playerRig.exploreMode = true;
+      snapExploreRigTo(ow.walkX, ow.walkY, ow.walkZ, ow.walkYaw);
+
+      const owHud = document.getElementById('openworld-hud');
+      if (owHud) owHud.classList.remove('hidden');
+      const cb = document.getElementById('center-banner');
+      if (cb) { cb.classList.remove('top-10'); cb.classList.add('top-28'); }
+      syncOpenWorldHUDMode();
+
+      // Snap initial postcard hero camera smoothly!
+      camera.position.set(
+        ow.walkX - Math.sin(ow.camYaw) * ow.camDist,
+        ow.walkY + 2.05,
+        ow.walkZ - Math.cos(ow.camYaw) * ow.camDist
+      );
+      camera.lookAt(5.8, 4.6, 12.0);
+      showBanner('🌴 LA28 洛杉磯開放世界 Phase 1', '按 E 駕駛雙色 Maybach S 680 馳騁洛杉磯，或步入 LA28 奧運場館！', 2.2);
+    }
+
+    async function exitOpenWorld(goToArenaInside = false) {
+      const ow = state.openWorld;
+      if (!ow.active) return;
+      ow.active = false;
+      ow.activePhotoSpot = null;
+      ow.touchInput.gas = ow.touchInput.brake = ow.touchInput.left = ow.touchInput.right = ow.touchInput.drift = false;
+
+      if (openWorld) {
+        openWorld.maybach.state.isDriving = false;
+        openWorld.setActive(false);
+      }
+
+      // Hide Open World HUD & flash
+      const owHud = document.getElementById('openworld-hud');
+      if (owHud) owHud.classList.add('hidden');
+      const fl = document.getElementById('ow-camera-flash');
+      if (fl) fl.style.opacity = '0';
+      const cb = document.getElementById('center-banner');
+      if (cb) { cb.classList.remove('top-28'); cb.classList.add('top-10'); }
+      const _hb = document.getElementById('pc-hint-bar');
+      if (_hb) _hb.style.display = '';
+
+      // Restore interior Table Tennis camera frustum & scene!
+      camera.near = 0.08;
+      camera.far = 160;
+      camera.fov = 46;
+      camera.updateProjectionMatrix();
+
+      playerRig.exploreMode = false;
+      playerRig.exploreFloorY = 0;
+      playerRig.pos.copy(ow.savedP1Pos);
+      playerRig.postureState = ow.savedP1Posture || 'RECEIVE_CROUCH';
+      playerRig.vel.set(0, 0, 0);
+      if (playerRig.activeVis && playerRig.activeVis.rootGroup) {
+        playerRig.activeVis.rootGroup.position.y = 0;
+      }
+      setOpenWorldRigVisible(playerRig, true);
+      setInteriorSceneVisible(true);
+      document.getElementById('hand-joystick-zone')?.parentElement?.classList.remove('hidden');
+
+      const targetVenue = goToArenaInside ? 'la28' : state.venue;
+      const targetMood = goToArenaInside
+        ? (openWorld && openWorld.skyWeather.state.preset === 'night' ? 'night_finals' : 'golden_hour')
+        : state.venueMood;
+      await grandstand.setVenue(targetVenue, targetMood);
+
+      if (goToArenaInside) {
+        await enterExploreMode(ow.fromTitle);
+        showBanner('🏟️ 已步入 LA28 奧運場館內部！', 'Taylor Swift 裁判長正在場內等候 • 可 360° 探索或返回開打！', 2.0);
+        return;
+      }
+
+      if (ow.fromTitle || state.gameState === 'NAMING') {
+        document.getElementById('touch-joystick-wrap').classList.add('hidden');
+        document.getElementById('title-screen').classList.remove('hidden');
+      } else {
+        document.getElementById('top-left-hud').classList.remove('hidden');
+        document.getElementById('top-right-hud').classList.remove('hidden');
+        document.getElementById('wtt-scorebug').classList.remove('hidden');
+        document.getElementById('match-action-bar').classList.remove('hidden');
+        document.getElementById('touch-joystick-wrap').classList.remove('hidden');
+        if (!state.isTouch) document.getElementById('pc-hint-bar')?.classList.remove('hidden');
+      }
+    }
+
+    function enterArenaFromOpenWorld() {
+      exitOpenWorld(true);
+    }
+
+    function handleOpenWorldKeyDown(e) {
+      if (!openWorld || !state.openWorld.active) return;
+      if (e.code === 'KeyE') {
+        if (openWorld.maybach.state.isDriving) {
+          toggleMaybachDriving();
+        } else if (state.openWorld.lastInteract && state.openWorld.lastInteract.nearCar) {
+          toggleMaybachDriving();
+        } else if (state.openWorld.lastInteract && state.openWorld.lastInteract.nearPortal) {
+          enterArenaFromOpenWorld();
+        } else if (state.openWorld.photoSpot) {
+          toggleOpenWorldPhotoSpot();
+        }
+      } else if (e.code === 'KeyC') {
+        cycleOpenWorldCamera();
+      } else if (e.code === 'KeyH') {
+        honkMaybachHorn();
+      } else if (e.code === 'KeyL') {
+        toggleMaybachLights();
+      } else if (e.code === 'KeyB') {
+        openWorld.maybach.state.hazards = !openWorld.maybach.state.hazards;
+      } else if (e.code === 'Space') {
+        e.preventDefault();
+      } else if (e.code === 'Escape') {
+        if (state.openWorld.activePhotoSpot) state.openWorld.activePhotoSpot = null;
+        else exitOpenWorld(false);
+      }
+    }
+
+    // Bind Multi-Touch iPad Driving Pedals & Steering Pads once!
+    (function bindOpenWorldTouchControls() {
+      const bindHold = (id, key) => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        const down = (e) => {
+          e.preventDefault(); e.stopPropagation();
+          try { el.setPointerCapture(e.pointerId); } catch (_) {}
+          state.openWorld.touchInput[key] = true;
+        };
+        const up = (e) => {
+          e.stopPropagation();
+          state.openWorld.touchInput[key] = false;
+        };
+        el.addEventListener('pointerdown', down);
+        el.addEventListener('pointerup', up);
+        el.addEventListener('pointercancel', up);
+        el.addEventListener('lostpointercapture', up);
+      };
+      bindHold('ow-steer-left',  'left');
+      bindHold('ow-steer-right', 'right');
+      bindHold('ow-pedal-gas',   'gas');
+      bindHold('ow-pedal-brake', 'brake');
+      bindHold('ow-btn-drift',   'drift');
+    })();
+
+    const _owActorPos = new THREE.Vector3();
+    const _owActorVel = new THREE.Vector3();
+    let _owPrevDistrict = '';
+    let _owPrevSigTxt = '';
+    let _owPrevSpd = -1;
+    let _owPrevGear = '';
+    let _owPrevClock = '';
+
+    function updateOpenWorldFrame(dt, nowSec) {
+      if (!openWorld || !state.openWorld.active) return;
+      const ow = state.openWorld;
+      const k = state.input.keys;
+      const ti = ow.touchInput;
+      const car = openWorld.maybach;
+      const isDrv = car.state.isDriving;
+
+      // 1. Gather Driving or Walking Inputs
+      const carInput = {
+        throttle: (k.KeyW || k.ArrowUp || ti.gas) ? 1 : 0,
+        brake:    (k.KeyS || k.ArrowDown || ti.brake) ? 1 : 0,
+        steer:    ((k.KeyA || k.ArrowLeft || ti.left) ? 1 : 0) - ((k.KeyD || k.ArrowRight || ti.right) ? 1 : 0),
+        handbrake: !!(k.Space || ti.drift),
+      };
+
+      if (!isDrv) {
+        let inFwd = -state.input.joyY;
+        let inRight = state.input.joyX;
+        if (k.KeyW || k.ArrowUp)    inFwd += 1;
+        if (k.KeyS || k.ArrowDown)  inFwd -= 1;
+        if (k.KeyD || k.ArrowRight) inRight += 1;
+        if (k.KeyA || k.ArrowLeft)  inRight -= 1;
+        const mag = Math.hypot(inFwd, inRight);
+        if (mag > 1) { inFwd /= mag; inRight /= mag; }
+
+        const sprint = (k.ShiftLeft || k.ShiftRight) ? 1.65 : 1.0;
+        const speed = 5.4 * sprint;
+        const fwdX = Math.sin(ow.camYaw), fwdZ = Math.cos(ow.camYaw);
+        const rgtX = -fwdZ, rgtZ = fwdX;
+        const vx = (fwdX * inFwd + rgtX * inRight) * speed;
+        const vz = (fwdZ * inFwd + rgtZ * inRight) * speed;
+
+        const prevX = ow.walkX, prevZ = ow.walkZ;
+        let nx = THREE.MathUtils.clamp(prevX + vx * dt, -610, 610);
+        let nz = THREE.MathUtils.clamp(prevZ + vz * dt, -535, 610);
+        const col = openWorld.resolveWorldCollision(nx, nz, 0.55);
+        ow.walkX = col.x;
+        ow.walkZ = col.z;
+        const tgtY = openWorld.terrainHeight(ow.walkX, ow.walkZ) + 0.085;
+        ow.walkY += (tgtY - ow.walkY) * Math.min(1, dt * 14);
+
+        const actualVx = dt > 1e-4 ? (ow.walkX - prevX) / dt : 0;
+        const actualVz = dt > 1e-4 ? (ow.walkZ - prevZ) / dt : 0;
+        if (Math.hypot(actualVx, actualVz) > 0.18) {
+          ow.walkYaw = lerpAngle(ow.walkYaw, Math.atan2(actualVx, actualVz), Math.min(1, dt * 11));
+        }
+
+        playerRig.pos.set(ow.walkX, 0, ow.walkZ);
+        playerRig.vel.set(actualVx, 0, actualVz);
+        playerRig.exploreMode = true;
+        playerRig.exploreYaw = ow.walkYaw;
+        playerRig.exploreFloorY = ow.walkY;
+        if (playerRig.activeVis && playerRig.activeVis.rootGroup) {
+          playerRig.activeVis.rootGroup.position.y = ow.walkY;
+          playerRig.activeVis.rootGroup.visible = true;
+        }
+        updateBiomechanicalRig(playerRig, dt, nowSec);
+        if (playerRig.aLFootShadow) playerRig.aLFootShadow.position.y = ow.walkY + 0.008;
+        if (playerRig.aRFootShadow) playerRig.aRFootShadow.position.y = ow.walkY + 0.008;
+        if (playerRig.torsoShadow)  playerRig.torsoShadow.position.y  = ow.walkY + 0.006;
+
+        _owActorPos.set(ow.walkX, ow.walkY, ow.walkZ);
+        _owActorVel.set(actualVx, 0, actualVz);
+      } else {
+        setOpenWorldRigVisible(playerRig, false);
+        _owActorPos.copy(car.state.pos);
+        _owActorVel.copy(car.state.vel);
+      }
+
+      // 2. Step Open World Engine (Sky/Weather, Maybach V12, LADOT Signals, Gate, Cones, Hydrants!)
+      const res = openWorld.update(dt, nowSec, _owActorPos, _owActorVel, carInput);
+      ow.lastInteract = res;
+      ow.photoSpot = res ? res.nearestPhotoSpot : null;
+
+      // 3. Update Camera (Photo Postcard Cam -> Driving 4-Cam -> Walk 360° Smooth Cam)
+      if (ow.activePhotoSpot) {
+        camera.position.lerp(ow.activePhotoSpot.camOffset, Math.min(1, dt * 5.0));
+        camera.lookAt(ow.activePhotoSpot.lookTarget);
+      } else if (isDrv) {
+        car.updateDrivingCamera(camera, dt);
+      } else {
+        const cp = Math.cos(ow.camPitch), sp = Math.sin(ow.camPitch);
+        const cx = ow.walkX - Math.sin(ow.camYaw) * cp * ow.camDist;
+        const cz = ow.walkZ - Math.cos(ow.camYaw) * cp * ow.camDist;
+        const groundAtCam = openWorld.terrainHeight(cx, cz);
+        const cy = Math.max(groundAtCam + 0.65, ow.walkY + 1.65 + sp * ow.camDist);
+        camera.position.lerp(new THREE.Vector3(cx, cy, cz), Math.min(1, dt * 11));
+        camera.lookAt(ow.walkX + Math.sin(ow.camYaw) * 2.2, ow.walkY + 1.48, ow.walkZ + Math.cos(ow.camYaw) * 2.2);
+        if (Math.abs(camera.fov - 56) > 0.1) { camera.fov = 56; camera.updateProjectionMatrix(); }
+      }
+
+      // 4. Update Open World HUD (Zero-thrash diffed updates + Live GPS Minimap + Speed-Camera Flash!)
+      if (res) {
+        if (res.district !== _owPrevDistrict) {
+          _owPrevDistrict = res.district;
+          const dl = document.getElementById('ow-district-label');
+          if (dl) dl.textContent = res.district;
+        }
+        const sig = res.sigState;
+        const ic = (p) => p === 'GREEN' ? '🟢' : (p === 'YELLOW' ? '🟡' : '🔴');
+        const sigTxt = `🚦 NS ${ic(sig.nsPhase)} | EW ${ic(sig.ewPhase)}`;
+        if (sigTxt !== _owPrevSigTxt) {
+          _owPrevSigTxt = sigTxt;
+          const sb = document.getElementById('ow-signal-badge');
+          if (sb) sb.textContent = sigTxt;
+        }
+        const fl = document.getElementById('ow-camera-flash');
+        if (fl) fl.style.opacity = String(sig.cameraFlashAlpha * 0.85);
+
+        // Live 24h Clock Readout
+        const hTot = res.weatherInfo.hour;
+        const hh = Math.floor(hTot) % 24;
+        const mm = Math.floor((hTot - Math.floor(hTot)) * 60);
+        const clk = `${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}`;
+        if (clk !== _owPrevClock) {
+          _owPrevClock = clk;
+          const cl = document.getElementById('ow-clock-label');
+          if (cl) cl.textContent = clk;
+          if (openWorld.skyWeather.state.autoCycle) {
+            const sl = document.getElementById('ow-hour-slider');
+            if (sl) sl.value = hTot.toFixed(1);
+          }
+        }
+
+        // Contextual Interactive Action Prompt Bar (Board Maybach / Enter Stadium Portal / Photo Bench)
+        const pKey = `${res.nearCar ? 1 : 0}_${res.nearPortal ? 1 : 0}_${ow.photoSpot ? ow.photoSpot.label : ''}_${ow.activePhotoSpot ? 1 : 0}_${isDrv ? 1 : 0}`;
+        if (pKey !== ow.prevPromptKey) {
+          ow.prevPromptKey = pKey;
+          const box = document.getElementById('ow-context-prompt');
+          if (box) {
+            const btns = [];
+            if (res.nearCar && !isDrv) {
+              btns.push(`<button type="button" onclick="toggleMaybachDriving()" class="px-4 py-2 rounded-2xl bg-gradient-to-r from-sky-600 to-blue-700 hover:brightness-115 border-2 border-sky-200/80 text-xs sm:text-sm font-black text-white shadow-[0_0_24px_rgba(56,189,248,0.65)] animate-pulse transition">🚘 駕駛 Mercedes-Maybach S 680 (E)</button>`);
+            }
+            if (res.nearPortal) {
+              btns.push(`<button type="button" onclick="enterArenaFromOpenWorld()" class="px-4 py-2 rounded-2xl bg-gradient-to-r from-amber-500 to-orange-600 hover:brightness-115 border-2 border-amber-200/80 text-xs sm:text-sm font-black text-white shadow-[0_0_24px_rgba(249,115,22,0.65)] transition">🏟️ 進入 LA28 奧運場館內部</button>`);
+            }
+            if (ow.activePhotoSpot) {
+              btns.push(`<button type="button" onclick="toggleOpenWorldPhotoSpot()" class="px-4 py-2 rounded-2xl bg-rose-600/90 border border-rose-200/70 text-xs font-black text-white shadow-xl">✕ 退出明信片拍照視角 (ESC)</button>`);
+            } else if (ow.photoSpot && !isDrv) {
+              btns.push(`<button type="button" onclick="toggleOpenWorldPhotoSpot()" class="px-3.5 py-2 rounded-2xl wtt-glass border border-cyan-300/65 text-xs font-black text-cyan-100 shadow-xl">📸 ${ow.photoSpot.label}</button>`);
+            }
+            box.innerHTML = btns.join('');
+            box.classList.toggle('hidden', btns.length === 0);
+            box.classList.toggle('flex', btns.length > 0);
+          }
+        }
+      }
+
+      if (isDrv) {
+        if (car.state.kmh !== _owPrevSpd) {
+          _owPrevSpd = car.state.kmh;
+          const sv = document.getElementById('ow-speed-val');
+          if (sv) sv.textContent = String(car.state.kmh);
+        }
+        if (car.state.gear !== _owPrevGear) {
+          _owPrevGear = car.state.gear;
+          const gb = document.getElementById('ow-gear-badge');
+          if (gb) gb.textContent = car.state.gear;
+        }
+      }
+
+      // Live Circular GPS Minimap
+      const mmCvs = document.getElementById('ow-minimap');
+      const heading = isDrv ? car.state.yaw : (ow.camYaw + Math.PI);
+      openWorld.drawMinimap(mmCvs, _owActorPos.x, _owActorPos.z, heading, isDrv);
+
+      renderer.render(scene, camera);
+    }
+
     function toggleFullscreen() {
       try {
         if (!document.fullscreenElement) document.documentElement.requestFullscreen?.();
@@ -8176,6 +8927,7 @@
 
     window.addEventListener('keydown', e => {
       state.input.keys[e.code] = true;
+      if (state.openWorld.active) { handleOpenWorldKeyDown(e); return; }
       if (state.gameState === 'NAMING') return;
       if (e.code === 'KeyH') toggleHudVisibility();
       else if (e.code === 'KeyC') toggleCameraView();
@@ -8292,13 +9044,23 @@
     handJoyZone.addEventListener('pointerup', e => finishHandJoy(e, true));
     handJoyZone.addEventListener('pointercancel', e => finishHandJoy(e, false));
 
-    // Direct canvas drag: 360° Look / Orbit + Pinch-Zoom in Explore Mode; Swing Joystick in Match Mode!
+    // Direct canvas drag: 360° Look / Orbit + Pinch-Zoom in Explore & Open World Modes; Swing Joystick in Match Mode!
     const explorePointers = new Map();
     let explorePinchDist = 0;
     let exploreDragBtn = 0;
 
-    canvas.addEventListener('contextmenu', e => { if (state.explore.active) e.preventDefault(); });
+    canvas.addEventListener('contextmenu', e => { if (state.explore.active || state.openWorld.active) e.preventDefault(); });
     canvas.addEventListener('wheel', e => {
+      if (state.openWorld.active) {
+        e.preventDefault();
+        const delta = e.deltaY * 0.008;
+        if (openWorld && openWorld.maybach.state.isDriving) {
+          openWorld.maybach.state.camOrbitDist = THREE.MathUtils.clamp(openWorld.maybach.state.camOrbitDist + delta * 1.4, 4.2, 18.0);
+        } else {
+          state.openWorld.camDist = THREE.MathUtils.clamp(state.openWorld.camDist + delta, 2.2, 16.0);
+        }
+        return;
+      }
       if (!state.explore.active) return;
       e.preventDefault();
       const ex = state.explore;
@@ -8314,7 +9076,7 @@
     });
 
     canvas.addEventListener('pointerdown', e => {
-      if (state.explore.active) {
+      if (state.explore.active || state.openWorld.active) {
         try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
         explorePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
         exploreDragBtn = e.button || 0;
@@ -8342,6 +9104,38 @@
       renderHandJoystickVisual(0, 0, true);
     });
     canvas.addEventListener('pointermove', e => {
+      if (state.openWorld.active) {
+        const prev = explorePointers.get(e.pointerId);
+        if (!prev) return;
+        const dx = e.clientX - prev.x;
+        const dy = e.clientY - prev.y;
+        prev.x = e.clientX; prev.y = e.clientY;
+        const ow = state.openWorld;
+        if (explorePointers.size === 2) {
+          const pts = Array.from(explorePointers.values());
+          const dist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
+          const dd = (explorePinchDist - dist) * 0.03;
+          explorePinchDist = dist;
+          if (openWorld && openWorld.maybach.state.isDriving) {
+            openWorld.maybach.state.camOrbitDist = THREE.MathUtils.clamp(openWorld.maybach.state.camOrbitDist + dd * 1.4, 4.2, 18.0);
+          } else {
+            ow.camDist = THREE.MathUtils.clamp(ow.camDist + dd, 2.2, 16.0);
+          }
+          return;
+        }
+        if (openWorld && openWorld.maybach.state.isDriving) {
+          if (openWorld.maybach.state.camMode !== 'orbit' && Math.hypot(dx, dy) > 2) {
+            openWorld.maybach.state.camMode = 'orbit';
+            syncOpenWorldHUDMode();
+          }
+          openWorld.maybach.state.camOrbitYaw -= dx * 0.0065;
+          openWorld.maybach.state.camOrbitPitch = THREE.MathUtils.clamp(openWorld.maybach.state.camOrbitPitch + dy * 0.0052, -0.05, 0.95);
+        } else {
+          ow.camYaw -= dx * 0.0062;
+          ow.camPitch = THREE.MathUtils.clamp(ow.camPitch + dy * 0.0048, -0.35, 0.85);
+        }
+        return;
+      }
       if (state.explore.active) {
         const prev = explorePointers.get(e.pointerId);
         if (!prev) return;
@@ -8383,7 +9177,7 @@
       if (explorePointers.has(e.pointerId)) {
         explorePointers.delete(e.pointerId);
         if (explorePointers.size < 2) explorePinchDist = 0;
-        if (state.explore.active) return;
+        if (state.explore.active || state.openWorld.active) return;
       }
       if (!state.input.dragStart) return;
       const dx = THREE.MathUtils.clamp((e.clientX - state.input.dragStart.x) / 90, -1, 1);
@@ -8578,24 +9372,34 @@
         impactRing.material.opacity = Math.max(0, (impactRingTimer / 0.28) * 0.9);
       }
 
-      spectators.forEach(s => { s.mesh.position.y = s.baseY + Math.abs(Math.sin(nowSec * 4 + s.phase)) * 0.11; });
-
-      grandstand.update(
-        dt, nowSec, state.ball.pos.z, state.match.rallyHits,
-        state.explore.active ? { active: true, x: state.explore.x, z: state.explore.z } : null
-      );
       if (!window.__WTT_ARENA) {
         window.__WTT_ARENA = {
-          grandstand, camera, renderer, scene, state, finishMatch, launchMatch, updateScorebug,
+          grandstand, openWorld, camera, renderer, scene, state, finishMatch, launchMatch, updateScorebug,
           commentary, sfx, bgm, COMMENTARY_CLIPS,
           selectVenue, cycleVenueQuick, enterExploreMode, exitExploreMode,
           setExploreSubMode, toggleExplorePOV, teleportExplorePOI, updateExploreFrame,
+          enterOpenWorld, exitOpenWorld, enterArenaFromOpenWorld, toggleMaybachDriving,
+          setOpenWorldWeather, setOpenWorldHour, toggleOpenWorldCycle, teleportOpenWorld,
+          teleportBackToMaybach, cycleOpenWorldCamera, toggleMaybachLights, honkMaybachHorn,
+          toggleOpenWorldPhotoSpot, updateOpenWorldFrame,
           gameplayPro, triggerUltimate, lockActiveSkillBar, lockActiveServeMeter,
           triggerTacticalTimeout, openUpgradeModal, closeUpgradeModal,
           attemptPlayerSwing, playerRig, wangRig, openResultModal,
           timingOuterRing, pocketFloorRing, applyGameplaySettingsUI
         };
       }
+
+      if (state.openWorld.active) {
+        updateOpenWorldFrame(dt, nowSec);
+        return;
+      }
+
+      spectators.forEach(s => { s.mesh.position.y = s.baseY + Math.abs(Math.sin(nowSec * 4 + s.phase)) * 0.11; });
+
+      grandstand.update(
+        dt, nowSec, state.ball.pos.z, state.match.rallyHits,
+        state.explore.active ? { active: true, x: state.explore.x, z: state.explore.z } : null
+      );
       const bossRig = playerRig.charKey === 'liuguoliang' ? playerRig : (wangRig.charKey === 'liuguoliang' ? wangRig : null);
       if (bossRig) {
         bossAuraRing.visible = true;
