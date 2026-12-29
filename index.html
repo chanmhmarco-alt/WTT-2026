@@ -13,6 +13,7 @@
   <script src="https://unpkg.com/three@0.128.0/examples/js/loaders/GLTFLoader.js"
     onerror="var s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js';document.head.appendChild(s);"></script>
   <script src="./assets/arena_la28/la28_arena.js?v=20261228la4"></script>
+  <script src="./assets/gameplay_pro.js?v=20261228gp1"></script>
   <style>
     @import url('https://fonts.googleapis.com/css2?family=Inter:wght@500;700;900&family=Noto+Sans+TC:wght@500;700;900&family=Orbitron:wght@600;800;900&display=swap');
     * { box-sizing: border-box; user-select: none; -webkit-user-select: none; }
@@ -109,7 +110,8 @@
               <span id="sf-p1-hand" class="text-[9px] font-bold text-cyan-300">左手橫拍</span>
             </div>
             <div id="sf-p1-name" class="text-base sm:text-xl font-black text-white leading-tight truncate">王楚欽</div>
-            <div id="sf-p1-skill" class="text-[10px] sm:text-[11px] font-bold text-amber-300 truncate mb-2">王之側身爆衝</div>
+            <div id="sf-p1-skill" class="text-[10px] sm:text-[11px] font-bold text-amber-300 truncate">王之側身爆衝</div>
+            <div id="sf-p1-playstyle" class="text-[9px] font-black text-purple-200 bg-purple-500/20 border border-purple-400/40 rounded px-1.5 py-0.5 inline-block truncate max-w-full mb-1.5">⚡ 第三板刺客+ • 發球搶攻甜區 +15%</div>
             <div class="space-y-1 text-[9px] font-black">
               <div class="flex items-center gap-1.5"><span class="w-6 text-slate-400">力量</span><div class="flex-1 h-1.5 rounded-full bg-slate-800 overflow-hidden"><div id="sf-p1-pwr" class="h-full bg-gradient-to-r from-cyan-400 to-blue-400" style="width:94%"></div></div></div>
               <div class="flex items-center gap-1.5"><span class="w-6 text-slate-400">速度</span><div class="flex-1 h-1.5 rounded-full bg-slate-800 overflow-hidden"><div id="sf-p1-spd" class="h-full bg-gradient-to-r from-amber-400 to-orange-400" style="width:95%"></div></div></div>
@@ -139,7 +141,8 @@
               <span id="sf-p2-cc" class="px-1.5 py-0.5 rounded bg-red-700 text-yellow-300 text-[9px] font-black">CHN</span>
             </div>
             <div id="sf-p2-name" class="text-base sm:text-xl font-black text-white leading-tight truncate">樊振東</div>
-            <div id="sf-p2-skill" class="text-[10px] sm:text-[11px] font-bold text-amber-300 truncate mb-2">霸王側身爆衝</div>
+            <div id="sf-p2-skill" class="text-[10px] sm:text-[11px] font-bold text-amber-300 truncate">霸王側身爆衝</div>
+            <div id="sf-p2-playstyle" class="text-[9px] font-black text-rose-200 bg-rose-500/20 border border-rose-400/40 rounded px-1.5 py-0.5 inline-block truncate max-w-full mb-1.5">🛡️ 銅牆鐵壁+ • 完美防反窗口 +25%</div>
             <div class="space-y-1 text-[9px] font-black">
               <div class="flex items-center gap-1.5"><div class="flex-1 h-1.5 rounded-full bg-slate-800 overflow-hidden flex justify-end"><div id="sf-p2-pwr" class="h-full bg-gradient-to-l from-rose-400 to-red-500" style="width:98%"></div></div><span class="w-6 text-slate-400">力量</span></div>
               <div class="flex items-center gap-1.5"><div class="flex-1 h-1.5 rounded-full bg-slate-800 overflow-hidden flex justify-end"><div id="sf-p2-spd" class="h-full bg-gradient-to-l from-amber-400 to-orange-500" style="width:92%"></div></div><span class="w-6 text-slate-400">速度</span></div>
@@ -218,8 +221,8 @@
         </div>
       </div>
 
-      <!-- LAUNCH FIGHT, EXPLORE ARENA & UPGRADE BUTTONS -->
-      <div class="grid grid-cols-1 sm:grid-cols-[1.35fr_1fr_0.9fr] gap-2">
+      <!-- LAUNCH FIGHT, EXPLORE ARENA & GAMEPLAY SETTINGS / UPGRADE BUTTONS -->
+      <div class="grid grid-cols-1 sm:grid-cols-[1.35fr_1fr_0.95fr] gap-2">
         <button type="button" onclick="launchMatch()"
           class="py-3.5 px-4 rounded-2xl font-black italic text-sm sm:text-base tracking-wide wtt-orange-grad text-white shadow-[0_0_24px_rgba(249,115,22,0.5)] border-2 border-amber-300/80 hover:brightness-110 active:scale-[0.99] transition flex items-center justify-center gap-2">
           <span>⚔️</span> FIGHT! 開始巔峰對決
@@ -230,7 +233,7 @@
         </button>
         <button type="button" onclick="openUpgradeModal(true)"
           class="py-3 px-3.5 rounded-2xl font-black text-xs sm:text-sm bg-slate-900 hover:bg-slate-800 border border-purple-400/45 text-purple-200 shadow-lg transition flex items-center justify-center gap-1.5">
-          <span>🔧</span> 熱身 / 升級
+          <span>⚙️</span> 玩法設定 / 升級
         </button>
       </div>
     </div>
@@ -273,52 +276,100 @@
     </div>
   </div>
 
-  <!-- TOP-LEFT WTT / LA28 BADGE + POSTURE PHASE + INCOMING SPIN CUE -->
+  <!-- CLUTCH PRESSURE HEARTBEAT VIGNETTE & FLOATING CONTACT TIMING CALLOUT -->
+  <div id="clutch-vignette" class="fixed inset-0 z-10 pointer-events-none transition-opacity duration-200" style="opacity:0; background:radial-gradient(circle, transparent 58%, rgba(225,29,72,0.42) 100%);"></div>
+  <div id="timing-callout" class="fixed z-30 pointer-events-none px-3 py-0.5 rounded-full bg-slate-950/90 border-2 text-xs sm:text-sm font-black tracking-wide shadow-2xl transition-all duration-150 opacity-0 scale-75 -translate-x-1/2 -translate-y-full whitespace-nowrap">
+    🌟 PERFECT!
+  </div>
+
+  <!-- DUAL SKILL MOVE PRISMATIC CROSSBAR TIMING METER (<5% RAINBOW / 10% YELLOW / 20% BLUE / BLACK) -->
+  <div id="skill-crossbar-hud" class="fixed inset-x-0 bottom-[42%] sm:bottom-[44%] z-40 hidden flex-col items-center justify-center px-3 pointer-events-none">
+    <div class="wtt-glass rounded-2xl px-4 py-2.5 border-2 border-amber-300/75 shadow-[0_0_36px_rgba(0,0,0,0.85)] pointer-events-auto flex flex-col items-center gap-1.5 max-w-[94vw] w-[460px]">
+      <div id="skill-bar-title" class="text-[11px] sm:text-xs font-black text-amber-200 tracking-wide text-center">
+        🔥 爆衝絕殺 • 點擊螢幕或按 Space/Q/R 鎖定彩虹區！
+      </div>
+      <canvas id="skill-crossbar-canvas" width="440" height="44" onclick="lockActiveSkillBar()"
+        class="w-full h-[38px] sm:h-[44px] cursor-pointer rounded-xl"></canvas>
+      <div class="flex flex-wrap items-center justify-center gap-x-2.5 gap-y-0.5 text-[9px] sm:text-[10px] font-black">
+        <span class="bg-gradient-to-r from-pink-400 via-yellow-300 to-cyan-300 bg-clip-text text-transparent">🌈 &lt;5% 極限必殺</span>
+        <span class="text-amber-300">🟡 10% 黃金重砲</span>
+        <span class="text-sky-300">🔵 20% 藍區穩攻</span>
+        <span class="text-slate-400">⬛ 黑區極低成功率</span>
+      </div>
+      <div class="flex items-center justify-between w-full gap-2 pt-0.5">
+        <div id="skill-bar-result" class="text-xs font-black tracking-wider min-h-[18px]"></div>
+        <button type="button" onpointerdown="event.stopPropagation(); lockActiveSkillBar();"
+          class="touch-btn px-5 py-1.5 rounded-xl bg-gradient-to-r from-pink-500 via-amber-400 to-cyan-400 text-slate-950 font-black text-xs shadow-lg active:scale-95 transition">
+          🎯 鎖定 LOCK!
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- PRECISION SERVE METER HUD (PRO & LEGEND) -->
+  <div id="serve-meter-hud" class="fixed right-5 sm:right-8 top-1/2 -translate-y-1/2 z-40 hidden flex-col items-center gap-1.5 pointer-events-auto">
+    <div class="wtt-glass rounded-2xl p-2 border border-amber-400/65 shadow-2xl flex flex-col items-center gap-1.5">
+      <span class="text-[9px] font-black text-amber-300 tracking-wider">發球時機</span>
+      <canvas id="serve-meter-canvas" width="34" height="128" onpointerdown="event.stopPropagation(); lockActiveServeMeter();"
+        class="cursor-pointer rounded-lg"></canvas>
+      <button type="button" onpointerdown="event.stopPropagation(); lockActiveServeMeter();"
+        class="touch-btn px-2.5 py-1 rounded-lg bg-amber-400 text-slate-950 text-[10px] font-black shadow active:scale-95">
+        鎖定!
+      </button>
+    </div>
+  </div>
+
+  <!-- TOP-LEFT WTT / LA28 BADGE + POSTURE PHASE + INCOMING SPIN CUE + TAKEOVER -->
   <div id="top-left-hud" class="fixed top-2 left-2 z-30 flex flex-col items-start gap-1.5 pointer-events-none hidden hud-auto-hide transition-opacity duration-200">
-    <div id="venue-hud-pill" class="wtt-glass px-2.5 py-1 rounded-full text-[10px] font-black flex items-center gap-1.5 border border-orange-500/40">
+    <div id="venue-hud-pill" class="wtt-glass px-2 xl:px-2.5 py-1 rounded-full text-[10px] font-black flex items-center gap-1.5 border border-orange-500/40">
       <span id="venue-hud-dot" class="w-1.5 h-1.5 rounded-full bg-orange-500 animate-pulse"></span>
       <span id="venue-hud-label" class="text-white tracking-wide">WTT HK 2026</span>
-      <span id="hd-glb-badge" class="text-emerald-300 border-l border-white/15 pl-1.5">v29</span>
+      <span id="hd-glb-badge" class="hidden xl:inline text-emerald-300 border-l border-white/15 pl-1.5">v30 PRO</span>
       <span id="cam-badge" class="text-purple-300 border-l border-white/15 pl-1.5">PRO 視角</span>
-      <span id="posture-badge" class="text-amber-300 border-l border-white/15 pl-1.5">側身發球</span>
+      <span id="posture-badge" class="hidden xl:inline text-amber-300 border-l border-white/15 pl-1.5">側身發球</span>
     </div>
-    <div id="incoming-spin-cue" class="wtt-glass px-2.5 py-1 rounded-full text-[10px] font-black flex items-center gap-1.5 border border-cyan-400/40 opacity-0 transition-opacity duration-150">
-      <span id="incoming-spin-icon" class="text-xs leading-none">↑</span>
-      <span id="incoming-spin-text" class="text-cyan-200">來球：上旋弧圈</span>
+    <div class="flex items-center gap-1.5 flex-wrap">
+      <div id="incoming-spin-cue" class="wtt-glass px-2.5 py-1 rounded-full text-[10px] font-black flex items-center gap-1.5 border border-cyan-400/40 opacity-0 transition-opacity duration-150">
+        <span id="incoming-spin-icon" class="text-xs leading-none">↑</span>
+        <span id="incoming-spin-text" class="text-cyan-200">來球：上旋弧圈</span>
+      </div>
+      <div id="takeover-badge" class="hidden px-2.5 py-1 rounded-full text-[10px] font-black bg-gradient-to-r from-orange-500 via-pink-500 to-purple-600 text-white border border-amber-200/80 shadow-[0_0_14px_rgba(249,115,22,0.85)] animate-pulse">
+        🔥 ZONE TAKEOVER
+      </div>
     </div>
   </div>
 
   <!-- TOP-RIGHT COMPACT UTILITY BAR -->
-  <div id="top-right-hud" class="fixed top-2 right-2 z-30 flex items-center gap-1.5 hidden flex-wrap justify-end">
-    <button type="button" onclick="toggleMute()" id="btn-mute" class="wtt-glass px-2.5 py-1 rounded-full text-[10px] font-bold text-slate-200 hover:bg-white/15 border border-white/20">
+  <div id="top-right-hud" class="fixed top-2 right-2 z-30 flex items-center gap-1 xl:gap-1.5 hidden flex-wrap justify-end">
+    <button type="button" onclick="toggleMute()" id="btn-mute" class="wtt-glass px-2 xl:px-2.5 py-1 rounded-full text-[10px] font-bold text-slate-200 hover:bg-white/15 border border-white/20">
       🔊 音效
     </button>
-    <button type="button" onclick="toggleHudVisibility()" id="btn-hide-hud" class="wtt-glass px-2.5 py-1 rounded-full text-[10px] font-bold text-slate-200 hover:bg-white/15 border border-white/20">
-      👁 隱藏介面 (H)
+    <button type="button" onclick="toggleHudVisibility()" id="btn-hide-hud" class="wtt-glass px-2 xl:px-2.5 py-1 rounded-full text-[10px] font-bold text-slate-200 hover:bg-white/15 border border-white/20">
+      👁 隱藏<span class="hidden xl:inline">介面 (H)</span>
     </button>
-    <button type="button" onclick="enterExploreMode(false)" class="hud-auto-hide wtt-glass px-2.5 py-1 rounded-full text-[10px] font-bold text-cyan-200 hover:bg-white/15 border border-cyan-400/40">
-      🚶 漫步 / 360°
+    <button type="button" onclick="enterExploreMode(false)" class="hud-auto-hide wtt-glass px-2 xl:px-2.5 py-1 rounded-full text-[10px] font-bold text-cyan-200 hover:bg-white/15 border border-cyan-400/40">
+      🚶 漫步<span class="hidden xl:inline"> / 360°</span>
     </button>
-    <button type="button" onclick="cycleVenueQuick()" id="btn-venue-quick" class="hud-auto-hide wtt-glass px-2.5 py-1 rounded-full text-[10px] font-bold text-pink-200 hover:bg-white/15 border border-pink-400/40">
+    <button type="button" onclick="cycleVenueQuick()" id="btn-venue-quick" class="hud-auto-hide wtt-glass px-2 xl:px-2.5 py-1 rounded-full text-[10px] font-bold text-pink-200 hover:bg-white/15 border border-pink-400/40">
       🏟️ 切換場館
     </button>
-    <button type="button" onclick="toggleCameraView()" class="hud-auto-hide wtt-glass px-2.5 py-1 rounded-full text-[10px] font-bold text-orange-200 hover:bg-white/15">
-      🎥 視角 (C)
+    <button type="button" onclick="toggleCameraView()" class="hud-auto-hide wtt-glass px-2 xl:px-2.5 py-1 rounded-full text-[10px] font-bold text-orange-200 hover:bg-white/15">
+      🎥 視角<span class="hidden xl:inline"> (C)</span>
     </button>
-    <button type="button" onclick="openCharSelect()" class="hud-auto-hide wtt-glass px-2.5 py-1 rounded-full text-[10px] font-bold text-amber-200 hover:bg-white/15">
-      🎭 選角 (J)
+    <button type="button" onclick="openCharSelect()" class="hud-auto-hide wtt-glass px-2 xl:px-2.5 py-1 rounded-full text-[10px] font-bold text-amber-200 hover:bg-white/15">
+      🎭 選角<span class="hidden xl:inline"> (J)</span>
     </button>
-    <button type="button" onclick="openUpgradeModal(false)" class="hud-auto-hide wtt-glass px-2.5 py-1 rounded-full text-[10px] font-bold text-purple-200 hover:bg-white/15">
-      🔧 升級
+    <button type="button" onclick="openUpgradeModal(false)" class="hud-auto-hide wtt-glass px-2 xl:px-2.5 py-1 rounded-full text-[10px] font-bold text-purple-200 hover:bg-white/15 border border-purple-400/40">
+      ⚙️ 設定/升級
     </button>
-    <button type="button" onclick="toggleCommentary()" id="btn-commentary" class="hud-auto-hide wtt-glass px-2.5 py-1 rounded-full text-[10px] font-bold text-amber-300 hover:bg-white/15 border border-amber-400/35">
+    <button type="button" onclick="toggleCommentary()" id="btn-commentary" class="hud-auto-hide wtt-glass px-2 xl:px-2.5 py-1 rounded-full text-[10px] font-bold text-amber-300 hover:bg-white/15 border border-amber-400/35">
       🎙️ 解說 ON
     </button>
-    <button type="button" onclick="toggleSoundtrack()" id="btn-bgm" class="hud-auto-hide wtt-glass px-2.5 py-1 rounded-full text-[10px] font-bold text-fuchsia-300 hover:bg-white/15 border border-fuchsia-400/35">
+    <button type="button" onclick="toggleSoundtrack()" id="btn-bgm" class="hud-auto-hide wtt-glass px-2 xl:px-2.5 py-1 rounded-full text-[10px] font-bold text-fuchsia-300 hover:bg-white/15 border border-fuchsia-400/35">
       🎵 配樂 ON
     </button>
-    <button type="button" onclick="toggleFullscreen()" class="hud-auto-hide wtt-glass px-2.5 py-1 rounded-full text-[10px] font-bold text-cyan-200 hover:bg-white/15">
-      ⛶ 全螢幕 (F)
+    <button type="button" onclick="toggleFullscreen()" class="hud-auto-hide wtt-glass px-2 xl:px-2.5 py-1 rounded-full text-[10px] font-bold text-cyan-200 hover:bg-white/15">
+      ⛶ 全螢幕<span class="hidden xl:inline"> (F)</span>
     </button>
   </div>
 
@@ -339,7 +390,7 @@
     </div>
   </div>
 
-  <!-- ULTRA-COMPACT BOTTOM-LEFT WTT BROADCAST SCOREBUG -->
+  <!-- ULTRA-COMPACT BOTTOM-LEFT WTT BROADCAST SCOREBUG (+ MOMENTUM & STAMINA BARS) -->
   <div id="wtt-scorebug" class="fixed bottom-2 left-2 z-30 hidden hud-auto-hide transition-opacity duration-200 w-[232px] max-w-[235px] wtt-glass rounded-xl overflow-hidden shadow-2xl border-l-4 border-l-orange-500 pointer-events-auto">
     <div class="flex items-center justify-between px-2 py-1 border-b border-white/10 text-[11px] leading-none">
       <div class="flex items-center gap-1.5 min-w-0">
@@ -367,8 +418,11 @@
       <span id="sb-telemetry" class="text-orange-300">0 km/h • 0 RPM</span>
       <span id="sb-spin-lbl" class="text-cyan-300 font-sans font-bold">準備發球</span>
     </div>
-    <div class="h-1 w-full bg-slate-900">
+    <div class="h-1.5 w-full bg-slate-900" title="絕技能量 Momentum">
       <div id="p1-mom-bar" class="h-full bg-gradient-to-r from-orange-500 to-yellow-300 transition-all duration-150" style="width: 25%"></div>
+    </div>
+    <div class="h-1 w-full bg-slate-950" title="體力 Stamina">
+      <div id="p1-stamina-bar" class="h-full bg-gradient-to-r from-emerald-400 to-cyan-300 transition-all duration-100" style="width: 100%"></div>
     </div>
   </div>
 
@@ -415,110 +469,225 @@
     </div>
   </div>
 
-  <!-- 場館熱身 / 球拍升級 MODAL -->
-  <div id="upgrade-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
-    <div class="wtt-glass wtt-gold-border rounded-2xl max-w-md w-full p-5 shadow-2xl">
+  <!-- 玩法設定 & 場館熱身 / 球拍升級 MODAL -->
+  <div id="upgrade-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-3 bg-black/80 backdrop-blur-sm">
+    <div class="wtt-glass wtt-gold-border rounded-2xl max-w-lg w-full max-h-[92vh] overflow-y-auto p-4 sm:p-5 shadow-2xl">
       <div class="flex items-center justify-between mb-3">
         <div>
-          <span class="text-[10px] font-black text-orange-400">WTT EQUIPMENT LAB & WARMUP</span>
-          <h3 class="text-lg font-black">場館熱身 / 球拍套膠升級</h3>
+          <span class="text-[10px] font-black text-orange-400">GAMEPLAY SETTINGS & EQUIPMENT LAB</span>
+          <h3 class="text-base sm:text-lg font-black">⚙️ 專業玩法設定 / 球拍升級</h3>
         </div>
         <div class="px-3 py-1 rounded-full bg-orange-500/20 border border-orange-400 text-orange-300 font-sport text-xs font-black">
           SP: <span id="shop-sp-val">120</span>
         </div>
       </div>
-      <div class="space-y-2 mb-4 text-xs">
-        <div class="bg-black/60 p-2.5 rounded-xl flex items-center justify-between border border-white/10">
+
+      <!-- PRO GAMEPLAY SETTINGS SECTION -->
+      <div class="mb-3 rounded-xl bg-slate-950/80 border border-cyan-400/35 p-3 space-y-2 text-[11px]">
+        <div class="flex items-center justify-between border-b border-white/10 pb-1.5">
+          <span class="font-black text-cyan-300 tracking-wide">🎮 競技手感與時機系統 (PRO / LEGEND)</span>
+          <button type="button" onclick="resetGameplaySettingsUI()" class="text-[10px] text-slate-400 hover:text-white font-bold">還原預設</button>
+        </div>
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <div class="font-black text-white">擊球時機系統 (Timing)</div>
+            <div class="text-[9px] text-slate-400">早/晚擊球減弱質量、冒高或下網出界</div>
+          </div>
+          <select id="gs-timing" onchange="onGameplaySettingChange('timingMode', this.value)"
+            class="bg-slate-900 border border-cyan-400/45 rounded-lg px-2 py-1 text-[10px] font-black text-cyan-200">
+            <option value="auto">隨難度 (專業/傳奇開)</option>
+            <option value="pro">強制專業標準</option>
+            <option value="legend">強制傳奇極限</option>
+            <option value="off">關閉 (輕鬆)</option>
+          </select>
+        </div>
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <div class="font-black text-white">站位距離判定 (2D Positioning)</div>
+            <div class="text-[9px] text-slate-400">距離球過遠或被追身將大幅降低擊球質量</div>
+          </div>
+          <select id="gs-position" onchange="onGameplaySettingChange('positionMode', this.value)"
+            class="bg-slate-900 border border-cyan-400/45 rounded-lg px-2 py-1 text-[10px] font-black text-cyan-200">
+            <option value="auto">隨難度 (專業/傳奇開)</option>
+            <option value="pro">強制專業站位</option>
+            <option value="legend">強制傳奇嚴格</option>
+            <option value="off">寬鬆</option>
+          </select>
+        </div>
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <div class="font-black text-purple-300">走位控制 (Footwork)</div>
+            <div class="text-[9px] text-slate-400">全手動：完全由左搖桿 / WASD 控制站位！</div>
+          </div>
+          <select id="gs-footwork" onchange="onGameplaySettingChange('footworkMode', this.value)"
+            class="bg-slate-900 border border-purple-400/55 rounded-lg px-2 py-1 text-[10px] font-black text-purple-200">
+            <option value="manual">全手動 (Full Manual)</option>
+            <option value="semi">半輔助 (45% 微調)</option>
+            <option value="auto">全自動輔助</option>
+            <option value="by_diff">隨難度 (休閒自動/專業傳奇手動)</option>
+          </select>
+        </div>
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <div class="font-black text-amber-300">雙絕技彩虹進度條 (Crossbar)</div>
+            <div class="text-[9px] text-slate-400">&lt;5% 彩虹極限 / 10% 黃 / 20% 藍 / 黑失誤</div>
+          </div>
+          <select id="gs-skillbar" onchange="onGameplaySettingChange('skillBarMode', this.value)"
+            class="bg-slate-900 border border-amber-400/45 rounded-lg px-2 py-1 text-[10px] font-black text-amber-200">
+            <option value="always">全難度開啟</option>
+            <option value="pro_legend">僅專業/傳奇開啟</option>
+            <option value="off">關閉</option>
+          </select>
+        </div>
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <div class="font-black text-emerald-300">精準發球時機條 (Serve Meter)</div>
+            <div class="text-[9px] text-slate-400">拋球時鎖定黃金區發出低平極轉發球</div>
+          </div>
+          <select id="gs-serve" onchange="onGameplaySettingChange('serveMeterMode', this.value)"
+            class="bg-slate-900 border border-emerald-400/45 rounded-lg px-2 py-1 text-[10px] font-black text-emerald-200">
+            <option value="auto">隨難度 (專業/傳奇開)</option>
+            <option value="on">全難度開啟</option>
+            <option value="off">關閉</option>
+          </select>
+        </div>
+        <div class="flex flex-wrap items-center gap-1.5 pt-1 border-t border-white/10">
+          <button type="button" id="gs-btn-spin" onclick="toggleGameplayBool('spinCounter')" class="px-2 py-1 rounded-lg bg-cyan-600/80 text-[10px] font-black text-white">🌀 旋轉吃轉 ON</button>
+          <button type="button" id="gs-btn-ring" onclick="toggleGameplayBool('showTimingRing')" class="px-2 py-1 rounded-lg bg-cyan-600/80 text-[10px] font-black text-white">⭕ 時機收縮環 ON</button>
+          <button type="button" id="gs-btn-pocket" onclick="toggleGameplayBool('showPocketRing')" class="px-2 py-1 rounded-lg bg-cyan-600/80 text-[10px] font-black text-white">🎯 地面站位環 ON</button>
+        </div>
+      </div>
+
+      <!-- RACKET LAB UPGRADES -->
+      <div class="space-y-1.5 mb-3 text-xs">
+        <div class="bg-black/60 p-2 rounded-xl flex items-center justify-between border border-white/10">
           <div>
             <div class="font-black text-orange-400">藍海綿速度 (Speed) Lv.<span id="shop-spd-lv">1</span></div>
             <div class="text-[10px] text-slate-400">提升爆衝初速與穿透力</div>
           </div>
-          <button type="button" onclick="upgradeStat('speed')" class="px-3 py-1.5 rounded-lg bg-orange-600 hover:bg-orange-500 font-black text-[11px]">50 SP</button>
+          <button type="button" onclick="upgradeStat('speed')" class="px-3 py-1 rounded-lg bg-orange-600 hover:bg-orange-500 font-black text-[11px]">50 SP</button>
         </div>
-        <div class="bg-black/60 p-2.5 rounded-xl flex items-center justify-between border border-white/10">
+        <div class="bg-black/60 p-2 rounded-xl flex items-center justify-between border border-white/10">
           <div>
             <div class="font-black text-amber-400">超黏性套膠旋轉 (Spin) Lv.<span id="shop-spn-lv">1</span></div>
             <div class="text-[10px] text-slate-400">強化馬格努斯弧線與二跳加速</div>
           </div>
-          <button type="button" onclick="upgradeStat('spin')" class="px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-500 font-black text-[11px]">50 SP</button>
+          <button type="button" onclick="upgradeStat('spin')" class="px-3 py-1 rounded-lg bg-amber-600 hover:bg-amber-500 font-black text-[11px]">50 SP</button>
         </div>
-        <div class="bg-black/60 p-2.5 rounded-xl flex items-center justify-between border border-white/10">
+        <div class="bg-black/60 p-2 rounded-xl flex items-center justify-between border border-white/10">
           <div>
             <div class="font-black text-cyan-400">芳碳底板控球 (Control) Lv.<span id="shop-ctl-lv">1</span></div>
             <div class="text-[10px] text-slate-400">擴大完美甜區與步法覆蓋範圍</div>
           </div>
-          <button type="button" onclick="upgradeStat('control')" class="px-3 py-1.5 rounded-lg bg-cyan-600 hover:bg-cyan-500 font-black text-[11px]">50 SP</button>
+          <button type="button" onclick="upgradeStat('control')" class="px-3 py-1 rounded-lg bg-cyan-600 hover:bg-cyan-500 font-black text-[11px]">50 SP</button>
         </div>
-        <div class="bg-black/60 p-2.5 rounded-xl flex items-center justify-between border border-white/10">
-          <div>
-            <div class="font-black text-purple-300">智能步法輔助 (Footwork Assist)</div>
-            <div class="text-[10px] text-slate-400">自動還原站位與中遠台切換，專注揮拍</div>
-          </div>
-          <button type="button" id="btn-assist-toggle" onclick="toggleFootworkAssist()" class="px-3 py-1.5 rounded-lg bg-emerald-600 font-black text-[11px]">已開啟</button>
-        </div>
+        <button type="button" id="btn-assist-toggle" class="hidden" onclick="toggleFootworkAssist()">手動走位</button>
       </div>
       <div class="grid grid-cols-2 gap-2 mb-2">
         <button type="button" onclick="launchWarmup()" class="py-2.5 rounded-xl bg-purple-700 hover:bg-purple-600 font-black text-xs text-white">🏓 5 分制熱身賽</button>
-        <button type="button" onclick="closeUpgradeModal()" class="py-2.5 rounded-xl wtt-orange-grad font-black text-xs text-white">返回賽場</button>
+        <button type="button" onclick="closeUpgradeModal()" class="py-2.5 rounded-xl wtt-orange-grad font-black text-xs text-white">確認並返回賽場</button>
       </div>
       <div class="flex items-center justify-between text-[10px] text-slate-400 pt-1 border-t border-white/10">
-        <span>進度已自動儲存至瀏覽器</span>
+        <span>所有玩法設定與進度已自動儲存</span>
         <button type="button" id="btn-reset-save" onclick="handleResetSaveClick()" class="text-rose-400 hover:text-rose-300 font-bold">重置存檔</button>
       </div>
     </div>
   </div>
 
-  <!-- POST-MATCH SUMMARY MODAL -->
-  <div id="result-modal" class="fixed inset-0 z-40 hidden items-center justify-center p-4 bg-black/80 backdrop-blur-md">
-    <div class="wtt-glass wtt-gold-border rounded-2xl max-w-sm w-full p-5 text-center shadow-2xl">
-      <div class="inline-block px-2.5 py-0.5 rounded-full text-[10px] font-black wtt-orange-grad mb-1.5">WTT FINALS HONG KONG 2026</div>
-      <h2 id="result-title" class="text-2xl font-black mb-1">冠軍誕生！</h2>
-      <p id="result-desc" class="text-xs text-slate-300 mb-3">你贏下了八極場巔峰對決！</p>
-      <div class="bg-black/60 rounded-xl p-3 mb-4 border border-white/10 text-xs space-y-1">
-        <div class="flex justify-between"><span>各局比分</span><strong id="result-score-line" class="text-orange-300 font-sport">11-8, 11-9</strong></div>
-        <div class="flex justify-between"><span>最高球速</span><strong id="result-max-spd" class="text-amber-300 font-sport">124 km/h</strong></div>
-        <div class="flex justify-between"><span>完美擊球 (Perfect)</span><strong id="result-perfects" class="text-cyan-300 font-sport">8</strong></div>
-        <div class="flex justify-between"><span>獲得技能點</span><strong id="result-sp-gain" class="text-emerald-400 font-sport">+200 SP</strong></div>
+  <!-- POST-MATCH PRO TELEMETRY & 2D HEAT MAP SUMMARY MODAL -->
+  <div id="result-modal" class="fixed inset-0 z-40 hidden items-center justify-center p-3 bg-black/80 backdrop-blur-md">
+    <div class="wtt-glass wtt-gold-border rounded-2xl max-w-md w-full max-h-[92vh] overflow-y-auto p-4 sm:p-5 text-center shadow-2xl">
+      <div class="flex items-center justify-between mb-1.5">
+        <span class="px-2.5 py-0.5 rounded-full text-[10px] font-black wtt-orange-grad">PRO MATCH TELEMETRY</span>
+        <span id="result-grade-badge" class="font-sport text-xl font-black px-3 py-0.5 rounded-xl bg-gradient-to-r from-amber-400 to-pink-500 text-slate-950 shadow-lg">S</span>
       </div>
+      <h2 id="result-title" class="text-xl sm:text-2xl font-black mb-0.5">冠軍誕生！</h2>
+      <p id="result-desc" class="text-[11px] text-slate-300 mb-3">你贏下了巔峰對決！</p>
+
+      <div class="grid grid-cols-[1.15fr_0.85fr] gap-2.5 mb-3 text-left items-center">
+        <div class="bg-black/60 rounded-xl p-2.5 border border-white/10 text-[11px] space-y-1">
+          <div class="flex justify-between"><span>各局比分</span><strong id="result-score-line" class="text-orange-300 font-sport">11-8</strong></div>
+          <div class="flex justify-between"><span>最高球速</span><strong id="result-max-spd" class="text-amber-300 font-sport">148 km/h</strong></div>
+          <div class="flex justify-between"><span>完美擊球</span><strong id="result-perfects" class="text-cyan-300 font-sport">8 (42%)</strong></div>
+          <div class="flex justify-between"><span>最佳站位率</span><strong id="result-pos-pct" class="text-emerald-300 font-sport">78%</strong></div>
+          <div class="flex justify-between"><span>🌈 彩虹絕殺</span><strong id="result-rainbows" class="text-pink-300 font-sport">2</strong></div>
+          <div class="flex justify-between"><span>🛡️ 完美防反</span><strong id="result-parries" class="text-yellow-300 font-sport">1</strong></div>
+          <div class="flex justify-between border-t border-white/10 pt-1"><span>總獲技能點</span><strong id="result-sp-gain" class="text-emerald-400 font-sport">+250 SP</strong></div>
+        </div>
+        <div class="bg-black/60 rounded-xl p-2 border border-white/10 flex flex-col items-center">
+          <span class="text-[9px] font-black text-slate-300 mb-1">2D 得分落點熱圖</span>
+          <canvas id="result-heatmap-canvas" width="160" height="128" class="rounded-lg w-full h-auto"></canvas>
+          <div class="flex items-center gap-2 text-[8px] mt-1 font-bold">
+            <span class="text-emerald-300">● 得分</span>
+            <span class="text-rose-300">● 失分</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Timing Distribution Stacked Bar -->
+      <div class="mb-3 bg-black/55 rounded-xl p-2 border border-white/10">
+        <div class="flex justify-between text-[9px] font-black mb-1">
+          <span class="text-amber-300" id="res-lbl-perf">PERFECT 0%</span>
+          <span class="text-sky-300" id="res-lbl-good">GOOD 0%</span>
+          <span class="text-rose-300" id="res-lbl-bad">EARLY/LATE 0%</span>
+        </div>
+        <div class="h-2 w-full rounded-full bg-slate-900 overflow-hidden flex">
+          <div id="res-bar-perf" class="h-full bg-gradient-to-r from-amber-400 to-yellow-300" style="width:40%"></div>
+          <div id="res-bar-good" class="h-full bg-sky-500" style="width:40%"></div>
+          <div id="res-bar-bad"  class="h-full bg-rose-500" style="width:20%"></div>
+        </div>
+      </div>
+
       <div class="grid grid-cols-3 gap-2">
         <button type="button" onclick="rematchCurrent()" class="py-2.5 rounded-xl wtt-orange-grad font-black text-xs text-white">再戰一場</button>
         <button type="button" onclick="document.getElementById('result-modal').classList.add('hidden'); openCharSelect();" class="py-2.5 rounded-xl bg-cyan-700 hover:bg-cyan-600 font-black text-xs text-white">🎭 選角</button>
-        <button type="button" onclick="openUpgradeModal(false)" class="py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 font-black text-xs">球拍升級</button>
+        <button type="button" onclick="openUpgradeModal(false)" class="py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 font-black text-xs">⚙️ 設定/升級</button>
       </div>
     </div>
   </div>
 
   <!-- PC KEYBOARD HINT BAR -->
   <div id="pc-hint-bar" class="fixed bottom-2 left-1/2 -translate-x-1/2 z-20 hidden sm:flex items-center gap-2.5 wtt-glass px-3.5 py-1 rounded-full text-[10px] text-slate-300 pointer-events-none hud-auto-hide">
-    <span><strong>WASD</strong> 走位</span>
-    <span><strong>拖曳</strong> 上/下/側旋</span>
-    <span><strong>Space</strong> 倒地撲球</span>
-    <span><strong>Q</strong> 側身爆衝</span>
+    <span><strong>WASD</strong> 手動走位</span>
+    <span><strong>拖曳</strong> 旋轉擊球</span>
+    <span><strong>Space</strong> 撲球 / 鎖定進度條</span>
+    <span><strong>Q</strong> 🔥爆衝</span>
+    <span><strong>R</strong> ⚡檸拉</span>
     <span><strong>E</strong> 鷹眼</span>
     <span><strong>Shift</strong> 專注</span>
-    <span><strong>C</strong> 3種視角</span>
   </div>
 
-  <!-- LARGE HIGH-VISIBILITY SKILL UI (RIGHT SIDE ABOVE HAND JOYSTICK) -->
-  <div id="match-action-bar" class="fixed bottom-[174px] sm:bottom-[190px] right-3 sm:right-4 z-30 hidden hud-auto-hide flex flex-col items-end gap-2.5">
-    <div class="flex items-center gap-2">
+  <!-- LARGE HIGH-VISIBILITY DUAL SKILL UI (RIGHT SIDE ABOVE HAND JOYSTICK) -->
+  <div id="match-action-bar" class="fixed bottom-[174px] sm:bottom-[190px] right-3 sm:right-4 z-30 hidden hud-auto-hide flex flex-col items-end gap-2">
+    <div class="flex items-center gap-1.5">
+      <button type="button" id="btn-timeout" onclick="triggerTacticalTimeout()"
+        class="hidden touch-btn wtt-glass px-3 py-2 sm:px-3.5 sm:py-2.5 rounded-2xl text-xs font-black text-emerald-200 bg-emerald-950/85 border-2 border-emerald-400/80 shadow-[0_0_14px_rgba(16,185,129,0.5)] active:scale-95 transition animate-pulse">
+        ⏱️ 暫停
+      </button>
       <button type="button" onpointerdown="setFocusMode(true)" onpointerup="setFocusMode(false)" onpointerleave="setFocusMode(false)"
-        class="touch-btn wtt-glass px-3.5 py-2.5 sm:px-4 sm:py-3 rounded-2xl text-xs sm:text-sm font-black text-cyan-200 bg-slate-900/80 border-2 border-cyan-400/70 shadow-lg active:scale-95 transition">
+        class="touch-btn wtt-glass px-3 py-2 sm:px-3.5 sm:py-2.5 rounded-2xl text-xs sm:text-sm font-black text-cyan-200 bg-slate-900/80 border-2 border-cyan-400/70 shadow-lg active:scale-95 transition">
         👁️ 專注
       </button>
       <button type="button" onclick="triggerHawkEye()"
-        class="touch-btn wtt-glass px-3.5 py-2.5 sm:px-4 sm:py-3 rounded-2xl text-xs sm:text-sm font-black text-orange-200 bg-slate-900/80 border-2 border-orange-400/70 shadow-lg active:scale-95 transition">
+        class="touch-btn wtt-glass px-3 py-2 sm:px-3.5 sm:py-2.5 rounded-2xl text-xs sm:text-sm font-black text-orange-200 bg-slate-900/80 border-2 border-orange-400/70 shadow-lg active:scale-95 transition">
         🦅 鷹眼
       </button>
       <button type="button" onclick="triggerPlayerDive()"
-        class="touch-btn wtt-glass px-3.5 py-2.5 sm:px-4 sm:py-3 rounded-2xl text-xs sm:text-sm font-black text-amber-200 bg-slate-900/80 border-2 border-amber-400/70 shadow-lg active:scale-95 transition">
+        class="touch-btn wtt-glass px-3 py-2 sm:px-3.5 sm:py-2.5 rounded-2xl text-xs sm:text-sm font-black text-amber-200 bg-slate-900/80 border-2 border-amber-400/70 shadow-lg active:scale-95 transition">
         🤿 撲球
       </button>
     </div>
-    <button type="button" id="btn-ult" onclick="triggerUltimate()"
-      class="touch-btn wtt-orange-grad min-w-[168px] sm:min-w-[192px] px-5 py-3.5 sm:py-4 rounded-2xl text-sm sm:text-base font-black tracking-wide text-white shadow-[0_0_24px_rgba(249,115,22,0.55)] border-2 border-amber-300/90 active:scale-95 transition flex items-center justify-center gap-1.5">
-      🔥 王之爆衝 0%
-    </button>
+    <!-- BOTH SKILL MOVES FOR EVERY CHARACTER: Forehand Bomb (Q) + Backhand Banana Rip (R)! -->
+    <div class="flex items-center gap-2">
+      <button type="button" id="btn-ult" onclick="triggerUltimate('forehand_bomb')"
+        class="touch-btn wtt-orange-grad min-w-[116px] sm:min-w-[132px] px-3.5 py-3 sm:py-3.5 rounded-2xl text-xs sm:text-sm font-black tracking-wide text-white shadow-[0_0_20px_rgba(249,115,22,0.55)] border-2 border-amber-300/90 active:scale-95 transition flex items-center justify-center gap-1">
+        🔥 爆衝 0%
+      </button>
+      <button type="button" id="btn-ult-bh" onclick="triggerUltimate('backhand_rip')"
+        class="touch-btn bg-gradient-to-r from-cyan-600 via-sky-500 to-indigo-600 min-w-[116px] sm:min-w-[132px] px-3.5 py-3 sm:py-3.5 rounded-2xl text-xs sm:text-sm font-black tracking-wide text-white shadow-[0_0_20px_rgba(6,182,212,0.5)] border-2 border-cyan-300/90 active:scale-95 transition flex items-center justify-center gap-1">
+        ⚡ 檸拉 0%
+      </button>
+    </div>
   </div>
 
   <!-- DUAL VIRTUAL JOYSTICKS (LEFT: MOVEMENT, RIGHT: HAND / SWING CONTROL) -->
@@ -1544,7 +1713,7 @@
       camShake: 0,
       hitStopTimer: 0,
       hudHidden: false,
-      footworkAssist: true,
+      footworkAssist: false, // Full Manual Footwork default (configurable in Gameplay Settings!)
       sp: 120,
       stats: { speed: 1, spin: 1, control: 1 },
       isTouch: ('ontouchstart' in window) || navigator.maxTouchPoints > 0,
@@ -1579,12 +1748,15 @@
       skillCine: {
         active: false,
         queued: false,
+        requestedSkill: 'forehand_bomb', // 'forehand_bomb' | 'backhand_rip'
         mode: 'wang_ultimate_3s',
-        skillName: '王之爆衝',
+        skillName: '爆衝絕殺',
         timer: 0,
         duration: 3.0,
         launched: false,
         launchTime: 1.25,
+        waitingBar: false,
+        barOutcome: null,
         startPos: new THREE.Vector3(),
         strikePos: new THREE.Vector3(),
         ballAnchor: new THREE.Vector3(),
@@ -1658,6 +1830,8 @@
       }
     };
 
+    const gameplayPro = window.WTTGameplayPro.create();
+
     // =========================================================================
     // 2B. LOCALSTORAGE PERSISTENCE
     // =========================================================================
@@ -1685,7 +1859,6 @@
         if (CHAR_META[data.enemyChar]) state.enemyChar = data.enemyChar;
         if (data.difficulty && DIFFICULTY[data.difficulty]) state.difficulty = data.difficulty;
         if (data.matchPoints && [5, 7, 11].includes(data.matchPoints)) state.matchPoints = data.matchPoints;
-        if (typeof data.footworkAssist === 'boolean') state.footworkAssist = data.footworkAssist;
       } catch (e) {}
     }
 
@@ -5817,6 +5990,22 @@
     );
     scene.add(sweetSpotHalo);
 
+    // Shrinking outer 3D Timing Ring (contracts onto ball at bounce apex!)
+    const timingOuterRing = new THREE.Mesh(
+      new THREE.RingGeometry(0.075, 0.095, 28),
+      new THREE.MeshBasicMaterial({ color: 0xfacc15, side: THREE.DoubleSide, transparent: true, opacity: 0, depthWrite: false })
+    );
+    scene.add(timingOuterRing);
+
+    // Subtle 3D On-Court Positioning Pocket Ring beneath player (Cyan=Optimal, Amber=Stretched, Red=Far)
+    const pocketFloorRing = new THREE.Mesh(
+      new THREE.RingGeometry(0.36, 0.44, 36),
+      new THREE.MeshBasicMaterial({ color: 0x22d3ee, side: THREE.DoubleSide, transparent: true, opacity: 0, depthWrite: false })
+    );
+    pocketFloorRing.rotation.x = -Math.PI / 2;
+    pocketFloorRing.position.y = 0.012;
+    scene.add(pocketFloorRing);
+
     const spinCueRing = new THREE.Mesh(
       new THREE.TorusGeometry(0.056, 0.0045, 8, 28, Math.PI * 1.35),
       new THREE.MeshBasicMaterial({ color: 0xef4444, transparent: true, opacity: 0 })
@@ -5952,6 +6141,11 @@
         if (name) name.textContent = meta.name;
         const skill = document.getElementById(`sf-${prefix}-skill`);
         if (skill) skill.textContent = meta.boomLabel;
+        const psEl = document.getElementById(`sf-${prefix}-playstyle`);
+        if (psEl && typeof gameplayPro !== 'undefined') {
+          const ps = gameplayPro.getPlayStyle(meta.key);
+          psEl.textContent = `${ps.badge} • ${ps.short}`;
+        }
         const pwr = document.getElementById(`sf-${prefix}-pwr`);
         const spd = document.getElementById(`sf-${prefix}-spd`);
         const spn = document.getElementById(`sf-${prefix}-spn`);
@@ -6360,18 +6554,100 @@
       showBanner(on ? '🎵 WTT 賽場原聲配樂已開啟' : '🎵 賽場配樂已靜音', on ? '動態賽況節奏 • 解說自動避讓混音' : '', 1.0);
     }
 
+    function applyGameplaySettingsUI() {
+      const s = gameplayPro.getSettings();
+      const setVal = (id, v) => { const el = document.getElementById(id); if (el) el.value = v; };
+      setVal('gs-timing', s.timingMode);
+      setVal('gs-position', s.positionMode);
+      setVal('gs-footwork', s.footworkMode);
+      setVal('gs-skillbar', s.skillBarMode);
+      setVal('gs-serve', s.serveMeterMode);
+
+      const setToggle = (id, on, lbl) => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        el.textContent = `${lbl} ${on ? 'ON' : 'OFF'}`;
+        el.className = on
+          ? 'px-2 py-1 rounded-lg bg-cyan-600/85 border border-cyan-300/60 text-[10px] font-black text-white transition'
+          : 'px-2 py-1 rounded-lg bg-slate-800 border border-white/15 text-[10px] font-black text-slate-400 transition';
+      };
+      setToggle('gs-btn-spin', s.spinCounter, '🌀 旋轉吃轉');
+      setToggle('gs-btn-ring', s.showTimingRing, '⭕ 時機收縮環');
+      setToggle('gs-btn-pocket', s.showPocketRing, '🎯 地面站位環');
+      state.footworkAssist = (gameplayPro.getEffectiveFootwork(state.difficulty) !== 'manual');
+    }
+
+    function onGameplaySettingChange(key, value) {
+      gameplayPro.setSetting(key, value);
+      applyGameplaySettingsUI();
+      if (typeof sfx !== 'undefined' && sfx.playChime) sfx.playChime(true);
+    }
+
+    function toggleGameplayBool(key) {
+      const cur = !!gameplayPro.getSettings()[key];
+      gameplayPro.setSetting(key, !cur);
+      applyGameplaySettingsUI();
+      if (typeof sfx !== 'undefined' && sfx.playChime) sfx.playChime(true);
+    }
+
+    function resetGameplaySettingsUI() {
+      gameplayPro.resetSettings();
+      applyGameplaySettingsUI();
+      showBanner('⚙️ 玩法設定已還原預設', '專業/傳奇模式：全手動走位 • 完整時機與站位系統', 1.4);
+    }
+
     function applyFootworkAssistUI() {
+      applyGameplaySettingsUI();
       const btn = document.getElementById('btn-assist-toggle');
       if (!btn) return;
-      btn.textContent = state.footworkAssist ? '已開啟' : '手動走位';
-      btn.className = state.footworkAssist
-        ? 'px-3 py-1.5 rounded-lg bg-emerald-600 font-black text-[11px]'
-        : 'px-3 py-1.5 rounded-lg bg-slate-700 font-black text-[11px]';
+      const mode = gameplayPro.getEffectiveFootwork(state.difficulty);
+      btn.textContent = mode === 'manual' ? '手動走位' : (mode === 'semi' ? '半輔助' : '已開啟');
     }
 
     function toggleFootworkAssist() {
-      state.footworkAssist = !state.footworkAssist;
+      const cur = gameplayPro.getSettings().footworkMode;
+      gameplayPro.setSetting('footworkMode', cur === 'manual' ? 'auto' : 'manual');
       applyFootworkAssistUI(); saveProgress();
+    }
+
+    function lockActiveSkillBar() {
+      if (!gameplayPro.rt.skillBar.active || gameplayPro.rt.skillBar.locked) return false;
+      const outcome = gameplayPro.lockSkillBar(state.difficulty, sfx, false);
+      if (outcome && state.skillCine.active && !state.skillCine.launched) {
+        state.skillCine.barOutcome = outcome;
+        state.skillCine.waitingBar = false;
+        // Snap cleanly to launch impact right after locking for crisp tactile feedback!
+        state.skillCine.timer = Math.max(state.skillCine.timer, state.skillCine.launchTime - 0.04);
+        if (playerRig.swingDuration > 0) {
+          playerRig.swingTimer = Math.max(0.02, playerRig.swingDuration - state.skillCine.timer);
+        }
+      }
+      return true;
+    }
+
+    function lockActiveServeMeter() {
+      if (!gameplayPro.rt.serveMeter.active || gameplayPro.rt.serveMeter.locked) return false;
+      gameplayPro.lockServeMeter(sfx);
+      return true;
+    }
+
+    function triggerTacticalTimeout() {
+      const m = state.match;
+      if (state.isPaused || gameplayPro.rt.timeoutUsed || m.isWarmup) return;
+      if (state.gameState !== 'RALLY' && state.gameState !== 'SERVE_PLAYER' && state.gameState !== 'SERVE_AI' && state.gameState !== 'BREAK') return;
+      gameplayPro.rt.timeoutUsed = true;
+      gameplayPro.rt.stamina = 100;
+      gameplayPro.rt.missStreak = 0;
+      gameplayPro.rt.coachBoostPts = 2;
+      m.p1Momentum = Math.min(100, m.p1Momentum + 20);
+      gameplayPro.rt.timeoutCine.active = true;
+      gameplayPro.rt.timeoutCine.timer = 0;
+      const toBtn = document.getElementById('btn-timeout');
+      if (toBtn) toBtn.classList.add('hidden');
+      sfx.playCrowd();
+      grandstand.cheer(0.8);
+      updateScorebug();
+      showBanner('⏱️ 戰術暫停！COACH TIMEOUT!', '體力 100% 恢復 • 能量 +20% • 下兩球彩虹進度條減速 15%！', 2.2);
     }
 
     function showBanner(title, sub = '', duration = 1.2) {
@@ -6395,7 +6671,7 @@
       state.resetConfirmPending = false;
       document.getElementById('btn-reset-save').textContent = '重置存檔';
       if (!fromTitle && state.gameState !== 'NAMING' && state.gameState !== 'SUMMARY') state.isPaused = true;
-      updateStatsUI(); applyFootworkAssistUI();
+      updateStatsUI(); applyGameplaySettingsUI();
       const m = document.getElementById('upgrade-modal');
       m.classList.remove('hidden'); m.classList.add('flex');
     }
@@ -6404,7 +6680,6 @@
       const m = document.getElementById('upgrade-modal');
       m.classList.add('hidden'); m.classList.remove('flex');
       state.isPaused = false; state.resetConfirmPending = false;
-      if (state.openedShopFromTitle && state.gameState === 'NAMING') launchMatch();
     }
 
     function handleResetSaveClick() {
@@ -6436,6 +6711,8 @@
       sfx.init();
       commentary.unlock();
       commentary.resetMatch();
+      gameplayPro.resetMatch();
+      applyGameplaySettingsUI();
       state.isPaused = false;
       // Guarantee both 1P and CPU 3D models match the selected characters with zero mismatch!
       selectPlayerChar(state.playerChar || 'wang', state.enemyChar || 'fan');
@@ -6448,6 +6725,8 @@
       document.getElementById('title-screen').classList.add('hidden');
       document.getElementById('upgrade-modal').classList.add('hidden');
       document.getElementById('result-modal').classList.add('hidden');
+      const toBtn = document.getElementById('btn-timeout');
+      if (toBtn) toBtn.classList.add('hidden');
       const chud = document.getElementById('celeb-count-hud');
       if (chud) { chud.classList.add('hidden'); chud.classList.remove('flex'); }
       document.getElementById('top-left-hud').classList.remove('hidden');
@@ -6477,10 +6756,11 @@
         (CHAR_META[wangRig.charKey] && CHAR_META[wangRig.charKey].accent) || 0x1d4ed8
       );
       sfx.playCrowd();
+      const fwLbl = gameplayPro.getEffectiveFootwork(state.difficulty) === 'manual' ? '全手動走位 • 精準時機與雙絕技彩虹條' : '拖曳右側揮拍搖桿選旋轉發球';
       if (state.enemyChar === 'liuguoliang') {
-        showBanner('👑 FINAL BOSS 降臨：劉國梁！', `${state.playerName} 挑戰不懂球的胖子 • 全屬性 99 終極對決`, 2.2);
+        showBanner('👑 FINAL BOSS 降臨：劉國梁！', `${state.playerName} 挑戰不懂球的胖子 • ${fwLbl}`, 2.2);
       } else {
-        showBanner(isWarmup ? `5 分制熱身：${state.playerName} vs ${state.aiName}` : `${state.playerName} VS ${state.aiName} • ${m.targetPts}分制 (5局3勝)`, '拖曳右側揮拍搖桿選旋轉發球 • 按 🎭 選角可隨時換人', 2.0);
+        showBanner(isWarmup ? `5 分制熱身：${state.playerName} vs ${state.aiName}` : `${state.playerName} VS ${state.aiName} • ${m.targetPts}分制 (5局3勝)`, fwLbl, 2.0);
       }
     }
 
@@ -6504,26 +6784,36 @@
       const p1Label = (CHAR_META[playerRig.charKey] && CHAR_META[playerRig.charKey].shortName) || state.playerName || 'P1';
       const p2Label = (CHAR_META[wangRig.charKey] && CHAR_META[wangRig.charKey].shortName) || state.aiName || 'CPU';
       grandstand.updateDeskScore(p1Label, p2Label, m.p1Sets, m.p2Sets, m.p1Pts, m.p2Pts, m.server);
-      const uBtn = document.getElementById('btn-ult');
-      const sk = getPlayerSkillMeta(playerRig.charKey);
+
+      // Update BOTH Skill Move buttons (Every player can perform both 🔥 爆衝 & ⚡ 檸拉!)
+      const uFH = document.getElementById('btn-ult');
+      const uBH = document.getElementById('btn-ult-bh');
       const pct = Math.min(100, Math.round(m.p1Momentum));
-      if (state.skillCine.active) {
-        uBtn.textContent = `${sk.icon} ${sk.name}發動中!`;
-        uBtn.classList.add('ult-ready');
-      } else if (state.skillCine.queued) {
-        uBtn.textContent = `⚡ ${sk.name}蓄力待發!`;
-        uBtn.classList.add('ult-ready');
-      } else if (pct >= 100) {
-        uBtn.textContent = `⚡${sk.icon} ${sk.name} READY!`;
-        uBtn.classList.add('ult-ready');
-      } else {
-        uBtn.textContent = `${sk.icon} ${sk.name} ${pct}%`;
-        uBtn.classList.remove('ult-ready');
-      }
+      const setSkillBtn = (el, skId, icon, shortName) => {
+        if (!el) return;
+        const isThisActive = state.skillCine.active && state.skillCine.requestedSkill === skId;
+        const isThisQueued = state.skillCine.queued && state.skillCine.requestedSkill === skId;
+        if (isThisActive) {
+          el.textContent = gameplayPro.rt.skillBar.active && !gameplayPro.rt.skillBar.locked ? '🎯 點擊鎖定!' : `${icon} 發動中!`;
+          el.classList.add('ult-ready');
+        } else if (isThisQueued) {
+          el.textContent = `${icon} ${shortName}待發!`;
+          el.classList.add('ult-ready');
+        } else if (pct >= 100) {
+          el.textContent = `${icon} ${shortName} READY!`;
+          el.classList.add('ult-ready');
+        } else {
+          el.textContent = `${icon} ${shortName} ${pct}%`;
+          el.classList.remove('ult-ready');
+        }
+      };
+      setSkillBtn(uFH, 'forehand_bomb', '🔥', '爆衝');
+      setSkillBtn(uBH, 'backhand_rip',  '⚡', '檸拉');
     }
 
     function preparePoint() {
       const m = state.match;
+      gameplayPro.resetPoint();
       m.lastHitter = 0; m.isServeBall = false; m.isHalfLongServe = false;
       m.serveBouncedOwn = false; m.bouncesOnReceiver = 0; m.aiAttempted = false;
       m.rallyHits = 0; m.occludedServe = false; m.isOpportunityBall = false;
@@ -6531,9 +6821,12 @@
       m.serveTossActive = false; m.serveTossTimer = 0;
       m.serveReleased = false; m.serveStruck = false;
       m.wangPlannedSkill = null;
+      m.wangLastShotPower = false;
       state.ball.isUlt = false; state.ball.isWangUlt = false; state.ball.isBossUlt = null; state.ball.isBossServe = false; state.ball.bossServeFast = false;
+      state.ball.skillZone = null; state.ball.skillAiDefProb = null;
       state.ball.vel.set(0, 0, 0); state.ball.omega.set(0, 0, 0); state.ball.trail = [];
       state.skillCine.active = false; state.skillCine.queued = false; state.skillCine.timer = 0; state.skillCine.launched = false;
+      state.skillCine.waitingBar = false; state.skillCine.barOutcome = null;
       if (playerRig.paddleGroup) playerRig.paddleGroup.visible = true;
       if (wangRig.paddleGroup) wangRig.paddleGroup.visible = true;
       ['match-action-bar', 'touch-joystick-wrap', 'pc-hint-bar'].forEach(id => {
@@ -6596,8 +6889,12 @@
       m.serveSpin = spinType;
       m.serveReleased = false;
       m.serveStruck = false;
-      if (serverId === 1) m.pendingPlayerServeSpin = spinType;
-      else m.pendingAiServeSpin = spinType;
+      if (serverId === 1) {
+        m.pendingPlayerServeSpin = spinType;
+        gameplayPro.openServeMeter(state.difficulty);
+      } else {
+        m.pendingAiServeSpin = spinType;
+      }
       // Initial estimated contact anchor (locked accurately to release X at releaseT)
       const estX = THREE.MathUtils.clamp(rig.pos.x + (rig.leftHanded ? -0.06 : 0.06) * sign, -0.68, 0.68);
       m.serveContactPos.set(estX, PHYS.TABLE_Y + spf.contactYOffset, sign * (PHYS.TABLE_HALF_L + 0.06));
@@ -6612,6 +6909,16 @@
       m.aiAttempted = false; m.rallyHits = 1;
       const usedSyncedAnim = m.serveReleased && m.serveContactPos;
       m.serveTossActive = false; m.serveTossTimer = 0; m.serveStruck = true;
+
+      // Resolve Precision Serve Meter quality for Player 1!
+      let p1ServeQuality = 'GOOD';
+      if (serverId === 1 && gameplayPro.rt.serveMeter.active) {
+        if (!gameplayPro.rt.serveMeter.locked) {
+          gameplayPro.lockServeMeter(sfx);
+        }
+        p1ServeQuality = gameplayPro.rt.serveMeter.zone || 'GOOD';
+        gameplayPro.closeServeMeter();
+      }
 
       const sign = serverId === 1 ? 1 : -1;
       const rig = serverId === 1 ? playerRig : wangRig;
@@ -6649,25 +6956,22 @@
         const roll = Math.random();
         const openSide = playerRig.pos.x >= 0 ? -1 : 1;
         if (roll < 0.36) {
-          // 1. Lightning Surprise Baseline Long Serve (偷襲底線急長球)
           effServeSpin = Math.random() < 0.5 ? 'Topspin' : 'SidespinRight';
           targetZ = 1.24 + Math.random() * 0.10;
           srvX = Math.random() < 0.30 ? THREE.MathUtils.clamp(playerRig.pos.x, -0.55, 0.55) : openSide * (0.58 + Math.random() * 0.12);
           state.ball.bossServeFast = true;
           halfLong = true;
         } else if (roll < 0.70) {
-          // 2. Wicked Reverse Sidespin Hook (鬼影逆旋轉側旋)
           effServeSpin = Math.random() < 0.5 ? 'SidespinLeft' : 'SidespinRight';
           targetZ = 0.62 + Math.random() * 0.48;
           srvX = openSide * (0.56 + Math.random() * 0.14);
         } else {
-          // 3. Razor-Short Heavy Ghost Backspin (鬼影急下旋擺短)
           effServeSpin = 'Backspin';
           targetZ = 0.42 + Math.random() * 0.16;
           srvX = openSide * (0.42 + Math.random() * 0.24);
         }
         m.isHalfLongServe = halfLong;
-        m.pendingServeTarget = { x: srvX, z: targetZ, spinType: effServeSpin, isBossSrv: true, bossFast: state.ball.bossServeFast };
+        m.pendingServeTarget = { x: srvX, z: targetZ, spinType: effServeSpin, isBossSrv: true, bossFast: state.ball.bossServeFast, quality: 'GOOD' };
         spinType = effServeSpin;
       } else {
         halfLong = (serverId === 2 && !m.isWarmup && Math.random() < (isLegSrv ? 0.48 : 0.35));
@@ -6676,7 +6980,15 @@
         srvX = (serverId === 2 && isLegSrv)
           ? ((playerRig.pos.x >= 0 ? -1 : 1) * (0.46 + Math.random() * 0.22))
           : (Math.random() - 0.5) * 1.08;
-        m.pendingServeTarget = { x: srvX, z: targetZ, spinType, isBossSrv: false, bossFast: false };
+        if (serverId === 1 && p1ServeQuality === 'PERFECT') {
+          m.p1Momentum = Math.min(100, m.p1Momentum + 15);
+          targetZ = spinType === 'Backspin' ? -0.44 : -1.24;
+          srvX = (wangRig.pos.x >= 0 ? -1 : 1) * (0.56 + Math.random() * 0.12);
+          showBanner('🌟 PERFECT SERVE • 頂級發球！', '極低弧線強旋轉 • 能量 +15%！', 1.15);
+        } else if (serverId === 1 && p1ServeQuality === 'BAD') {
+          showBanner('⚠️ 發球時機不佳！', '發球偏高或下網失誤風險大增！', 1.15);
+        }
+        m.pendingServeTarget = { x: srvX, z: targetZ, spinType, isBossSrv: false, bossFast: false, quality: serverId === 1 ? p1ServeQuality : 'GOOD' };
       }
 
       const sol1 = solveShotVelocity(state.ball.pos, sx * 0.68, sign * 0.68, 'Flat', 0.16, 0.35);
@@ -6695,7 +7007,7 @@
       } else {
         updateIncomingSpinCue(false);
       }
-      sfx.playPaddle(0.9, false);
+      sfx.playPaddle(p1ServeQuality === 'PERFECT' ? 1.15 : 0.9, false);
     }
 
     function classifySwipe(dx, dy) {
@@ -6705,12 +7017,27 @@
       return 'Topspin';
     }
 
+    function projectWorldToScreen(vec3) {
+      const v = vec3.clone().project(camera);
+      return { x: (v.x * 0.5 + 0.5) * window.innerWidth, y: (-v.y * 0.5 + 0.5) * window.innerHeight };
+    }
+
     function attemptPlayerSwing(dx, dy, forceUlt = false, fromBuffer = false, isDive = false) {
       if (state.isPaused) return false;
       const m = state.match;
       const spinType = forceUlt ? 'Topspin' : classifySwipe(dx, dy);
 
+      // If Prismatic Skill Crossbar is awaiting lock, tapping/swinging locks it immediately!
+      if (gameplayPro.rt.skillBar.active && !gameplayPro.rt.skillBar.locked) {
+        lockActiveSkillBar();
+        return true;
+      }
+
       if (state.gameState === 'SERVE_PLAYER') {
+        if (m.serveTossActive && gameplayPro.rt.serveMeter.active && !gameplayPro.rt.serveMeter.locked) {
+          lockActiveServeMeter();
+          return true;
+        }
         if (!m.serveTossActive) {
           startServeAnimation(1, spinType);
           const styleLbl = playerRig.leftHanded ? '低拋側身發球' : '高拋側身發球';
@@ -6721,37 +7048,93 @@
       if (state.gameState !== 'RALLY' || m.lastHitter === 1) return false;
 
       const bz = state.ball.pos.z;
-      const distX = Math.abs(state.ball.pos.x - playerRig.pos.x);
       const isDefendingBossUlt = !!state.ball.isBossUlt;
       const isReceivingBossSrv = !!state.ball.isBossServe;
-      const baseReach = (isDive ? 1.95 : 1.38) + state.stats.control * 0.12;
-      // Defending Liu Guoliang's dual skill moves requires much tighter footwork & positioning!
-      const reachX = isDefendingBossUlt ? baseReach * 0.68 : (isReceivingBossSrv ? baseReach * 0.84 : baseReach);
-      const inZone = m.bouncesOnReceiver >= 1 && bz >= 0.30 && bz <= 2.95 && distX <= reachX;
+      const incomingPower = isDefendingBossUlt || !!m.wangLastShotPower || state.ball.vel.length() > 8.6;
+      const ps = gameplayPro.getPlayStyle(playerRig.charKey);
 
-      if (!inZone) {
-        if (!fromBuffer && bz > -0.6 && state.ball.vel.z > 0) {
-          state.input.bufferedSwing = { dx, dy, forceUlt, isDive, timer: 0.28 };
+      // PILLAR 2: 2D Player Positioning & Strike-Pocket Reach Evaluation!
+      const posEval = gameplayPro.evaluatePositioning({
+        difficulty: state.difficulty,
+        playerPos: playerRig.pos,
+        leftHanded: playerRig.leftHanded,
+        ballPos: state.ball.pos,
+        charKey: playerRig.charKey,
+        controlLv: state.stats.control,
+        isDive,
+        isDefendingBossUlt,
+        isReceivingBossSrv,
+      });
+
+      const inZ = m.bouncesOnReceiver >= 1 && bz >= 0.28 && bz <= 2.98;
+      if (!inZ || !posEval.canHit) {
+        // Explicit Out-of-Position Whiff feedback if ball already bounced in range but player is too far!
+        if (!fromBuffer && m.bouncesOnReceiver >= 1 && bz >= 0.36 && bz <= 2.90 && !posEval.canHit) {
+          const sp = projectWorldToScreen(state.ball.pos);
+          gameplayPro.showContactCallout('❌ 站位過遠夠不到！', '#f43f5e', sp.x, sp.y);
+          triggerSwingAnim(playerRig, isDive ? 'falling_loop' : 'forehand', state.ball.pos, spinType);
+          sfx.playPaddle(0.32, false);
+          return false;
+        }
+        // Difficulty-aware anti-cheese swing buffer (0.24s Casual | 0.06s Pro | 0.00s Legend)
+        const bufDur = state.difficulty === 'casual' ? 0.24 : (state.difficulty === 'pro' ? 0.06 : 0.0);
+        if (!fromBuffer && bufDur > 0 && bz > -0.4 && state.ball.vel.z > 0) {
+          state.input.bufferedSwing = { dx, dy, forceUlt, isDive, timer: bufDur };
         }
         return false;
       }
 
-      const isPerfect = (bz >= 0.90 && bz <= 1.88) || m.isOpportunityBall;
-      const isUlt = forceUlt || (m.p1Momentum >= 100 && dy > 0.78);
+      const incomingSpin = state.ball.spinType || 'Flat';
+      const isUlt = forceUlt;
       const isSmash = isUlt || m.isOpportunityBall;
       const isOverTableShort = bz < 1.10;
       const isFarDist = playerRig.pos.z >= 2.22;
       const isMidDist = playerRig.pos.z > 2.35;
-      const incomingSpin = state.ball.spinType || 'Flat';
       const isP1Backhand = isBallOnBackhandSide(playerRig, state.ball.pos.x);
 
-      const trappedPopUp = m.isHalfLongServe && bz > 1.88 && (spinType === 'Backspin' || spinType === 'Flat') && !isUlt;
+      // PILLAR 1: Post-Bounce Apex Ball Hitting Timing Evaluation!
+      const timEval = gameplayPro.evaluateTiming({
+        difficulty: state.difficulty,
+        ballPos: state.ball.pos,
+        ballVel: state.ball.vel,
+        bouncesOnReceiver: m.bouncesOnReceiver,
+        playerPos: playerRig.pos,
+        charKey: playerRig.charKey,
+        controlLv: state.stats.control,
+        rallyHits: m.rallyHits,
+        focusActive: state.focusActive,
+        isOpportunityBall: m.isOpportunityBall,
+        incomingSpin,
+        chosenSpin: spinType,
+        incomingPower,
+      });
+
+      // Positioning caps timing: cannot hit PERFECT while Stretched, Jammed, or Far!
+      let effGrade = timEval.grade;
+      if (posEval.capAtGood && effGrade === 'PERFECT') {
+        effGrade = 'GOOD';
+      }
+      const isPerfect = (effGrade === 'PERFECT');
+
+      // SHIELD PERFECT PARRY / COUNTER-RIP (SF6 / Mario Tennis Aces!)
+      const isParry = !isUlt && incomingPower && isPerfect && posEval.zone === 'OPTIMAL' && state.difficulty !== 'casual';
+
+      // SPIN-COUNTER ("EAT THE SPIN!")
+      const spinEval = gameplayPro.evaluateSpinCounter(incomingSpin, spinType, dx, state.difficulty, state.focusActive, effGrade);
+
+      // Drain Stamina on effort swings / dives
+      gameplayPro.rt.stamina = Math.max(0, gameplayPro.rt.stamina - (isDive ? 22 : (isSmash ? 10 : 5)));
+      gameplayPro.recordSwingStats(effGrade, posEval.zone, isParry, sfx);
+      gameplayPro.rt.rainbowTrailActive = false;
+
+      const trappedPopUp = m.isHalfLongServe && bz > 1.88 && (spinType === 'Backspin' || spinType === 'Flat') && !isUlt && !isParry;
       m.isHalfLongServe = false;
+      m.wangLastShotPower = false;
 
       let animType;
       if (isDive) {
         animType = 'falling_loop';
-      } else if (isUlt || isSmash || (m.rallyHits === 3 && spinType === 'Topspin')) {
+      } else if (isUlt || isSmash || isParry || (m.rallyHits === 3 && spinType === 'Topspin')) {
         animType = 'wang_boom';
         setPostureState(playerRig, 'FOREHAND_STEPAROUND');
       } else if (isOverTableShort && (spinType === 'SidespinLeft' || spinType === 'SidespinRight' || isP1Backhand)) {
@@ -6775,7 +7158,30 @@
       triggerSplitStep(wangRig);
       updateIncomingSpinCue(false);
 
-      if (isUlt) {
+      // Floating 3D-projected timing / positioning contact callout!
+      const screenPt = projectWorldToScreen(state.ball.pos);
+      if (isParry) {
+        gameplayPro.showContactCallout('🛡️ PERFECT PARRY 反殺!', '#facc15', screenPt.x, screenPt.y);
+      } else if (posEval.zone === 'FAR' || posEval.zone === 'STRETCHED' || posEval.zone === 'JAMMED') {
+        gameplayPro.showContactCallout(posEval.label || timEval.label, posEval.color, screenPt.x, screenPt.y);
+      } else if (timEval.label) {
+        gameplayPro.showContactCallout(timEval.label, timEval.color, screenPt.x, screenPt.y);
+      }
+
+      // Momentum & VFX reward
+      let momGain = timEval.momDelta;
+      if (ps.id === 'prodigy_flick' && animType === 'flick') momGain = Math.round(momGain * 1.30);
+
+      if (isParry) {
+        m.perfectCount += 1;
+        m.p1Momentum = Math.min(100, m.p1Momentum + 28);
+        m.wangRecoveryTimer = 0.92;
+        state.hitStopTimer = 0.065;
+        state.camShake = 0.16;
+        spawnImpactFlash(state.ball.pos, 0xfacc15);
+        gameplayPro.playProCue(sfx, 'parry');
+        showBanner('🛡️ PERFECT COUNTER-RIP • 完美防反！', '極限時機借力反撕直線空當 • 能量 +28%！', 1.35);
+      } else if (isUlt) {
         m.p1Momentum = 0; state.slowMoTimer = 0.24; state.camShake = 0.14;
         spawnImpactFlash(state.ball.pos, 0xfacc15);
         triggerActionCam(playerRig.pos);
@@ -6785,97 +7191,149 @@
         spawnImpactFlash(state.ball.pos, 0xf97316);
         showBanner('⚡ 機會球爆衝！', '精準抓住高球得分！', 1.0);
       } else if (trappedPopUp) {
-        showBanner('受制出台半寸！', '回球偏高，小心王楚欽側身搶攻！', 1.15);
-      } else if (animType === 'flick') {
-        m.perfectCount += 1; m.p1Momentum = Math.min(100, m.p1Momentum + 22);
+        showBanner('受制出台半寸！', '回球偏高，小心對手側身搶攻！', 1.15);
+      } else if (animType === 'flick' && (isPerfect || effGrade === 'GOOD')) {
+        if (isPerfect) m.perfectCount += 1;
+        m.p1Momentum = Math.min(100, m.p1Momentum + Math.max(18, momGain));
         spawnImpactFlash(state.ball.pos, 0xa855f7);
         showBanner('台內反手擰拉！', '上步清台 • 強側旋上手！', 0.95);
       } else if (isPerfect) {
-        m.perfectCount += 1; m.p1Momentum = Math.min(100, m.p1Momentum + 20);
-        spawnImpactFlash(state.ball.pos, 0x22d3ee);
+        m.perfectCount += 1; m.p1Momentum = Math.min(100, m.p1Momentum + momGain);
+        spawnImpactFlash(state.ball.pos, 0xfacc15);
+        gameplayPro.playProCue(sfx, 'perfect');
       } else {
-        m.p1Momentum = Math.min(100, m.p1Momentum + 10);
+        m.p1Momentum = THREE.MathUtils.clamp(m.p1Momentum + momGain, 0, 100);
         triggerHitImpactFX(state.ball.pos, 1);
       }
 
-      let targetX = THREE.MathUtils.clamp(dx * 0.72 + (Math.random() - 0.5) * 0.14, -PHYS.TABLE_HALF_W + 0.08, PHYS.TABLE_HALF_W - 0.08);
-      if (m.wangRecoveryTimer > 0) {
-        targetX = wangRig.pos.x > 0 ? -0.64 : 0.64;
-        showBanner('快撕直線打空當！', '懲罰單膝倒地爆衝後的還原破綻！', 1.15);
+      // Compute aim scatter, spin drift, and PlayStyle+ enhancements
+      const totalScatter = (timEval.aimScatter || 0.10) + (posEval.aimScatter || 0);
+      let targetX = THREE.MathUtils.clamp(
+        dx * 0.74 + spinEval.driftX + (Math.random() - 0.5) * totalScatter,
+        -PHYS.TABLE_HALF_W + 0.06,
+        PHYS.TABLE_HALF_W - 0.06
+      );
+      if (isParry || m.wangRecoveryTimer > 0) {
+        targetX = wangRig.pos.x > 0 ? -0.66 : 0.66;
+        if (!isParry) showBanner('快撕直線打空當！', '懲罰單膝倒地爆衝後的還原破綻！', 1.15);
+      }
+      // Truls Moregard PlayStyle+: Chaos Chop-Block lateral surprise!
+      if (ps.id === 'chaos_block' && (spinType === 'Backspin' || spinType === 'Flat') && isPerfect) {
+        targetX = THREE.MathUtils.clamp(targetX + (Math.random() < 0.5 ? -0.22 : 0.22), -0.68, 0.68);
       }
 
-      const isDropShot = spinType === 'Backspin' && !trappedPopUp;
-      const targetZ = isDropShot ? -(0.38 + Math.random() * 0.26) : -(0.92 + Math.random() * 0.36);
-      const spdBoost = 1 + (state.stats.speed - 1) * 0.06;
-      const baseT = trappedPopUp ? 0.60 : (isSmash ? 0.32 : (isDropShot ? 0.54 : (isMidDist ? 0.48 : (isPerfect ? 0.40 : 0.46))));
-      const flightT = baseT / spdBoost;
-      const spinScale = (trappedPopUp ? 0.45 : (isSmash ? 1.50 : (isPerfect ? 1.20 : 0.94))) * (1 + (state.stats.spin - 1) * 0.08);
-      const extraArc = trappedPopUp ? 0.95 : (isMidDist ? 0.32 : 0);
+      const isWeakQuality = !isParry && (
+        effGrade === 'EARLY' || effGrade === 'LATE' || effGrade === 'VERY_EARLY' || effGrade === 'VERY_LATE' ||
+        posEval.zone === 'STRETCHED' || posEval.zone === 'FAR' || posEval.zone === 'JAMMED'
+      );
+      const isDropShot = spinType === 'Backspin' && !trappedPopUp && !isWeakQuality;
+      const targetZ = isDropShot ? -(0.38 + Math.random() * 0.26) : (isWeakQuality ? -(0.65 + Math.random() * 0.35) : -(0.96 + Math.random() * 0.34));
 
-      // 👑 FINAL BOSS DEFENSE & GHOST SERVE SPIN-EAT CHECK!
+      let spdBoost = (1 + (state.stats.speed - 1) * 0.06) * timEval.speedMul * posEval.speedMul;
+      if (ps.id === 'third_ball' && m.rallyHits === 3) spdBoost *= 1.12;
+      if (ps.id === 'penhold_turbo' && playerRig.pos.z < 1.95) spdBoost *= 1.08;
+      if (isParry) spdBoost = Math.max(spdBoost, 1.38);
+
+      const baseT = trappedPopUp ? 0.60 : (isParry ? 0.30 : (isSmash ? 0.32 : (isDropShot ? 0.54 : (isMidDist ? 0.48 : (isPerfect ? 0.39 : 0.46)))));
+      const flightT = THREE.MathUtils.clamp(baseT / Math.max(0.42, spdBoost), 0.27, 0.78);
+      const takeoverSpin = gameplayPro.rt.takeoverPts > 0 ? 1.10 : 1.0;
+      const spinScale = Math.max(0.25,
+        (trappedPopUp ? 0.45 : (isParry ? 1.55 : (isSmash ? 1.50 : (isPerfect ? 1.24 : 0.94)))) *
+        timEval.spinMul * posEval.spinMul * takeoverSpin * (1 + (state.stats.spin - 1) * 0.08)
+      );
+      const extraArc = Math.max(0, (trappedPopUp ? 0.95 : (isMidDist ? 0.28 : 0)) + (isParry ? 0 : (timEval.extraArc + posEval.extraArc + spinEval.extraArc)));
+
+      // 👑 FINAL BOSS DEFENSE & GHOST SERVE SPIN-EAT CHECK + TIMING/POSITION/SPIN UNFORCED ERROR CHECK!
       let bossBreakthrough = false;
       let bossAteSpin = false;
-      if (isDefendingBossUlt && !isUlt) {
-        const tightSweet = bz >= 0.96 && bz <= 1.84 && distX <= 0.68;
-        const breakProb = tightSweet ? (state.focusActive ? 0.18 : 0.34) : 0.72;
+      if (!isParry && isDefendingBossUlt && !isUlt) {
+        const tightSweet = isPerfect && posEval.zone === 'OPTIMAL';
+        const breakProb = tightSweet ? (state.focusActive ? 0.14 : 0.28) : 0.74;
         if (Math.random() < breakProb) bossBreakthrough = true;
-      } else if (isReceivingBossSrv && !isUlt) {
+      } else if (!isParry && isReceivingBossSrv && !isUlt) {
         const incSpin = state.ball.spinType;
         const badCounter = (incSpin === 'Backspin' && spinType === 'Flat') ||
                            ((incSpin === 'SidespinLeft' || incSpin === 'SidespinRight') && spinType === 'Flat' && !state.focusActive) ||
                            (!state.focusActive && !isPerfect);
-        if (badCounter && Math.random() < 0.58) bossAteSpin = true;
+        if (badCounter && Math.random() < 0.56) bossAteSpin = true;
       }
       state.ball.isBossUlt = null;
       state.ball.isBossServe = false;
       state.ball.bossServeFast = false;
 
+      // Combined Unforced Error Check from Early/Late Timing + Far Positioning + Eat-Spin (Pro & Legend!)
+      let unforcedErrProb = isParry || isUlt ? 0 : THREE.MathUtils.clamp(timEval.errorProb + posEval.errorProb * 0.85 + spinEval.errProb, 0, 0.90);
+      if (ps.id === 'hexagon' && (spinType === 'Backspin' || animType === 'flick')) unforcedErrProb *= 0.42;
+      const hitUnforcedErr = !bossBreakthrough && !bossAteSpin && unforcedErrProb > 0.01 && Math.random() < unforcedErrProb;
+
       let sol;
       if (bossBreakthrough) {
-        // Sheer power of Liu Guoliang's 王之爆衝 / 反手快撕 blasts off the player's paddle out of bounds!
         const wildX = (Math.random() < 0.5 ? -1 : 1) * (1.15 + Math.random() * 0.45);
         sol = solveShotVelocity(state.ball.pos, wildX, -2.05, 'Topspin', 0.36, 0.4, 0.55);
         state.camShake = 0.22;
-        showBanner('💥 魔王絕技威力穿防！', '劉國梁重砲直接震飛球拍！需極精準站位與時機方可防住！', 1.55);
+        gameplayPro.playProCue(sfx, 'shank');
+        showBanner('💥 魔王絕技威力穿防！', '劉國梁重砲震飛球拍！精準站位 + PERFECT 可觸發完美防反！', 1.55);
       } else if (bossAteSpin) {
-        // Player ate the spin on Liu Guoliang's disguised Ghost Serve!
         const eatIntoNet = state.ball.spinType === 'Backspin';
         sol = solveShotVelocity(
           state.ball.pos,
           eatIntoNet ? targetX : (state.ball.spinType === 'SidespinLeft' ? -1.28 : 1.28),
           eatIntoNet ? 0.08 : -1.92,
-          'Flat',
-          0.42,
-          0.3,
-          eatIntoNet ? -0.25 : 0.65
+          'Flat', 0.42, 0.3, eatIntoNet ? -0.25 : 0.65
         );
         state.camShake = 0.14;
+        gameplayPro.playProCue(sfx, 'shank');
         showBanner('👑 吃轉！鬼影發球難接！', '劉國梁超強隱蔽旋轉！按 Shift 專注識破再反制！', 1.50);
+      } else if (hitUnforcedErr) {
+        // Real physical Net Fault OR Wild Out-of-Bounds error caused by mistimed hit / bad position / spin mismatch!
+        const errKind = spinEval.errProb > 0.18 ? spinEval.errKind
+          : (timEval.errorKind || (effGrade === 'EARLY' || effGrade === 'VERY_EARLY' ? 'net' : 'out'));
+        gameplayPro.playProCue(sfx, 'shank');
+        state.camShake = 0.10;
+        if (errKind === 'net') {
+          sol = solveShotVelocity(state.ball.pos, targetX * 0.6, 0.04, 'Flat', 0.30, 0.25, -0.32);
+          const why = spinEval.ateSpin ? spinEval.label : (posEval.zone === 'FAR' || posEval.zone === 'STRETCHED' ? '⚠️ 站位過遠下網失誤！' : '⚠️ 擊球時機不佳下網！');
+          showBanner(why, '調整站位至藍光甜區，待球彈起最高點再揮拍！', 1.30);
+        } else {
+          const outWide = Math.abs(spinEval.driftX) > 0.15;
+          const outX = outWide ? (spinEval.driftX < 0 ? -1.24 : 1.24) : THREE.MathUtils.clamp(targetX * 1.45, -1.22, 1.22);
+          sol = solveShotVelocity(state.ball.pos, outX, -1.88 - Math.random() * 0.35, 'Flat', 0.46, 0.28, 0.58);
+          const why = spinEval.ateSpin ? spinEval.label : (posEval.zone === 'FAR' || posEval.zone === 'STRETCHED' ? '⚠️ 站位偏遠回球出界！' : '⚠️ 晚擊／過猛回球出界！');
+          showBanner(why, '對準彈跳最高點擊球可鎖死台內落點！', 1.30);
+        }
       } else {
         sol = solveShotVelocity(state.ball.pos, targetX, targetZ, spinType, flightT, spinScale, extraArc);
+        if (isWeakQuality && !trappedPopUp && state.difficulty !== 'casual') {
+          showBanner(posEval.zone === 'STRETCHED' || posEval.zone === 'FAR' ? '⚠️ 站位偏遠！回球偏高！' : '⚠️ 時機偏差！質量偏弱！', '對手隨時側身搶攻，快回位防守！', 1.05);
+        }
       }
       state.ball.vel.copy(sol.vel);
       state.ball.omega.copy(sol.omega);
       state.ball.spinType = spinType;
-      state.ball.isUlt = isUlt;
+      state.ball.isUlt = isUlt || isParry;
 
       targetRing.position.set(targetX, PHYS.TABLE_Y + 0.01, targetZ);
-      targetRing.material.opacity = 0.85;
+      targetRing.material.opacity = hitUnforcedErr ? 0.25 : 0.85;
 
       m.lastHitter = 1; m.isServeBall = false; m.bouncesOnReceiver = 0; m.aiAttempted = false; m.rallyHits += 1;
-      planWangIncomingSkill(targetX, targetZ, spinType, trappedPopUp);
-      const kmh = Math.min(154, state.ball.vel.length() * 14.2);
+      const aiPunishBoost = Math.max(0, (timEval.aiPunishBoost || 0) + (posEval.aiPunishBoost || 0));
+      planWangIncomingSkill(targetX, targetZ, spinType, trappedPopUp || isWeakQuality, aiPunishBoost);
+      const kmh = Math.min(158, state.ball.vel.length() * 14.2);
       m.maxSpeedKmh = Math.max(m.maxSpeedKmh, kmh);
       document.getElementById('sb-telemetry').textContent = `${Math.round(kmh)} km/h • ${sol.rpm} RPM`;
       document.getElementById('sb-spin-lbl').textContent = SPIN_INFO[spinType].label;
-      sfx.playPaddle(isSmash ? 1.35 : 1.0, isSmash);
-      commentary.onShot(playerRig.charKey, spinType, isUlt, m.rallyHits, kmh, animType);
+      sfx.playPaddle(isParry ? 1.45 : (isSmash ? 1.35 : (isWeakQuality ? 0.72 : 1.0)), isSmash || isParry);
+      commentary.onShot(playerRig.charKey, spinType, isUlt || isParry, m.rallyHits, kmh, animType);
       updateScorebug();
       return true;
     }
 
     function triggerPlayerDive() {
-      if (state.isPaused || state.gameState !== 'RALLY') return;
+      if (state.isPaused) return;
+      // If Skill Crossbar or Serve Meter is active, Space/Dive locks it cleanly!
+      if (gameplayPro.rt.skillBar.active && !gameplayPro.rt.skillBar.locked) { lockActiveSkillBar(); return; }
+      if (gameplayPro.rt.serveMeter.active && !gameplayPro.rt.serveMeter.locked) { lockActiveServeMeter(); return; }
+      if (state.gameState !== 'RALLY') return;
       attemptPlayerSwing((Math.random() - 0.5) * 0.8, 0.5, false, false, true);
     }
 
@@ -6884,27 +7342,26 @@
       state.actionCamTarget.copy(worldPos);
     }
 
-    function planWangIncomingSkill(targetX, targetZ, incomingSpin, isPopUp) {
+    function planWangIncomingSkill(targetX, targetZ, incomingSpin, isPopUp, punishBoost = 0) {
       const m = state.match;
       const diff = DIFFICULTY[state.difficulty];
       m.wangPlannedSkill = null;
       if (m.wangRecoveryTimer > 0) return;
 
-      // Predict whether the incoming ball lands in Wang Chuqin's attacking sweet-spot!
       const isShort = targetZ > -0.78;
-      const isWideForehand = targetX > 0.30; // Left-handed Wang's wide forehand is +X!
+      const isWideForehand = targetX > 0.30;
       const isDeepAttackable = targetZ <= -0.78;
 
-      if (isWideForehand && Math.random() < diff.fallingProb) {
+      if (isWideForehand && Math.random() < Math.min(0.95, diff.fallingProb + punishBoost * 0.5)) {
         m.wangPlannedSkill = 'falling_loop';
-      } else if (isDeepAttackable && !isShort) {
-        let pBoom = diff.boomProb;
-        if (isPopUp) pBoom += 0.30;
-        if (targetX >= -0.28) pBoom += 0.14; // Middle or lefty forehand zone
-        if (m.rallyHits === 3) pBoom += 0.15; // Classic 3rd-ball 王之爆衝
+      } else if (isDeepAttackable || (isPopUp && punishBoost > 0.15)) {
+        let pBoom = diff.boomProb + punishBoost;
+        if (isPopUp) pBoom += 0.32;
+        if (targetX >= -0.28) pBoom += 0.14;
+        if (m.rallyHits === 3) pBoom += 0.15;
         if (m.p2Momentum >= 50) pBoom += 0.10;
         if (incomingSpin === 'Backspin') pBoom -= 0.08;
-        if (Math.random() < Math.min(0.88, pBoom)) {
+        if (Math.random() < Math.min(0.95, pBoom)) {
           m.wangPlannedSkill = 'wang_boom';
         }
       }
@@ -6929,41 +7386,55 @@
       const maxReachX = (m.wangRecoveryTimer > 0 ? (isBoss ? 0.64 : (isLegend ? 0.72 : 0.42)) : (isShortBall ? 0.92 : 0.88)) + reachBoostX;
       const maxReachZ = (isShortBall ? 1.28 : 1.16) + reachBoostZ;
 
-      // 0. DEDICATED DEFENSE CHECK AGAINST PLAYER'S CINEMATIC SKILL MOVE (王之爆衝 / 反手快撕)!
+      // 0. DEDICATED DEFENSE CHECK AGAINST PLAYER'S DUAL SKILL MOVES (Driven by Prismatic Crossbar Zone!)
       if (state.ball.isWangUlt) {
-        const skName = state.ball.ultSkillName || '王之爆衝';
+        const skName = state.ball.ultSkillName || '爆衝絕殺';
         const isRip = skName === '反手檸拉';
-        const baseDef = state.difficulty === 'casual' ? 0.28 : (state.difficulty === 'pro' ? 0.50 : 0.74);
-        const charBonus = isBoss ? 0.06 : (wangRig.charKey === 'fan' ? 0.08 : 0);
-        const defProb = Math.min(0.78, baseDef + charBonus);
+        const skZone = state.ball.skillZone || 'YELLOW';
+        const baseDef = typeof state.ball.skillAiDefProb === 'number'
+          ? state.ball.skillAiDefProb
+          : (state.difficulty === 'casual' ? 0.28 : (state.difficulty === 'pro' ? 0.50 : 0.74));
+        const charBonus = skZone === 'RAINBOW' ? (isBoss ? 0.03 : 0) : (isBoss ? 0.06 : (wangRig.charKey === 'fan' ? 0.07 : 0));
+        const defProb = THREE.MathUtils.clamp(baseDef + charBonus, 0.02, 0.99);
         state.ball.isWangUlt = false;
         state.ball.isUlt = false;
+        state.ball.skillZone = null;
+        state.ball.skillAiDefProb = null;
+        gameplayPro.rt.rainbowTrailActive = false;
+
         if (Math.random() < defProb) {
-          m.wangRecoveryTimer = isBoss ? 0.62 : (isLegend ? 0.55 : 1.05);
+          const isBlackCounter = (skZone === 'BLACK');
+          m.wangRecoveryTimer = isBlackCounter ? 0.15 : (isBoss ? 0.62 : (isLegend ? 0.55 : 1.05));
           m.wangPlannedSkill = null;
-          setPostureState(wangRig, 'MID_DISTANCE_RALLY');
-          triggerSwingAnim(wangRig, distX > 0.72 ? 'falling_loop' : 'backhand', state.ball.pos, 'Topspin');
-          sfx.playPaddle(isBoss ? 1.40 : 1.15, isBoss);
-          spawnImpactFlash(state.ball.pos, isBoss ? 0xf59e0b : 0x38bdf8);
+          setPostureState(wangRig, isBlackCounter ? 'FOREHAND_STEPAROUND' : 'MID_DISTANCE_RALLY');
+          const aiAnim = isBlackCounter ? 'wang_boom' : (distX > 0.72 ? 'falling_loop' : 'backhand');
+          triggerSwingAnim(wangRig, aiAnim, state.ball.pos, 'Topspin');
+          sfx.playPaddle(isBlackCounter || isBoss ? 1.42 : 1.15, isBlackCounter || isBoss);
+          spawnImpactFlash(state.ball.pos, isBlackCounter ? 0xf43f5e : (isBoss ? 0xf59e0b : 0x38bdf8));
           const aiM = CHAR_META[wangRig.charKey];
-          showWangBubble(isBoss ? '👑 反撕回擊！！' : '🛡️ 防住了！！', 1.45);
+          showWangBubble(isBlackCounter ? '😂 輕鬆反殺黑區絕技！' : (isBoss ? '👑 反撕回擊！！' : '🛡️ 防住了！！'), 1.55);
           showBanner(
-            isBoss ? `👑 劉國梁神級反撕防住「${skName}」！` : `🛡️ ${aiM.name}奇蹟防住「${skName}」！`,
-            isBoss ? '終極魔王直接反拉暴衝回敬，小心防守！' : (isRip ? '快銜接下一板連續進攻！' : '快撐地起身，銜接下一板絕殺！'),
+            isBlackCounter ? `💥 黑區失誤！${aiM.name}直接重砲反殺！` : (isBoss ? `👑 劉國梁神級反撕防住「${skName}」！` : `🛡️ ${aiM.name}防住「${skName}」！`),
+            isBlackCounter ? '黑區絕技極易被輕鬆接回與反攻！瞄準藍/黃/彩虹區！' : (isBoss ? '終極魔王直接反拉暴衝回敬，小心防守！' : '快回位銜接下一板連續進攻！'),
             1.65
           );
           commentary.onWangUltDefense(wangRig.charKey, skName);
-          // Boss & Legend counter-rip sharply instead of soft lobbing!
-          const defFlight = isBoss ? 0.44 : (isLegend ? 0.52 : (isRip ? 0.66 : 0.78));
-          const defArc = isBoss ? 0.28 : (isLegend ? 0.55 : 1.15);
-          executeAiStroke('Topspin', defFlight, isBoss ? 1.45 : 0.85, defArc, isBoss, distX > 0.72 ? 'falling_loop' : 'backhand', true);
+          const defFlight = isBlackCounter ? 0.34 : (isBoss ? 0.44 : (isLegend ? 0.52 : (isRip ? 0.66 : 0.78)));
+          const defArc = isBlackCounter ? 0.08 : (isBoss ? 0.28 : (isLegend ? 0.55 : 1.15));
+          executeAiStroke('Topspin', defFlight, isBlackCounter || isBoss ? 1.52 : 0.88, defArc, isBlackCounter || isBoss, aiAnim, true);
           return true;
         } else {
           m.aiAttempted = true;
           triggerSwingAnim(wangRig, 'backhand', state.ball.pos, 'Flat');
-          showBanner(isRip ? '⚡ 反手檸拉 • 一板爆擰！' : '🔥 王之爆衝 • 一板穿防！', isRip ? '上步清台強側旋爆擰，對手毫無反應！' : '帥是真帥，倒也是真倒！', 1.75);
-          grandstand.cheer();
-          sfx.playCrowdRoar(0.85);
+          const isRainbow = skZone === 'RAINBOW';
+          showBanner(
+            isRainbow ? `🌈 彩虹絕殺「${skName}」• 徹底穿防！` : (isRip ? '⚡ 反手檸拉 • 一板爆擰！' : '🔥 爆衝絕殺 • 一板穿防！'),
+            isRainbow ? '小於 5% 彩虹極限命中！對手完全無解！(+50 SP 獎勵)' : (isRip ? '上步清台強側旋爆擰，對手毫無反應！' : '極致重砲轟穿防線！'),
+            1.85
+          );
+          grandstand.cheer(isRainbow ? 1.25 : 1.0);
+          if (isRainbow) { grandstand.triggerWave(); grandstand.triggerFlash(10); }
+          sfx.playCrowdRoar(isRainbow ? 1.0 : 0.85);
           commentary.onWangUltWinner(playerRig.charKey, skName);
           return false;
         }
@@ -7171,6 +7642,7 @@
       state.ball.omega.copy(sol.omega);
       state.ball.spinType = spinType;
       state.ball.isUlt = isPowerUlt;
+      m.wangLastShotPower = !!(isPowerUlt || isBossUltShot);
       m.lastHitter = 2; m.isServeBall = false; m.bouncesOnReceiver = 0; m.aiAttempted = true; m.rallyHits += 1;
       const kmh = Math.min(150, state.ball.vel.length() * 14.2);
       document.getElementById('sb-telemetry').textContent = `${Math.round(kmh)} km/h • ${sol.rpm} RPM`;
@@ -7184,6 +7656,8 @@
       if (state.gameState !== 'RALLY' && state.gameState !== 'TTR_REVIEW') return;
       const m = state.match;
       updateIncomingSpinCue(false);
+      gameplayPro.closeSkillBar();
+      gameplayPro.closeServeMeter();
 
       grandstand.onPointWin(winnerId);
       if (winnerId === 1) {
@@ -7217,6 +7691,9 @@
         triggerSwingAnim(playerRig, 'react_wrysmile', null);
         showBanner(`${state.aiName}得分`, reason, 1.2);
       }
+
+      // Record point heat-map dot, Takeover streak, Clutch status, and Coach Timeout availability!
+      gameplayPro.onPointEnd(winnerId, state.ball.pos, m, sfx);
 
       const tot = m.p1Pts + m.p2Pts;
       if (!m.isWarmup && m.p1Pts >= 10 && m.p2Pts >= 10) m.server = m.server === 1 ? 2 : 1;
@@ -7257,26 +7734,48 @@
       state.gameState = 'SUMMARY';
       if (playerRig.paddleGroup) playerRig.paddleGroup.visible = true;
       if (wangRig.paddleGroup) wangRig.paddleGroup.visible = true;
-      document.getElementById('result-title').textContent = won ? '🏆 WTT 冠軍榮耀！' : '惜敗！再接再厲！';
+      const rep = gameplayPro.computeMatchReport(won);
+      const venueName = grandstand.getActiveVenue() === 'la28' ? 'LA28 奧運場館' : '香港啟德八極場';
+
+      document.getElementById('result-title').textContent = won ? '🏆 巔峰冠軍榮耀！' : '惜敗！再接再厲！';
       document.getElementById('result-desc').textContent = won
-        ? `你以 ${m.p1Sets}-${m.p2Sets} (${m.targetPts}分制) 在香港啟德八極場擊敗 ${state.aiName}！`
-        : `比分 ${m.p1Sets}-${m.p2Sets}，升級球拍套膠或調整難度再戰！`;
-      document.getElementById('result-score-line').textContent = m.setHistory.join(', ');
+        ? `你以 ${m.p1Sets}-${m.p2Sets} (${m.targetPts}分制) 在${venueName}擊敗 ${state.aiName}！`
+        : `比分 ${m.p1Sets}-${m.p2Sets}，鍛鍊時機與站位，或升級球拍再戰！`;
+      document.getElementById('result-score-line').textContent = m.setHistory.join(', ') || `${m.p1Pts}-${m.p2Pts}`;
       document.getElementById('result-max-spd').textContent = Math.round(m.maxSpeedKmh) + ' km/h';
-      document.getElementById('result-perfects').textContent = m.perfectCount;
+      document.getElementById('result-perfects').textContent = `${rep.stats.perfect} (${rep.perfPct}%)`;
+      const posEl = document.getElementById('result-pos-pct');
+      if (posEl) posEl.textContent = `${rep.posPct}%`;
+      const rbEl = document.getElementById('result-rainbows');
+      if (rbEl) rbEl.textContent = rep.stats.rainbowHits;
+      const prEl = document.getElementById('result-parries');
+      if (prEl) prEl.textContent = rep.stats.parries;
+      const grEl = document.getElementById('result-grade-badge');
+      if (grEl) grEl.textContent = rep.grade;
       document.getElementById('result-sp-gain').textContent = `+${gain} SP`;
+
+      const setBar = (id, pct) => { const el = document.getElementById(id); if (el) el.style.width = `${pct}%`; };
+      const setTxt = (id, t)   => { const el = document.getElementById(id); if (el) el.textContent = t; };
+      setBar('res-bar-perf', rep.perfPct);
+      setBar('res-bar-good', rep.goodPct);
+      setBar('res-bar-bad',  rep.badPct);
+      setTxt('res-lbl-perf', `PERFECT ${rep.perfPct}%`);
+      setTxt('res-lbl-good', `GOOD ${rep.goodPct}%`);
+      setTxt('res-lbl-bad',  `EARLY/LATE ${rep.badPct}%`);
+
       const modal = document.getElementById('result-modal');
       modal.classList.remove('hidden'); modal.classList.add('flex');
+      gameplayPro.renderHeatMap(document.getElementById('result-heatmap-canvas'));
     }
 
     function finishMatch(won) {
       const m = state.match;
-      const gain = won ? (m.isWarmup ? 60 : 200) : 50;
+      const rep = gameplayPro.computeMatchReport(won);
+      const gain = (won ? (m.isWarmup ? 60 : 200) : 50) + rep.bonusSP;
       state.sp += gain; saveProgress(); updateStatsUI();
       commentary.onMatchEnd(won);
       sfx.playChime(won);
       if (won) {
-        // 5.0-SECOND POST-MATCH VICTORY CELEBRATION CINEMATIC!
         state.gameState = 'MATCH_CELEBRATE';
         state.celebrateCine.active = true;
         state.celebrateCine.won = true;
@@ -7289,73 +7788,77 @@
         triggerSwingAnim(playerRig, 'celebrate_win_5s', null);
         triggerSwingAnim(wangRig, 'react_wrysmile', null);
         showWangBubble('😅 苦笑致意，下場再戰！', 3.5);
-        showBanner('🏆 WTT 冠軍誕生！', `${state.playerName} ${m.p1Sets}-${m.p2Sets} 奪得香港總決賽冠軍！`, 4.8);
+        const venueLabel = grandstand.getActiveVenue() === 'la28' ? 'LA28 奧運總決賽' : 'WTT 香港總決賽';
+        showBanner('🏆 冠軍誕生！', `${state.playerName} ${m.p1Sets}-${m.p2Sets} 奪得${venueLabel}冠軍！(評級 ${rep.grade})`, 4.8);
         grandstand.cheer(1.2);
         grandstand.setOvation(true);
         grandstand.triggerWave();
         sfx.playCrowdRoar(1.0);
       } else {
         triggerSwingAnim(wangRig, 'celebrate_win_5s', null);
-        showWangBubble('🏆 八極場奪勝！', 3.2);
+        showWangBubble('🏆 霸氣奪勝！', 3.2);
         openResultModal(false, gain);
       }
     }
 
     // =========================================================================
-    // 10. SPECIAL ACTIONS: ULTIMATE, FOCUS, WTT TTR HAWK-EYE
+    // 10. SPECIAL ACTIONS: DUAL SKILL MOVES + PRISMATIC CROSSBAR, FOCUS, TTR
     // =========================================================================
-    const BH_RIP_CHARS = new Set(['harimoto', 'fan', 'hugo', 'sora']);
-    function getPlayerSkillMeta(charKey) {
-      if (BH_RIP_CHARS.has(charKey)) {
-        return { mode: 'bh_rapid_rip_2s', name: '反手檸拉', icon: '⚡', duration: 2.0, launchTime: 0.92, color: 0x06b6d4 };
-      }
-      return { mode: 'wang_ultimate_3s', name: '王之爆衝', icon: '🔥', duration: 3.0, launchTime: 1.25, color: 0xff3b00 };
+    function getPlayerSkillMeta(charKey, skillId) {
+      const id = skillId || state.skillCine.requestedSkill || 'forehand_bomb';
+      return gameplayPro.DUAL_SKILLS[id] || gameplayPro.DUAL_SKILLS.forehand_bomb;
     }
 
-    function startWangUltimate3s() {
+    function startWangUltimate3s(skillId) {
       const m = state.match;
       const sc = state.skillCine;
       if (sc.active || state.gameState !== 'RALLY') return;
-      const sk = getPlayerSkillMeta(playerRig.charKey);
+      const chosenId = skillId || sc.requestedSkill || 'forehand_bomb';
+      const sk = getPlayerSkillMeta(playerRig.charKey, chosenId);
       const isRip = sk.mode === 'bh_rapid_rip_2s';
       sc.active = true;
       sc.queued = false;
+      sc.requestedSkill = chosenId;
       sc.mode = sk.mode;
       sc.skillName = sk.name;
       sc.timer = 0;
       sc.duration = sk.duration;
       sc.launched = false;
       sc.launchTime = sk.launchTime;
+      sc.barOutcome = null;
+      const useBar = gameplayPro.isSkillBarEnabled(state.difficulty);
+      sc.waitingBar = useBar;
+      sc.barWaitTimer = 0;
       m.p1Momentum = 0;
+      gameplayPro.rt.stamina = Math.max(0, gameplayPro.rt.stamina - 15);
       updateScorebug();
       grandstand.triggerWave();
 
       const playSide = playerRig.leftHanded ? -1 : 1;
       const bx = THREE.MathUtils.clamp(state.ball.pos.x, -0.78, 0.78);
       if (isRip) {
-        // Close-to-table backhand rip strike zone (Harimoto Asian Games position)
         const bz = THREE.MathUtils.clamp(state.ball.pos.z, 1.18, 1.56);
         const by = THREE.MathUtils.clamp(state.ball.pos.y, PHYS.TABLE_Y + 0.16, PHYS.TABLE_Y + 0.34);
         sc.ballAnchor.set(bx, by, bz);
         sc.startPos.copy(playerRig.pos);
-        // Square close-table backhand stance shifted slightly so ball is in front of belly/backhand pocket
         sc.strikePos.set(
           THREE.MathUtils.clamp(bx + playSide * 0.18, -1.25, 1.25),
           0,
           THREE.MathUtils.clamp(bz + 0.46, 1.54, 2.05)
         );
-        sc.targetX = wangRig.pos.x > 0 ? -0.60 : 0.60;
-        sc.targetZ = -1.14;
+        sc.targetX = wangRig.pos.x > 0 ? -0.62 : 0.62;
+        sc.targetZ = -1.16;
         setPostureState(playerRig, 'OVER_TABLE_FLICK');
         const flickSpin = playerRig.leftHanded ? 'SidespinRight' : 'SidespinLeft';
         triggerSwingAnim(playerRig, 'bh_rapid_rip_2s', sc.ballAnchor, flickSpin);
         state.camShake = 0.06;
         spawnImpactFlash(sc.ballAnchor, 0x06b6d4);
-        const stepFootLbl = playerRig.leftHanded ? '左腳上步清台' : '右腳上步清台';
-        showBanner('⚡ 反手檸拉 • 上步爆擰！', `${stepFootLbl} → 抬肘勾腕 → 全身發力鏈強側旋爆擰！`, 1.35);
+        if (!useBar) {
+          const stepFootLbl = playerRig.leftHanded ? '左腳上步清台' : '右腳上步清台';
+          showBanner('⚡ 反手檸拉 • 上步爆擰！', `${stepFootLbl} → 抬肘勾腕 → 全身發力鏈強側旋爆擰！`, 1.35);
+        }
         commentary.onBhRipLaunch(playerRig.charKey);
       } else {
-        // Forehand power strike zone for Wang Chuqin 3.0s 「王之爆衝」
         const bz = THREE.MathUtils.clamp(Math.max(state.ball.pos.z, 1.28), 1.28, 1.88);
         const by = THREE.MathUtils.clamp(state.ball.pos.y, PHYS.TABLE_Y + 0.14, PHYS.TABLE_Y + 0.42);
         sc.ballAnchor.set(bx, by, bz);
@@ -7365,17 +7868,24 @@
           0,
           THREE.MathUtils.clamp(bz + 0.54, 1.62, 2.55)
         );
-        sc.targetX = wangRig.pos.x > 0 ? -0.58 : 0.58;
-        sc.targetZ = -1.16;
+        sc.targetX = wangRig.pos.x > 0 ? -0.60 : 0.60;
+        sc.targetZ = -1.18;
         setPostureState(playerRig, 'FOREHAND_STEPAROUND');
         triggerSwingAnim(playerRig, 'wang_ultimate_3s', sc.ballAnchor, 'Topspin');
         state.camShake = 0.08;
         spawnImpactFlash(sc.ballAnchor, 0xf97316);
-        showBanner('🔥 王之爆衝 • 倒地爆衝！', '極限側身蓄力 → 暴衝轟出 → 撐地起身！', 1.55);
+        if (!useBar) {
+          showBanner('🔥 爆衝絕殺 • 倒地爆衝！', '極限側身蓄力 → 暴衝轟出 → 撐地起身！', 1.55);
+        }
         commentary.onWangUltLaunch(playerRig.charKey);
       }
       state.ball.pos.copy(sc.ballAnchor);
       state.ball.vel.set(0, 0, 0);
+
+      if (useBar) {
+        gameplayPro.openSkillBar(chosenId, state.difficulty, playerRig.charKey, wangRig.charKey, null);
+        updateScorebug();
+      }
     }
 
     function launchWangUltimateBall() {
@@ -7383,15 +7893,47 @@
       const sc = state.skillCine;
       const isRip = sc.mode === 'bh_rapid_rip_2s';
       sc.launched = true;
+      sc.waitingBar = false;
       state.ball.pos.copy(sc.ballAnchor);
+
+      // Resolve Prismatic Crossbar outcome (auto-locks as BLACK misfire if player failed to lock in time!)
+      let outcome = sc.barOutcome;
+      if (!outcome && gameplayPro.rt.skillBar.active) {
+        outcome = gameplayPro.lockSkillBar(state.difficulty, sfx, true);
+      }
+      if (!outcome) {
+        outcome = gameplayPro.getSkillOutcome('YELLOW', state.difficulty);
+      }
+
       const ultSpin = isRip ? (playerRig.leftHanded ? 'SidespinRight' : 'SidespinLeft') : 'Topspin';
-      const sol = solveShotVelocity(state.ball.pos, sc.targetX, sc.targetZ, ultSpin, isRip ? 0.28 : 0.30, isRip ? 1.76 : 1.75);
+      const misfiredOutOrNet = Math.random() > outcome.onTableProb;
+
+      let sol;
+      if (misfiredOutOrNet) {
+        const intoNet = Math.random() < 0.52;
+        sol = intoNet
+          ? solveShotVelocity(state.ball.pos, sc.targetX * 0.5, 0.04, 'Flat', 0.30, 0.25, -0.34)
+          : solveShotVelocity(state.ball.pos, sc.targetX * 1.95, -2.08, 'Flat', 0.44, 0.30, 0.65);
+        state.ball.isUlt = false;
+        state.ball.isWangUlt = false;
+        state.ball.skillZone = 'BLACK';
+        state.ball.skillAiDefProb = 0.99;
+        gameplayPro.rt.rainbowTrailActive = false;
+        showBanner('⬛ 黑區絕技失誤！', intoNet ? '發力失準直接轟下球網！' : '擊球失控飛出界外！', 1.65);
+      } else {
+        sol = solveShotVelocity(state.ball.pos, sc.targetX, sc.targetZ, ultSpin, outcome.flightT, outcome.spinScale, outcome.extraArc);
+        state.ball.isUlt = outcome.zone !== 'BLACK';
+        state.ball.isWangUlt = true;
+        state.ball.ultSkillName = sc.skillName;
+        state.ball.skillZone = outcome.zone;
+        state.ball.skillAiDefProb = outcome.aiDefProb;
+        gameplayPro.rt.rainbowTrailActive = !!outcome.rainbowTrail;
+        showBanner(outcome.bannerTitle, outcome.bannerSub, 1.55);
+      }
+
       state.ball.vel.copy(sol.vel);
       state.ball.omega.copy(sol.omega);
       state.ball.spinType = ultSpin;
-      state.ball.isUlt = true;
-      state.ball.isWangUlt = true;
-      state.ball.ultSkillName = sc.skillName;
       m.lastHitter = 1;
       m.isServeBall = false;
       m.bouncesOnReceiver = 0;
@@ -7400,36 +7942,55 @@
       m.isOpportunityBall = false;
       updateIncomingSpinCue(false);
 
-      const kmh = isRip ? Math.round(138 + Math.random() * 12) : Math.round(146 + Math.random() * 12);
+      const kmh = misfiredOutOrNet ? 68 : Math.round(outcome.kmhBase + Math.random() * 8);
       m.maxSpeedKmh = Math.max(m.maxSpeedKmh || 0, kmh);
       const telEl = document.getElementById('sb-telemetry');
-      if (telEl) telEl.textContent = isRip ? `⚡ ${kmh} km/h • 8400 RPM` : `🔥 ${kmh} km/h • 8800 RPM`;
-      state.hitStopTimer = isRip ? 0.06 : 0.075;
-      state.camShake = isRip ? 0.20 : 0.24;
-      sfx.playPaddle(1.65, true);
-      sfx.playCrowdRoar(0.75);
-      const fxCol = isRip ? 0x06b6d4 : 0xff3b00;
+      if (telEl) {
+        const prefix = outcome.zone === 'RAINBOW' ? '🌈' : (isRip ? '⚡' : '🔥');
+        telEl.textContent = `${prefix} ${kmh} km/h • ${outcome.rpm} RPM`;
+      }
+      state.hitStopTimer = outcome.zone === 'RAINBOW' ? 0.09 : (outcome.zone === 'BLACK' ? 0.02 : 0.06);
+      state.camShake = outcome.zone === 'RAINBOW' ? 0.28 : (outcome.zone === 'BLACK' ? 0.08 : 0.19);
+      sfx.playPaddle(outcome.zone === 'BLACK' ? 0.65 : (outcome.zone === 'RAINBOW' ? 1.85 : 1.55), outcome.zone !== 'BLACK');
+      if (outcome.zone === 'RAINBOW') {
+        sfx.playCrowdRoar(0.95);
+        grandstand.cheer(1.25);
+        grandstand.triggerFlash(8);
+      } else if (outcome.zone !== 'BLACK') {
+        sfx.playCrowdRoar(0.65);
+        grandstand.cheer(0.9);
+      }
+      const fxCol = outcome.zone === 'RAINBOW' ? 0xf472b6 : (outcome.zone === 'BLACK' ? 0x64748b : (isRip ? 0x06b6d4 : 0xff3b00));
       spawnImpactFlash(state.ball.pos, fxCol);
-      grandstand.cheer();
       targetRing.position.set(sc.targetX, PHYS.TABLE_Y + 0.006, sc.targetZ);
       targetRing.material.color.setHex(fxCol);
-      targetRing.material.opacity = 0.95;
+      targetRing.material.opacity = misfiredOutOrNet ? 0.2 : 0.95;
+      updateScorebug();
     }
 
-    function triggerUltimate() {
-      if (state.isPaused || state.gameState !== 'RALLY') return;
-      if (state.skillCine.active) return;
-      const sk = getPlayerSkillMeta(playerRig.charKey);
-      if (state.match.p1Momentum < 100) {
-        showBanner(`${sk.name}能量不足 (${Math.round(state.match.p1Momentum)}%)`, '連續對拉累積至 100% 即可發動！', 1.0);
+    function triggerUltimate(skillId) {
+      if (state.isPaused) return;
+      // If Prismatic Crossbar is already open, tapping either skill button locks the needle!
+      if (gameplayPro.rt.skillBar.active && !gameplayPro.rt.skillBar.locked) {
+        lockActiveSkillBar();
         return;
       }
+      if (state.gameState !== 'RALLY' || state.skillCine.active) return;
+      const chosenId = (skillId === 'backhand_rip' || skillId === 'forehand_bomb')
+        ? skillId
+        : (isBallOnBackhandSide(playerRig, state.ball.pos.x) ? 'backhand_rip' : 'forehand_bomb');
+      const sk = getPlayerSkillMeta(playerRig.charKey, chosenId);
+      if (state.match.p1Momentum < 100) {
+        showBanner(`${sk.icon} ${sk.name}能量不足 (${Math.round(state.match.p1Momentum)}%)`, '精準擊球累積至 100% 即可發動雙絕技！', 1.0);
+        return;
+      }
+      state.skillCine.requestedSkill = chosenId;
       if (state.match.lastHitter === 2 || state.ball.pos.z > 0.1) {
-        startWangUltimate3s();
+        startWangUltimate3s(chosenId);
       } else {
         state.skillCine.queued = true;
         updateScorebug();
-        showBanner(`⚡ ${sk.name}已蓄力！`, `對手回球過網即刻自動發動 ${sk.duration} 秒絕技！`, 1.1);
+        showBanner(`${sk.icon} ${sk.name}已蓄力！`, '對手回球過網即刻開啟彩虹進度條！', 1.1);
       }
     }
 
@@ -7449,7 +8010,7 @@
       const m = state.match;
       if (state.isPaused) return;
       const canChallenge = (state.gameState === 'SERVE_AI') || (state.gameState === 'RALLY' && m.server === 2 && m.rallyHits <= 2);
-      if (!canChallenge) { showBanner('僅可在王楚欽發球時挑戰鷹眼', '', 1.0); return; }
+      if (!canChallenge) { showBanner('僅可在對手發球時挑戰鷹眼', '', 1.0); return; }
       if (m.hawkEyeLeft <= 0) { showBanner('本場鷹眼次數已用完', '', 1.0); return; }
       state.prevMatchState = state.gameState;
       state.gameState = 'TTR_REVIEW';
@@ -7532,11 +8093,21 @@
           if (m.isServeBall && !m.serveBouncedOwn) {
             m.serveBouncedOwn = true;
             const t = m.pendingServeTarget;
-            const srvFlight = t.isBossSrv ? (t.bossFast ? 0.27 : 0.33) : (m.isHalfLongServe ? 0.44 : 0.40);
-            const srvSpin   = t.isBossSrv ? 1.88 : 0.95;
-            const sol2 = solveShotVelocity(b.pos, t.x, t.z, t.spinType, srvFlight, srvSpin);
+            if (t.quality === 'BAD' && Math.random() < (state.difficulty === 'legend' ? 0.52 : 0.34)) {
+              // Mistimed Serve -> direct Service Net Fault!
+              const solNet = solveShotVelocity(b.pos, t.x * 0.5, 0.04, 'Flat', 0.28, 0.25, -0.30);
+              b.vel.copy(solNet.vel);
+              b.omega.copy(solNet.omega);
+              continue;
+            }
+            const srvFlight = t.isBossSrv ? (t.bossFast ? 0.27 : 0.33)
+              : (t.quality === 'PERFECT' ? 0.33 : (t.quality === 'BAD' ? 0.58 : (m.isHalfLongServe ? 0.44 : 0.40)));
+            const srvSpin   = t.isBossSrv ? 1.88 : (t.quality === 'PERFECT' ? 1.48 : (t.quality === 'BAD' ? 0.42 : 0.95));
+            const srvArc    = t.quality === 'BAD' ? 0.72 : (t.quality === 'PERFECT' ? -0.02 : 0);
+            const sol2 = solveShotVelocity(b.pos, t.x, t.z, t.spinType, srvFlight, srvSpin, srvArc);
             b.vel.copy(sol2.vel);
             b.omega.copy(sol2.omega);
+            if (t.quality === 'BAD') planWangIncomingSkill(t.x, t.z, t.spinType, true, 0.45);
             continue;
           }
 
@@ -7613,7 +8184,9 @@
       else if (e.code === 'KeyM') toggleSoundtrack();
       else if (e.code === 'KeyJ') cycleBossJersey();
       else if (e.code === 'Space') { e.preventDefault(); triggerPlayerDive(); }
-      else if (e.code === 'KeyQ') triggerUltimate();
+      else if (e.code === 'KeyQ') triggerUltimate('forehand_bomb');
+      else if (e.code === 'KeyR') triggerUltimate('backhand_rip');
+      else if (e.code === 'KeyT') triggerTacticalTimeout();
       else if (e.code === 'KeyE') triggerHawkEye();
       else if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') setFocusMode(true);
     });
@@ -7689,6 +8262,15 @@
     handJoyZone.addEventListener('pointerdown', e => {
       e.stopPropagation();
       if (state.isPaused || state.gameState === 'NAMING') return;
+      // Zero-latency touch lock for Skill Crossbar & Precision Serve Meter!
+      if (gameplayPro.rt.skillBar.active && !gameplayPro.rt.skillBar.locked) {
+        lockActiveSkillBar();
+        return;
+      }
+      if (state.gameState === 'SERVE_PLAYER' && state.match.serveTossActive && gameplayPro.rt.serveMeter.active && !gameplayPro.rt.serveMeter.locked) {
+        lockActiveServeMeter();
+        return;
+      }
       handJoyId = e.pointerId;
       handJoyZone.setPointerCapture(e.pointerId);
       updateHandJoy(e);
@@ -7743,6 +8325,15 @@
         return;
       }
       if (state.isPaused || state.gameState === 'NAMING') return;
+      // Zero-latency tap-anywhere lock for Prismatic Skill Crossbar & Precision Serve Meter!
+      if (gameplayPro.rt.skillBar.active && !gameplayPro.rt.skillBar.locked) {
+        lockActiveSkillBar();
+        return;
+      }
+      if (state.gameState === 'SERVE_PLAYER' && state.match.serveTossActive && gameplayPro.rt.serveMeter.active && !gameplayPro.rt.serveMeter.locked) {
+        lockActiveServeMeter();
+        return;
+      }
       state.input.dragStart = { x: e.clientX, y: e.clientY };
       state.input.dragCurr = { x: e.clientX, y: e.clientY };
       state.input.handJoyActive = true;
@@ -7998,7 +8589,11 @@
           grandstand, camera, renderer, scene, state, finishMatch, launchMatch, updateScorebug,
           commentary, sfx, bgm, COMMENTARY_CLIPS,
           selectVenue, cycleVenueQuick, enterExploreMode, exitExploreMode,
-          setExploreSubMode, toggleExplorePOV, teleportExplorePOI, updateExploreFrame
+          setExploreSubMode, toggleExplorePOV, teleportExplorePOI, updateExploreFrame,
+          gameplayPro, triggerUltimate, lockActiveSkillBar, lockActiveServeMeter,
+          triggerTacticalTimeout, openUpgradeModal, closeUpgradeModal,
+          attemptPlayerSwing, playerRig, wangRig, openResultModal,
+          timingOuterRing, pocketFloorRing, applyGameplaySettingsUI
         };
       }
       const bossRig = playerRig.charKey === 'liuguoliang' ? playerRig : (wangRig.charKey === 'liuguoliang' ? wangRig : null);
@@ -8012,11 +8607,15 @@
       }
 
       if (state.explore.active) {
+        timingOuterRing.material.opacity = 0;
+        pocketFloorRing.material.opacity = 0;
         updateExploreFrame(dt, nowSec);
         return;
       }
 
       if (state.gameState === 'NAMING') {
+        timingOuterRing.material.opacity = 0;
+        pocketFloorRing.material.opacity = 0;
         camera.fov = 46; camera.updateProjectionMatrix();
         const a = nowSec * 0.38;
         playerRig.pos.set(0, 0, 1.72);
@@ -8033,7 +8632,28 @@
       }
 
       const m = state.match;
-      if (state.isPaused || state.gameState === 'TTR_REVIEW') state.timeScale = 0;
+      // Tick AAA Gameplay Pro Engine (Crossbar sweep, Serve Meter, Stamina, Clutch Heartbeat, Callout fade)
+      if (!state.isPaused) {
+        gameplayPro.tick(dt, {
+          gameState: state.gameState,
+          skillCineActive: state.skillCine.active,
+          playerVel: playerRig.vel,
+          sfx,
+          nowSec,
+        });
+      }
+
+      // Tactical Coach Timeout brief cinematic pause!
+      const timeoutCine = gameplayPro.rt.timeoutCine;
+      if (timeoutCine.active && !state.isPaused) {
+        timeoutCine.timer += dt;
+        if (timeoutCine.timer >= timeoutCine.duration) {
+          timeoutCine.active = false;
+          timeoutCine.timer = 0;
+        }
+      }
+
+      if (state.isPaused || state.gameState === 'TTR_REVIEW' || timeoutCine.active) state.timeScale = 0;
       else if (state.slowMoTimer > 0) { state.slowMoTimer -= dt; state.timeScale = 0.34; }
       else if (state.focusActive) state.timeScale = 0.35;
       else state.timeScale = 1.0;
@@ -8047,23 +8667,45 @@
         if (ok || state.input.bufferedSwing.timer <= 0) state.input.bufferedSwing = null;
       }
 
-      // Check queued 王之爆衝 auto-trigger when ball crosses net toward player
+      // Check queued Dual Skill auto-trigger when ball crosses net toward player
       if (state.skillCine.queued && state.gameState === 'RALLY' && m.lastHitter === 2 && state.ball.pos.z > 0.35 && state.ball.pos.z < 2.25) {
-        startWangUltimate3s();
+        startWangUltimate3s(state.skillCine.requestedSkill);
       }
-      // Advance 3.0-second Wang Chuqin 「王之爆衝」 Cinematic Timeline
+      // Advance Dual Skill Cinematic Timeline + Prismatic Crossbar Wind-Up Hold!
       if (state.skillCine.active && !state.isPaused && state.gameState === 'RALLY') {
         const sc = state.skillCine;
-        sc.timer += dt;
         const isRip = sc.mode === 'bh_rapid_rip_2s';
+        const holdT = sc.launchTime - 0.14;
+        const awaitingBarLock = !sc.launched && sc.waitingBar && gameplayPro.rt.skillBar.active && !gameplayPro.rt.skillBar.locked;
+
+        if (awaitingBarLock) {
+          if (sc.timer < holdT) {
+            sc.timer = Math.min(holdT, sc.timer + dt);
+          } else {
+            sc.timer = holdT;
+            if (playerRig.swingDuration > 0) {
+              playerRig.swingTimer = Math.max(playerRig.swingTimer, playerRig.swingDuration - holdT);
+            }
+          }
+          sc.barWaitTimer = (sc.barWaitTimer || 0) + dt;
+          if (sc.barWaitTimer >= 2.60) {
+            // Player waited too long without locking -> automatic BLACK misfire!
+            sc.barOutcome = gameplayPro.lockSkillBar(state.difficulty, sfx, true);
+            sc.waitingBar = false;
+            sc.timer = sc.launchTime;
+          }
+        } else {
+          sc.timer += dt;
+        }
+
         if (!sc.launched) {
           const stepDur = isRip ? 0.52 : 0.80;
           const stepK = easeOutCubic(Math.min(1, sc.timer / stepDur));
           playerRig.pos.lerpVectors(sc.startPos, sc.strikePos, stepK);
           playerRig.vel.set(0, 0, 0);
           state.ball.pos.copy(sc.ballAnchor);
-          state.ball.pos.y += Math.sin(sc.timer * 16) * 0.010;
-          if (sc.timer >= sc.launchTime) {
+          state.ball.pos.y += Math.sin(nowSec * 16) * 0.010;
+          if (!sc.waitingBar && sc.timer >= sc.launchTime) {
             launchWangUltimateBall();
           }
         } else {
@@ -8076,7 +8718,7 @@
               playerRig.pos.z = THREE.MathUtils.clamp(sc.strikePos.z + 0.28 * backU, 1.56, 2.38);
             }
           } else if (sc.timer < 2.34) {
-            // Dramatic horizontal follow-through slide on court for 王之爆衝 (1.25 -> 2.34s)
+            // Dramatic horizontal follow-through slide on court for 爆衝絕殺 (1.25 -> 2.34s)
             const slideDir = playerRig.leftHanded ? 1 : -1;
             const slideU = (sc.timer - sc.launchTime) / (2.34 - sc.launchTime);
             playerRig.pos.x = THREE.MathUtils.clamp(sc.strikePos.x + slideDir * 0.24 * easeOutCubic(slideU), -1.55, 1.55);
@@ -8090,8 +8732,13 @@
         }
       }
 
-      // Extreme Realistic Player Footwork (Exponential Inertia + Per-Character Speed Scaling)
+      // Extreme Realistic Player Footwork (Full Manual Default / Semi / Auto + Stamina Fatigue + Félix Penhold Turbo+)
       const pPhys = getCharPhys(playerRig.charKey);
+      const pPs = gameplayPro.getPlayStyle(playerRig.charKey);
+      const turboMul = pPs.id === 'penhold_turbo' ? 1.18 : 1.0;
+      const fatigueMul = gameplayPro.rt.stamina < 25 ? 0.85 : 1.0;
+      const effSpeedMul = pPhys.speedMul * turboMul * fatigueMul;
+      const fwMode = gameplayPro.getEffectiveFootwork(state.difficulty);
       const k = state.input.keys;
       const manX = state.input.joyX + (k['KeyD'] || k['ArrowRight'] ? 1 : 0) - (k['KeyA'] || k['ArrowLeft'] ? 1 : 0);
       const manZ = state.input.joyY + (k['KeyS'] || k['ArrowDown'] ? 1 : 0) - (k['KeyW'] || k['ArrowUp'] ? 1 : 0);
@@ -8099,13 +8746,14 @@
       let pVx = 0, pVz = 0;
       if (manMag > 0.1) {
         const norm = Math.max(1, manMag);
-        pVx = (manX / norm) * 3.25 * pPhys.speedMul;
-        pVz = (manZ / norm) * 2.45 * pPhys.speedMul;
-      } else if (state.footworkAssist && state.gameState === 'RALLY') {
+        pVx = (manX / norm) * 3.35 * effSpeedMul;
+        pVz = (manZ / norm) * 2.55 * effSpeedMul;
+      } else if (fwMode !== 'manual' && state.gameState === 'RALLY') {
+        const assistScale = fwMode === 'semi' ? 0.45 : 1.0;
         if (playerRig.postureState === 'SERVE_RECOVER_123') {
           const p1RecX = (playerRig.leftHanded ? 1 : -1) * getServeProfile(playerRig).recoverXMag;
-          pVx = THREE.MathUtils.clamp((p1RecX - playerRig.pos.x) * 4.5, -2.4, 2.4);
-          pVz = THREE.MathUtils.clamp((1.84 - playerRig.pos.z) * 4.0, -2.0, 2.0);
+          pVx = THREE.MathUtils.clamp((p1RecX - playerRig.pos.x) * 4.5, -2.4, 2.4) * assistScale;
+          pVz = THREE.MathUtils.clamp((1.84 - playerRig.pos.z) * 4.0, -2.0, 2.0) * assistScale;
         } else if (m.lastHitter === 2) {
           const desX = THREE.MathUtils.clamp(state.ball.pos.x * 0.93 + (playerRig.leftHanded ? 0.19 : -0.19), -1.35, 1.35);
           let desZ = 1.84;
@@ -8116,27 +8764,27 @@
             desZ = 2.18;
             if (playerRig.swingTimer <= 0) setPostureState(playerRig, 'MID_DISTANCE_RALLY');
           }
-          pVx = THREE.MathUtils.clamp((desX - playerRig.pos.x) * 4.6, -2.85 * pPhys.speedMul, 2.85 * pPhys.speedMul);
-          pVz = THREE.MathUtils.clamp((desZ - playerRig.pos.z) * 3.6, -2.1 * pPhys.speedMul, 2.1 * pPhys.speedMul);
+          pVx = THREE.MathUtils.clamp((desX - playerRig.pos.x) * 4.6, -2.85 * effSpeedMul, 2.85 * effSpeedMul) * assistScale;
+          pVz = THREE.MathUtils.clamp((desZ - playerRig.pos.z) * 3.6, -2.1 * effSpeedMul, 2.1 * effSpeedMul) * assistScale;
         } else if (m.lastHitter === 1) {
           // Don't stand and watch your shot — push off outside foot straight back to center-ready!
           const homeX = playerRig.leftHanded ? 0.14 : -0.14;
           const homeZ = m.rallyHits >= 4 ? 2.12 : 1.84;
-          pVx = THREE.MathUtils.clamp((homeX - playerRig.pos.x) * 3.8, -2.6 * pPhys.speedMul, 2.6 * pPhys.speedMul);
-          pVz = THREE.MathUtils.clamp((homeZ - playerRig.pos.z) * 3.0, -1.9 * pPhys.speedMul, 1.9 * pPhys.speedMul);
+          pVx = THREE.MathUtils.clamp((homeX - playerRig.pos.x) * 3.8, -2.6 * effSpeedMul, 2.6 * effSpeedMul) * assistScale;
+          pVz = THREE.MathUtils.clamp((homeZ - playerRig.pos.z) * 3.0, -1.9 * effSpeedMul, 1.9 * effSpeedMul) * assistScale;
         }
       }
       const isServeP = state.gameState === 'SERVE_PLAYER';
       const lockPlayerServe = isServeP && m.serveTossActive;
       if (lockPlayerServe) { pVx = 0; pVz = 0; }
-      const pAccel = 1 - Math.exp(-sdt * ((pVx || pVz) ? 18 * pPhys.accelMul : 24));
+      const pAccel = 1 - Math.exp(-sdt * ((pVx || pVz) ? 18 * pPhys.accelMul * turboMul : 24));
       playerRig.vel.x = lockPlayerServe ? 0 : THREE.MathUtils.lerp(playerRig.vel.x, pVx, pAccel);
       playerRig.vel.z = lockPlayerServe ? 0 : THREE.MathUtils.lerp(playerRig.vel.z, pVz, pAccel);
       if (!state.skillCine.active) {
         playerRig.pos.x = THREE.MathUtils.clamp(playerRig.pos.x + playerRig.vel.x * sdt, isServeP ? -0.66 : -1.65, isServeP ? 0.66 : 1.65);
         playerRig.pos.z = THREE.MathUtils.clamp(playerRig.pos.z + playerRig.vel.z * sdt, isServeP ? 1.68 : 1.44, isServeP ? 1.92 : 2.95);
       }
-      updateBiomechanicalRig(playerRig, state.skillCine.active ? dt : sdt, nowSec);
+      updateBiomechanicalRig(playerRig, state.skillCine.active ? (state.skillCine.waitingBar && state.skillCine.timer >= state.skillCine.launchTime - 0.14 ? 0 : dt) : sdt, nowSec);
 
       // AI Pro Positioning (Recovers from serve corner to center-shifted ready squat based on handedness!)
       const diff = DIFFICULTY[state.difficulty];
@@ -8299,18 +8947,54 @@
 
       if (targetRing.material.opacity > 0) targetRing.material.opacity = Math.max(0, targetRing.material.opacity - dt * 1.4);
 
-      if (state.gameState === 'RALLY' && m.lastHitter === 2 && state.ball.pos.z > -0.2) {
+      const gpSettings = gameplayPro.getSettings();
+      if (state.gameState === 'RALLY' && m.lastHitter === 2 && state.ball.pos.z > -0.2 && !state.skillCine.active) {
         const bz = state.ball.pos.z;
-        if (bz > 0.25) {
+        const livePhase = gameplayPro.computeLiveTimingPhase(state.ball.pos, state.ball.vel, m.bouncesOnReceiver, playerRig.pos.z);
+        const absP = Math.abs(livePhase);
+        const effTimingMode = gameplayPro.getEffectiveTiming(state.difficulty);
+        const perfThresh = effTimingMode === 'legend' ? 0.16 : 0.24;
+        const incomingFast = !!state.ball.isBossUlt || !!m.wangLastShotPower || state.ball.vel.length() > 8.6;
+        const inParryWin = m.bouncesOnReceiver >= 1 && absP <= perfThresh && incomingFast;
+        gameplayPro.rt.parryWindowActive = inParryWin;
+
+        if (bz > 0.18 && gpSettings.showTimingRing) {
           sweetSpotHalo.position.copy(state.ball.pos);
           sweetSpotHalo.lookAt(camera.position);
-          sweetSpotHalo.material.opacity = m.bouncesOnReceiver >= 1 ? 0.92 : 0.35;
+          sweetSpotHalo.material.opacity = m.bouncesOnReceiver >= 1 ? 0.92 : 0.36;
           if (m.bouncesOnReceiver < 1) sweetSpotHalo.material.color.setHex(0x94a3b8);
-          else if (bz < 0.9) sweetSpotHalo.material.color.setHex(0x22d3ee);
-          else if (bz <= 1.88) sweetSpotHalo.material.color.setHex(0xfacc15);
-          else sweetSpotHalo.material.color.setHex(0xf97316);
+          else if (inParryWin) sweetSpotHalo.material.color.setHex(0x22d3ee);
+          else if (absP <= perfThresh) sweetSpotHalo.material.color.setHex(0xfacc15);
+          else if (absP <= 0.48) sweetSpotHalo.material.color.setHex(0x38bdf8);
+          else sweetSpotHalo.material.color.setHex(0xf43f5e);
+
+          // Shrinking outer 3D Timing Ring contracts smoothly onto the ball at bounce apex!
+          timingOuterRing.position.copy(state.ball.pos);
+          timingOuterRing.lookAt(camera.position);
+          const ringScale = m.bouncesOnReceiver < 1
+            ? THREE.MathUtils.clamp(2.55 - (bz / 1.45) * 0.75, 1.65, 2.65)
+            : THREE.MathUtils.clamp(0.88 + Math.max(0, -livePhase) * 1.45 - Math.max(0, livePhase) * 0.28, 0.58, 2.35);
+          const pulse = (m.bouncesOnReceiver >= 1 && absP <= perfThresh) ? (1.0 + Math.sin(nowSec * 28) * 0.09) : 1.0;
+          timingOuterRing.scale.set(ringScale * pulse, ringScale * pulse, 1);
+          if (m.bouncesOnReceiver < 1) {
+            timingOuterRing.material.color.setHex(0x94a3b8);
+            timingOuterRing.material.opacity = 0.44;
+          } else if (inParryWin) {
+            timingOuterRing.material.color.setHex(0x22d3ee);
+            timingOuterRing.material.opacity = 0.96;
+          } else if (absP <= perfThresh) {
+            timingOuterRing.material.color.setHex(0xfacc15);
+            timingOuterRing.material.opacity = 0.95;
+          } else if (absP <= 0.48) {
+            timingOuterRing.material.color.setHex(0x38bdf8);
+            timingOuterRing.material.opacity = 0.78;
+          } else {
+            timingOuterRing.material.color.setHex(0xf43f5e);
+            timingOuterRing.material.opacity = 0.85;
+          }
         } else {
           sweetSpotHalo.material.opacity = 0;
+          timingOuterRing.material.opacity = 0;
         }
 
         if (!m.occludedServe || m.bouncesOnReceiver >= 1) {
@@ -8327,22 +9011,63 @@
           spinCueRing.material.opacity = 0;
         }
       } else {
+        gameplayPro.rt.parryWindowActive = false;
         sweetSpotHalo.material.opacity = 0;
+        timingOuterRing.material.opacity = 0;
         spinCueRing.material.opacity = 0;
+      }
+
+      // 3D On-Court Positioning Strike-Pocket Ring (Cyan=Optimal, Amber=Stretched, Crimson=Far, Gold=Takeover!)
+      if (state.gameState === 'RALLY' && gpSettings.showPocketRing && !state.skillCine.active) {
+        const inZone = gameplayPro.rt.takeoverPts > 0;
+        if (m.lastHitter === 2 && state.ball.pos.z > -0.45) {
+          const pk = gameplayPro.computeStrikePocket(playerRig.pos, playerRig.leftHanded, state.ball.pos.x);
+          const dP = Math.hypot(state.ball.pos.x - pk.pocketX, (state.ball.pos.z - pk.pocketZ) * 0.85);
+          pocketFloorRing.position.set(pk.pocketX, 0.014, pk.pocketZ);
+          if (dP <= 0.62) {
+            pocketFloorRing.material.color.setHex(inZone ? 0xfacc15 : 0x22d3ee);
+            pocketFloorRing.material.opacity = inZone ? 0.75 : 0.56;
+            const pS = inZone ? (1.06 + Math.sin(nowSec * 9) * 0.07) : 1.0;
+            pocketFloorRing.scale.set(pS, pS, 1);
+          } else if (dP <= 1.08) {
+            pocketFloorRing.material.color.setHex(0xfbbf24);
+            pocketFloorRing.material.opacity = 0.62;
+            pocketFloorRing.scale.set(1.08, 1.08, 1);
+          } else {
+            pocketFloorRing.material.color.setHex(0xf43f5e);
+            pocketFloorRing.material.opacity = 0.72;
+            const warnS = 1.14 + Math.sin(nowSec * 14) * 0.08;
+            pocketFloorRing.scale.set(warnS, warnS, 1);
+          }
+        } else {
+          pocketFloorRing.position.set(playerRig.pos.x, 0.014, playerRig.pos.z);
+          pocketFloorRing.material.color.setHex(inZone ? 0xfacc15 : 0x38bdf8);
+          pocketFloorRing.material.opacity = inZone ? 0.54 : 0.22;
+          const idleS = inZone ? (1.05 + Math.sin(nowSec * 8) * 0.06) : 0.92;
+          pocketFloorRing.scale.set(idleS, idleS, 1);
+        }
+      } else {
+        pocketFloorRing.material.opacity = 0;
       }
 
       state.ball.trail.unshift(state.ball.pos.clone());
       if (state.ball.trail.length > trailPool.length) state.ball.trail.pop();
       const tc = state.ball.isUlt ? (state.ball.ultSkillName === '反手檸拉' ? 0x06b6d4 : 0xfacc15) : (SPIN_INFO[state.ball.spinType]?.color || 0xef4444);
+      const isRainbowTrail = !!gameplayPro.rt.rainbowTrailActive && state.gameState === 'RALLY';
       trailPool.forEach((tm, i) => {
         if (i < state.ball.trail.length && state.gameState === 'RALLY') {
           tm.position.copy(state.ball.trail[i]);
-          tm.material.color.setHex(tc);
-          tm.material.opacity = (1 - i / trailPool.length) * 0.70;
+          if (isRainbowTrail) {
+            tm.material.color.setHSL(((i / trailPool.length) + nowSec * 1.65) % 1, 1.0, 0.58);
+            tm.material.opacity = (1 - i / trailPool.length) * 0.88;
+          } else {
+            tm.material.color.setHex(tc);
+            tm.material.opacity = (1 - i / trailPool.length) * 0.70;
+          }
         } else tm.material.opacity = 0;
       });
 
-      // Exact 4 Camera Modes (Wii / PRO / WTT TV / Side) + 3s Wang Ultimate Cam + Action Cam + Dynamic FOV & Shake
+      // Exact 4 Camera Modes (Wii / PRO / WTT TV / Side) + 3s Dual Skill Cam + Coach Timeout Cam + Action Cam + Dynamic FOV & Shake
       const isPortrait = camera.aspect < 1;
       const cineCamEnd = state.skillCine.mode === 'bh_rapid_rip_2s' ? 1.55 : 2.25;
       if (state.gameState === 'MATCH_CELEBRATE' && state.celebrateCine.active) {
@@ -8381,6 +9106,12 @@
           camera.position.lerp(camPos, Math.min(1, dt * 7));
           camera.lookAt(p.x, 1.26, p.z);
         }
+      } else if (timeoutCine.active) {
+        // Tactical Coach Timeout side-angle huddle camera!
+        const p = playerRig.pos;
+        const huddlePos = new THREE.Vector3(p.x - 2.15, 1.52, p.z + 1.45);
+        camera.position.lerp(huddlePos, Math.min(1, dt * 5.5));
+        camera.lookAt(p.x - 0.55, 1.15, p.z + 0.05);
       } else if (state.skillCine.active && state.skillCine.timer < cineCamEnd) {
         const sc = state.skillCine;
         const p = playerRig.pos;
