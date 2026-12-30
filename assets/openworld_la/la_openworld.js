@@ -1930,7 +1930,64 @@
         root.add(stad);
       }
 
-      // 6E. Mount Riverside HUNGARIAN PARLIAMENT Directly on East Grand River Embankment (Danube Composition!)
+      // Shared GTA V-style Close-Up Stone/Brick Architectural Micro-Detail Shader (0 extra VRAM -> 8K-equivalent mortar/grain 1m from walls!)
+      const stoneMicroTex = (() => {
+        const sz = 512;
+        const c = document.createElement('canvas'); c.width = sz; c.height = sz;
+        const ctx = c.getContext('2d');
+        const rand = makeSeededRand(7477);
+        ctx.fillStyle = '#808080';
+        ctx.fillRect(0, 0, sz, sz);
+        // Subtle ashlar stone & masonry micro-pitting + fine mortar courses (neutral mid-grey centered!)
+        for (let i = 0; i < 18000; i++) {
+          const v = 104 + Math.floor(rand() * 48);
+          ctx.fillStyle = `rgb(${v},${v},${v})`;
+          ctx.fillRect(rand() * sz, rand() * sz, 1.5, 1.5);
+        }
+        ctx.strokeStyle = 'rgba(92,92,92,0.42)';
+        ctx.lineWidth = 1.5;
+        for (let y = 0; y < sz; y += 32) {
+          ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(sz, y); ctx.stroke();
+          const off = ((y / 32) % 2) * 32;
+          for (let x = off; x < sz; x += 64) {
+            ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x, y + 32); ctx.stroke();
+          }
+        }
+        const t = new THREE.CanvasTexture(c);
+        t.wrapS = THREE.RepeatWrapping; t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8;
+        return t;
+      })();
+
+      function applyArchitecturalMicroDetail(mat, worldScale = 0.42, strength = 0.55) {
+        if (!mat || mat.userData._microStone) return;
+        mat.userData._microStone = true;
+        mat.onBeforeCompile = (shader) => {
+          shader.uniforms.uStoneMicro = { value: stoneMicroTex };
+          shader.vertexShader = 'varying vec3 vArchWPos;\nvarying vec3 vArchWNrm;\n' + shader.vertexShader;
+          shader.vertexShader = shader.vertexShader.replace(
+            '#include <worldpos_vertex>',
+            `#include <worldpos_vertex>
+             vec4 _awp = modelMatrix * vec4(transformed, 1.0);
+             vArchWPos = _awp.xyz;
+             vArchWNrm = normalize(mat3(modelMatrix) * objectNormal);`
+          );
+          shader.fragmentShader = 'uniform sampler2D uStoneMicro;\nvarying vec3 vArchWPos;\nvarying vec3 vArchWNrm;\n' + shader.fragmentShader;
+          shader.fragmentShader = shader.fragmentShader.replace(
+            '#include <map_fragment>',
+            `#include <map_fragment>
+             float _camDistA = length(vViewPosition);
+             float _fadeA = 1.0 - smoothstep(14.0, 95.0, _camDistA);
+             if (_fadeA > 0.01) {
+               vec3 _an = abs(normalize(vArchWNrm));
+               vec2 _triUv = (_an.x > _an.z && _an.x > _an.y) ? vArchWPos.zy : ((_an.y > _an.z) ? vArchWPos.xz : vArchWPos.xy);
+               float _mG = texture2D(uStoneMicro, _triUv * ${worldScale.toFixed(3)}).r;
+               diffuseColor.rgb *= mix(1.0, _mG * 1.96, _fadeA * ${strength.toFixed(2)});
+             }`
+          );
+        };
+      }
+
+      // 6E. Mount 4K HUNGARIAN PARLIAMENT Directly on East Grand River Embankment (Native 4096x4096 + Close-Up Stone Micro-Detail!)
       if (loadedMap['parliament_building.glb']) {
         const parl = loadedMap['parliament_building.glb'].scene;
         parl.name = 'LA28_Hungarian_Parliament';
@@ -1940,18 +1997,29 @@
         parl.traverse(ch => {
           if (!ch.isMesh || !ch.material) return;
           ensureMeshUV2(ch);
+          const n = ch.name || '';
           const mat = ch.material;
-          mat.envMapIntensity = 0.92;
-          if (mat.aoMap) mat.aoMapIntensity = 1.18;
-          if (mat.emissiveMap) {
-            mat.emissive = new THREE.Color(0xffdfa0);
-            skyWeather.registerBuildingWindowMaterial(mat);
+          if (n.includes('LampGlobes')) {
+            mat.emissive = new THREE.Color(0xffdfa8);
+            skyWeather.registerLampMaterial(mat);
+          } else if (n.includes('Gilded')) {
+            mat.envMapIntensity = 1.65;
+          } else {
+            mat.envMapIntensity = 0.96;
+            if (mat.aoMap) mat.aoMapIntensity = 1.18;
+            if (mat.emissiveMap) {
+              mat.emissive = new THREE.Color(0xffdfa0);
+              skyWeather.registerBuildingWindowMaterial(mat);
+            }
+            if (n.includes('Core') || n.includes('Plinth') || n.includes('tripo')) {
+              applyArchitecturalMicroDetail(mat, 0.40, 0.50);
+            }
           }
         });
         root.add(parl);
       }
 
-      // 6E-2. Mount 3 Cycles-AO Polished CAMBRIDGE UNIVERSITY COLLEGES Next to the Grand River ("The Backs"!)
+      // 6E-2. Mount 3 FULL-2K Cycles-AO CAMBRIDGE UNIVERSITY COLLEGES Next to the Grand River ("The Backs"!)
       const cambridgeSpecs = [
         { file: 'cambridge_kings.glb',      name: 'Cambridge_Kings_College',  x: 366, z: -218, rotY: -Math.PI / 2 },
         { file: 'cambridge_trinity.glb',    name: 'Cambridge_Trinity_College', x: 192, z: -218, rotY:  Math.PI / 2 },
@@ -1967,12 +2035,23 @@
         col.traverse(ch => {
           if (!ch.isMesh || !ch.material) return;
           ensureMeshUV2(ch);
+          const n = ch.name || '';
           const mat = ch.material;
-          mat.envMapIntensity = 0.88;
-          if (mat.aoMap) mat.aoMapIntensity = 1.15;
-          if (mat.emissiveMap) {
-            mat.emissive = new THREE.Color(0xffdc96);
-            skyWeather.registerBuildingWindowMaterial(mat);
+          if (n.includes('LanternGlow')) {
+            mat.emissive = new THREE.Color(0xffdfa8);
+            skyWeather.registerLampMaterial(mat);
+          } else if (n.includes('Gilded')) {
+            mat.envMapIntensity = 1.65;
+          } else {
+            mat.envMapIntensity = 0.94;
+            if (mat.aoMap) mat.aoMapIntensity = 1.15;
+            if (mat.emissiveMap) {
+              mat.emissive = new THREE.Color(0xffdc96);
+              skyWeather.registerBuildingWindowMaterial(mat);
+            }
+            if (n.includes('Main') || n.includes('Plinth') || n.includes('tripo') || n.includes('meshes')) {
+              applyArchitecturalMicroDetail(mat, 0.48, 0.52);
+            }
           }
         });
         root.add(col);
