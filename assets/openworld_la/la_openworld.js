@@ -33,8 +33,7 @@
 
   // Zero-Clone 5-Style Downtown & Capitol Skyline Plan (NO adjacent tower repeats the same model!)
   const SKYSCRAPER_SLOTS = [
-    // West Downtown North Block
-    { id: 'sky_wd_n1', style: 'crown',   x: -298, z:  -58, rotY: 0,             sXZ: 0.98, sY: 0.96 },
+    // West Downtown North & South Blocks (North half x=[-368,-228], z=[-114,+10] dedicated to Concentrated AI Data Centres & Robotics Labs!)
     { id: 'sky_wd_n2', style: 'terrace', x: -298, z:   42, rotY: Math.PI / 2,   sXZ: 1.02, sY: 1.00 },
     // West Downtown South Block (behind Auto City — Sail + Diamond!)
     { id: 'sky_wd_s1', style: 'sail',    x: -298, z:  198, rotY: Math.PI / 2,   sXZ: 1.00, sY: 0.98 },
@@ -43,6 +42,7 @@
     { id: 'sky_fw_1',  style: 'terrace', x: -448, z:  196, rotY: Math.PI / 2,   sXZ: 1.04, sY: 1.04 },
     { id: 'sky_fw_2',  style: 'wave',    x: -448, z:   44, rotY: 0,             sXZ: 0.98, sY: 0.95 },
     { id: 'sky_fw_3',  style: 'crown',   x: -448, z:  -58, rotY: Math.PI / 2,   sXZ: 0.95, sY: 0.92 },
+    { id: 'sky_wd_n1', style: 'crown',   x: -448, z:  296, rotY: Math.PI / 2,   sXZ: 0.98, sY: 0.96 },
     // SW Figueroa Block (south of Auto City)
     { id: 'sky_sw_1',  style: 'wave',    x: -118, z:  304, rotY: Math.PI,       sXZ: 0.96, sY: 0.96 },
     // SE Figueroa Corporate Block
@@ -56,18 +56,19 @@
     { id: 'sky_ec_3',  style: 'sail',    x:  532, z: -198, rotY: -Math.PI / 2,  sXZ: 0.96, sY: 0.94 },
   ];
 
-  // 10 GPU-Instanced Mid-Rise LA Street-Level Retail & Cafe Urban Infill Blocks (ONLY 5 draw calls total!)
-  const MIDRISE_SLOTS = [
-    { x:   42, z: 222, rotY: -Math.PI / 2 },
-    { x:   42, z: 292, rotY: -Math.PI / 2 },
-    { x:   42, z: 454, rotY: -Math.PI / 2 },
-    { x:  112, z: 152, rotY: Math.PI },
-    { x: -298, z: 152, rotY: Math.PI },
-    { x: -246, z: -10, rotY: Math.PI / 2 },
-    { x: -246, z:  92, rotY: Math.PI / 2 },
-    { x:  108, z: 390, rotY: Math.PI },
-    { x: -298, z: 400, rotY: Math.PI },
-    { x: -298, z: 472, rotY: 0 },
+  // Priority #3: Concentrated Silicon Valley AI Data Centres, Autonomous Robotics Labs & Elevated Tech Skybridges
+  // Directly across Olympic Blvd (z=-126) from Colossal NVIDIA Global HQ & Apple Park — ALL 10 illogical blank mid-rises REMOVED!
+  const TECH_DATACENTRE_SLOTS = [
+    { id: 'nv_dc_01', x: -263, z: -84, rotY: Math.PI }, // Facing North directly toward NVIDIA Endeavor across Olympic Blvd!
+    { id: 'nv_dc_02', x: -335, z: -84, rotY: Math.PI }, // Facing North toward NVIDIA West & Apple Park!
+  ];
+  const TECH_ROBOTICS_SLOTS = [
+    { id: 'groot_lab_01', x: -263, z: -26, rotY: 0 },   // Facing South onto West Tech Innovation Plaza!
+    { id: 'groot_lab_02', x: -335, z: -26, rotY: 0 },   // Facing South onto West Skyline Tech Courtyard!
+  ];
+  const TECH_SKYBRIDGE_SLOTS = [
+    { id: 'tech_bridge_01', x: -242, z: -126, rotY: 0, sZ: 1.04 }, // Soars over Olympic Blvd linking Massive NVIDIA HQ <-> AI Data Centre 01 East Pier!
+    { id: 'tech_bridge_02', x: -314, z: -126, rotY: 0, sZ: 1.04 }, // Soars over Olympic Blvd linking Apple Park / Tech Valley <-> AI Data Centre 02 East Pier!
   ];
 
   // 4 Ultra-HD 7-Eleven Corner Flagship Convenience Shops (ONLY 8 draw calls total!)
@@ -80,7 +81,6 @@
 
   // Remaining Reserved Future Master-Planned City Parcels
   const CITY_PARCELS = [
-    { id: 'lot_fw_south', x: -448, z: 296, w: 80, d: 80, district: 'West Skyline' },
     { id: 'lot_fe_south', x:  532, z: 380, w: 82, d: 84, district: 'East Basin' },
     { id: 'lot_w_expo',   x: -448, z: 438, w: 84, d: 78, district: 'West Exposition' },
   ];
@@ -721,11 +721,17 @@
       const hz = 22.5 * s.sXZ;
       solidAABBs.push({ minX: s.x - hx, maxX: s.x + hx, minZ: s.z - hz, maxZ: s.z + hz });
     });
-    MIDRISE_SLOTS.forEach(m => {
-      const rot90 = Math.abs(Math.sin(m.rotY)) > 0.7;
-      const hx = rot90 ? 11.2 : 18.8;
-      const hz = rot90 ? 18.8 : 11.2;
-      solidAABBs.push({ minX: m.x - hx, maxX: m.x + hx, minZ: m.z - hz, maxZ: m.z + hz });
+    TECH_DATACENTRE_SLOTS.forEach(dc => {
+      solidAABBs.push({ minX: dc.x - 27.5, maxX: dc.x + 27.5, minZ: dc.z - 19.5, maxZ: dc.z + 19.5 });
+    });
+    TECH_ROBOTICS_SLOTS.forEach(rb => {
+      solidAABBs.push({ minX: rb.x - 26.5, maxX: rb.x + 26.5, minZ: rb.z - 19.5, maxZ: rb.z + 19.5 });
+    });
+    // Skybridge sidewalk piers ONLY (Olympic Blvd roadway z in [-137, -115] stays 100% open & drivable!)
+    TECH_SKYBRIDGE_SLOTS.forEach(sb => {
+      const py = 17.5 * (sb.sZ || 1.0);
+      solidAABBs.push({ minX: sb.x - 4.8, maxX: sb.x + 4.8, minZ: sb.z - py - 1.6, maxZ: sb.z - py + 1.6 });
+      solidAABBs.push({ minX: sb.x - 4.8, maxX: sb.x + 4.8, minZ: sb.z + py - 1.6, maxZ: sb.z + py + 1.6 });
     });
     SHOP711_SLOTS.forEach(sh => {
       solidAABBs.push({ minX: sh.x - 9.2, maxX: sh.x + 9.2, minZ: sh.z - 7.5, maxZ: sh.z + 7.5 });
@@ -1561,10 +1567,8 @@
         SKYSCRAPER_SLOTS.forEach(s => {
           allPads.push({ x: s.x, z: s.z, w: 64 * s.sXZ, d: 66 * s.sXZ });
         });
-        MIDRISE_SLOTS.forEach(m => {
-          const rot90 = Math.abs(Math.sin(m.rotY)) > 0.7;
-          allPads.push({ x: m.x, z: m.z, w: rot90 ? 28 : 44, d: rot90 ? 44 : 28 });
-        });
+        // Unified Silicon Valley AI Data Centre & Autonomous Robotics Superblock Esplanade
+        allPads.push({ x: -299, z: -55, w: 140, d: 114 });
         CITY_PARCELS.forEach(p => {
           allPads.push({ x: p.x, z: p.z, w: p.w, d: p.d });
         });
@@ -1667,7 +1671,8 @@
           if (gx > 105 && gx < 199 && gz > -75 && gz < 75) continue;
           if (gx > -196 && gx < -20 && gz > 388 && gz < 524) continue;
           if (gx > -162 && gx < -12 && gz > 138 && gz < 270) continue;
-          if (gx > -395 && gx < -78 && gz > -312 && gz < -170) continue;
+          if (gx > -465 && gx < -52 && gz > -316 && gz < -165) continue; // Massive NVIDIA HQ + Apple Park
+          if (gx > -372 && gx < -226 && gz > -115 && gz < 8) continue;    // Concentrated AI Data Centres & Robotics Superblock!
           if (gx > 145 && gx < 415 && gz > -266 && gz < -170) continue;
           if (gx > 316 && gx < 404 && gz > 176 && gz < 260) continue;
           if (Math.abs(gx) < 18.5) continue;
@@ -1786,7 +1791,10 @@
         'skyscraper_terrace.glb',
         'skyscraper_crown.glb',
         'skyscraper_sail.glb',
-        'la_midrise_retail.glb',
+        // Priority #3: Concentrated AI Data Centres, Autonomous Robotics Lab & Elevated Tech Skybridges!
+        'la_ai_datacentre.glb',
+        'la_robotics_centre.glb',
+        'la_tech_skybridge.glb',
         // AAA Leisure & Sports Facilities: Aquatics Swimming Pools, Country Park Waterfall/Fountain, Sports Centre & 400m Track!
         'la_aquatics_complex.glb',
         'la_waterfall_park.glb',
@@ -2283,20 +2291,68 @@
         root.add(skyInst);
       });
 
-      if (loadedMap['la_midrise_retail.glb']) {
-        const mrMats = MIDRISE_SLOTS.map(m => makeTransformMatrix(m.x, 0.05, m.z, m.rotY, 1.0));
-        const mrInst = buildInstancedFromGLB(loadedMap['la_midrise_retail.glb'].scene, mrMats, (mat, name) => {
-          if (name.includes('GlassWindows')) {
-            mat.envMapIntensity = 1.55;
-            mat.emissive = new THREE.Color(0xffeec8);
-            skyWeather.registerBuildingWindowMaterial(mat);
-          } else if (name.includes('ShopfrontGlow')) {
-            mat.emissive = new THREE.Color(0xfff4d8);
-            mat.emissiveIntensity = 0.42;
+      // Priority #3: Mount Concentrated Silicon Valley AI Data Centres, Autonomous Robotics Labs & Astra Tech Skybridges!
+      if (loadedMap['la_ai_datacentre.glb']) {
+        const dcMats = TECH_DATACENTRE_SLOTS.map(d => makeTransformMatrix(d.x, 0.05, d.z, d.rotY, 1.0));
+        const dcInst = buildInstancedFromGLB(loadedMap['la_ai_datacentre.glb'].scene, dcMats, (mat, name) => {
+          const mn = (mat.name || name || '');
+          if (mn.includes('ClearGlass')) {
+            mat.envMapIntensity = 2.15;
+            mat.depthWrite = false;
+            mat.side = THREE.DoubleSide;
+          } else if (mn.includes('ChromePipes')) {
+            mat.envMapIntensity = 2.05;
+          } else if (mn.includes('LED')) {
+            skyWeather.registerStadiumGlowMaterial(mat);
+          } else if (mn.includes('InteriorBright')) {
+            mat.emissive = new THREE.Color(0xd8eeff);
+            mat.emissiveIntensity = 0.25;
+          } else {
+            mat.envMapIntensity = 1.28;
           }
         });
-        mrInst.name = 'LA28_Midrise_Street_Retail';
-        root.add(mrInst);
+        dcInst.name = 'LA28_SiliconValley_AI_DataCentres';
+        root.add(dcInst);
+      }
+      if (loadedMap['la_robotics_centre.glb']) {
+        const rbMats = TECH_ROBOTICS_SLOTS.map(r => makeTransformMatrix(r.x, 0.05, r.z, r.rotY, 1.0));
+        const rbInst = buildInstancedFromGLB(loadedMap['la_robotics_centre.glb'].scene, rbMats, (mat, name) => {
+          const mn = (mat.name || name || '');
+          if (mn.includes('ClearGlass')) {
+            mat.envMapIntensity = 2.15;
+            mat.depthWrite = false;
+            mat.side = THREE.DoubleSide;
+          } else if (mn.includes('BrushedChrome') || mn.includes('AeroWhite')) {
+            mat.envMapIntensity = 1.75;
+          } else if (mn.includes('LED')) {
+            skyWeather.registerStadiumGlowMaterial(mat);
+          } else if (mn.includes('CleanroomFloor') || mn.includes('WarmOak')) {
+            mat.emissiveIntensity = 0.22;
+          } else {
+            mat.envMapIntensity = 1.20;
+          }
+        });
+        rbInst.name = 'LA28_SiliconValley_Robotics_Labs';
+        root.add(rbInst);
+      }
+      if (loadedMap['la_tech_skybridge.glb']) {
+        const sbMats = TECH_SKYBRIDGE_SLOTS.map(b => makeNonUniformMatrix(b.x, 0.05, b.z, b.rotY, 1.0, 1.0, b.sZ || 1.0));
+        const sbInst = buildInstancedFromGLB(loadedMap['la_tech_skybridge.glb'].scene, sbMats, (mat, name) => {
+          const mn = (mat.name || name || '');
+          if (mn.includes('ClearGlass')) {
+            mat.envMapIntensity = 2.10;
+            mat.depthWrite = false;
+            mat.side = THREE.DoubleSide;
+          } else if (mn.includes('BrushedTitanium')) {
+            mat.envMapIntensity = 1.85;
+          } else if (mn.includes('LED')) {
+            skyWeather.registerStadiumGlowMaterial(mat);
+          } else {
+            mat.envMapIntensity = 1.25;
+          }
+        });
+        sbInst.name = 'LA28_Olympic_Tech_Skybridges';
+        root.add(sbInst);
       }
 
       // 6H. GPU-Instanced Washingtonia Fan Palms + Botanical California Oaks, Purple Jacarandas & Riverside Weeping Willows!
@@ -2581,8 +2637,9 @@
     function getDistrictLabel(x, z) {
       if (z < -435) return '⛰️ GRIFFITH HILLTOP OVERLOOK • LA28 HOLLYWOOD';
       if (z < -205 && Math.abs(x) < 72) return '🛣️ HILLTOP OVERLOOK DRIVE • LA28';
-      if (x < -220 && z < -140) return '🍎 APPLE PARK SPACESHIP CAMPUS • SILICON VALLEY';
-      if (x >= -220 && x < -65 && z < -140) return '🟢 NVIDIA ENDEAVOR & VOYAGER HQ • TECH VALLEY';
+      if (x < -280 && z < -140) return '🍎 APPLE PARK SPACESHIP CAMPUS • SILICON VALLEY';
+      if (x >= -280 && x < -45 && z < -140) return '🟢 NVIDIA ENDEAVOR & VOYAGER HQ • TECH VALLEY';
+      if (x > -375 && x < -222 && z > -118 && z < 8) return '🤖 SILICON VALLEY • AI DATA CENTRES & ROBOTICS LAB';
       if (x > 135 && x < 430 && z < -140) return '🎓 CAMBRIDGE UNIVERSITY RIVERSIDE • KING\'S & TRINITY';
       if (x > 304 && x < 445 && z > 140 && z < 320) return '🎓 CAMBRIDGE UNIVERSITY • PETERHOUSE RIVERSIDE';
       if (x > 225 && x < 465 && z > -132 && z < 132) return '🏛️ GRAND RIVER CAPITOL • HUNGARIAN PARLIAMENT';
@@ -2688,6 +2745,28 @@
       ctx.lineWidth = 1.4;
       ctx.fillRect(toMX(-268), toMY(-308), 212 * scale, 140 * scale);
       ctx.strokeRect(toMX(-268), toMY(-308), 212 * scale, 140 * scale);
+      // Priority #3: Concentrated AI Data Centres, Autonomous Robotics Labs & Olympic Tech Skybridges!
+      ctx.fillStyle = 'rgba(132, 204, 22, 0.85)';
+      ctx.strokeStyle = '#22d3ee';
+      ctx.lineWidth = 1.1;
+      TECH_DATACENTRE_SLOTS.forEach(d => {
+        ctx.fillRect(toMX(d.x - 26), toMY(d.z - 18), 52 * scale, 36 * scale);
+        ctx.strokeRect(toMX(d.x - 26), toMY(d.z - 18), 52 * scale, 36 * scale);
+      });
+      ctx.fillStyle = 'rgba(6, 182, 212, 0.88)';
+      ctx.strokeStyle = '#e0f2fe';
+      TECH_ROBOTICS_SLOTS.forEach(r => {
+        ctx.fillRect(toMX(r.x - 25), toMY(r.z - 18), 50 * scale, 36 * scale);
+        ctx.strokeRect(toMX(r.x - 25), toMY(r.z - 18), 50 * scale, 36 * scale);
+      });
+      ctx.strokeStyle = '#38bdf8';
+      ctx.lineWidth = 2.6;
+      TECH_SKYBRIDGE_SLOTS.forEach(b => {
+        ctx.beginPath();
+        ctx.moveTo(toMX(b.x), toMY(b.z - 36));
+        ctx.lineTo(toMX(b.x), toMY(b.z + 36));
+        ctx.stroke();
+      });
 
       // 3 Cambridge University Riverside Colleges (Heritage Amber-Gold Quads!)
       ctx.fillStyle = 'rgba(217, 119, 6, 0.85)';
