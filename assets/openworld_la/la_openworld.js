@@ -104,15 +104,16 @@
 
   function terrainHeight(x, z) {
     if (z >= -210) return 0.0;
-    // Keep Silicon Valley Tech Campus (x < -68, z > -328), Cambridge University & Grand River Valley (x > 78, z > -328)
-    // 100% dead-flat at Y = 0.0 so monumental campuses sit flush with zero slope clipping!
+    // Keep Silicon Valley Tech Metropolis (x < -45, z > -348), Cambridge University & Grand River Valley (x > 78, z > -328)
+    // 100% dead-flat at Y = 0.0 so colossal Parliament-scale NVIDIA HQ, Data Centres & Apple Park sit flush!
     const tSpurZ = smoothstep(-210, -455, z);
-    const spurMask = Math.exp(-(x * x) / (64.0 * 64.0));
-    const tFarNorth = smoothstep(-328, -515, z);
+    const spurMask = Math.exp(-(x * x) / (56.0 * 56.0));
+    const techFlat = (x < -45 && z > -348) ? smoothstep(-348, -328, z) : 0.0;
+    const tFarNorth = smoothstep(-345, -515, z);
     const wideRidgeMask = Math.exp(-(x * x) / (285.0 * 285.0));
     const riverFlat = 1.0 - Math.exp(-Math.pow((x - RIVER_CX) / 48.0, 2));
 
-    const hillSpur = tSpurZ * 36.0 * spurMask;
+    const hillSpur = tSpurZ * 36.0 * spurMask * (1.0 - techFlat);
     const hillWide = tFarNorth * 34.0 * wideRidgeMask * riverFlat;
     const baseHill = Math.max(hillSpur, hillWide);
 
@@ -670,7 +671,7 @@
         { id: 'stadium',    label: '🏟️ LA28 奧運場館',      x: 8.5,     z: 63.0,    yaw: -0.42,           walkX: 4.2,     walkZ: 65.2 },
         { id: 'parliament', label: '🏛️ 河畔匈牙利國會大廈',  x: 238.0,   z: 42.0,    yaw: -Math.PI * 0.48, walkX: 238.0,   walkZ: 52.0 },
         { id: 'cambridge',  label: '🎓 劍橋大學河畔校區',    x: 242.0,   z: -126.0,  yaw: Math.PI * 0.78,  walkX: 242.0,   walkZ: -158.0 },
-        { id: 'tech',       label: '💻 Apple & NVIDIA 總部', x: -206.0,  z: -126.0,  yaw: Math.PI * 0.85,  walkX: -206.0,  walkZ: -162.0 },
+        { id: 'tech',       label: '💻 NVIDIA & Apple 總部', x: -162.0,  z: -126.0,  yaw: Math.PI,         walkX: -162.0,  walkZ: -158.0 },
         { id: 'pools',      label: '🏊 奧運水上泳池中心',    x: 204.0,   z: 36.0,    yaw: Math.PI * 0.52,  walkX: 194.0,   walkZ: 42.0 },
         { id: 'park',       label: '🏞️ 瀑布郊野公園與噴泉',  x: -146.0,  z: 112.0,   yaw: Math.PI,         walkX: -146.0,  walkZ: 46.0 },
         { id: 'sports',     label: '🏃 運動中心與400m跑道',  x: -108.0,  z: 360.0,   yaw: 0.0,             walkX: -108.0,  walkZ: 382.0 },
@@ -680,12 +681,12 @@
       ],
     };
 
-    // Static collision shapes (Stadium, Parliament, 3 Cambridge Colleges, Apple Park, NVIDIA, Auto City,
+    // Static collision shapes (Stadium, Parliament, 3 Cambridge Colleges, Apple Park, Massive NVIDIA HQ, Auto City,
     // Grand River keeping 3 Bridges 100% drivable, Waterfall Cliff, 4× 7-Eleven, 14 Skyscrapers & 10 Mid-Rises!)
     const solidEllipses = [
       { cx: 0, cz: -4, rx: 56.5, rz: 43.0 },        // LA28 Olympic Stadium
-      { cx: -325, cz: -242, rx: 63.0, rz: 63.0 },   // Apple Park Spaceship Ring
-      { cx: -247, cz: -242, rx: 14.0, rz: 14.0 },   // Steve Jobs Theater
+      { cx: -388, cz: -242, rx: 63.0, rz: 63.0 },   // Apple Park Spaceship Ring
+      { cx: -310, cz: -242, rx: 14.0, rz: 14.0 },   // Steve Jobs Theater
       { cx: -146, cz: 14, rx: 9.6, rz: 9.6 },       // Country Park Classical Marble Fountain Basin
     ];
     const solidAABBs = [
@@ -700,8 +701,10 @@
       { minX: 323, maxX: 409, minZ: -261, maxZ: -175 }, // King's College & Chapel
       { minX: 153, maxX: 231, minZ: -257, maxZ: -179 }, // Trinity College Great Gate & Court
       { minX: 324, maxX: 396, minZ:  183, maxZ:  253 }, // Peterhouse
-      // NVIDIA Endeavor & Voyager Geodesic HQ
-      { minX: -199, maxX: -85, minZ: -275, maxZ: -201 },
+      // MASSIVE Parliament-Scale NVIDIA Global HQ (Endeavor West Wing & Voyager East Wing — front basalt monument plaza remains walkable!)
+      { minX: -262, maxX: -175, minZ: -292, maxZ: -196 }, // Endeavor West Wing
+      { minX: -149, maxX:  -62, minZ: -292, maxZ: -196 }, // Voyager East Wing
+      { minX: -182, maxX: -142, minZ: -186, maxZ: -178 }, // Giant 3D NVIDIA Monument Wall
       // Auto City Futuristic Car Showroom core
       { minX: -148, maxX: -76, minZ: 169, maxZ: 241 },
       // West Grand Country Park 18m Granite Waterfall Cliff + Lagoon Core
@@ -2057,21 +2060,21 @@
         root.add(col);
       });
 
-      // 6E-3. Mount SILICON VALLEY TECH CAMPUS: Apple Park Spaceship Ring + NVIDIA Endeavor & Voyager HQ!
+      // 6E-3. Mount SILICON VALLEY TECH CAMPUS: Ultra Apple Park + COLOSSAL Parliament-Scale NVIDIA Global HQ!
       if (loadedMap['apple_park_hq.glb']) {
         const apple = loadedMap['apple_park_hq.glb'].scene;
         apple.name = 'LA28_Apple_Park_HQ';
-        apple.position.set(-325, 0.05, -242);
+        apple.position.set(-388, 0.05, -242);
         apple.traverse(ch => {
           if (!ch.isMesh || !ch.material) return;
           const n = ch.name || '';
           const mat = ch.material;
           if (n.includes('Glass')) {
-            mat.envMapIntensity = 1.88;
+            mat.envMapIntensity = 2.05;
             mat.depthWrite = false;
             mat.side = THREE.DoubleSide;
           } else if (n.includes('WhiteCanopy') || n.includes('Solar')) {
-            mat.envMapIntensity = 1.35;
+            mat.envMapIntensity = 1.38;
           } else if (n.includes('Interior')) {
             mat.emissive = new THREE.Color(0xfff6e0);
             mat.emissiveIntensity = 0.14;
@@ -2082,22 +2085,28 @@
       if (loadedMap['nvidia_hq.glb']) {
         const nv = loadedMap['nvidia_hq.glb'].scene;
         nv.name = 'LA28_NVIDIA_HQ';
-        nv.position.set(-142, 0.05, -238);
+        nv.position.set(-162, 0.05, -238);
         nv.traverse(ch => {
           if (!ch.isMesh || !ch.material) return;
           const n = ch.name || '';
           const mat = ch.material;
           if (n.includes('ClearGlass')) {
-            mat.envMapIntensity = 1.85;
+            mat.envMapIntensity = 2.20;
             mat.depthWrite = false;
             mat.side = THREE.DoubleSide;
-          } else if (n.includes('GreenLED') || n.includes('Sign_LED')) {
+          } else if (n.includes('ReflectingPool')) {
+            mat.envMapIntensity = 2.35;
+          } else if (n.includes('BrushedChrome')) {
+            mat.envMapIntensity = 2.05;
+          } else if (n.includes('Titanium')) {
+            mat.envMapIntensity = 1.42;
+          } else if (n.includes('GreenLED') || n.includes('WarmAtriumLED') || n.includes('MediaWall_LED') || n.includes('Pylons_LED') || n.includes('GB200Racks_LED')) {
             skyWeather.registerStadiumGlowMaterial(mat);
-          } else if (n.includes('Interior')) {
+          } else if (n.includes('AtriumOak')) {
             mat.emissive = new THREE.Color(0xfff2d8);
-            mat.emissiveIntensity = 0.16;
+            mat.emissiveIntensity = 0.18;
           } else {
-            mat.envMapIntensity = 1.20;
+            mat.envMapIntensity = 1.15;
           }
         });
         root.add(nv);
@@ -2348,9 +2357,9 @@
           [-188, -76], [-186, -42], [-188, -10], [-186, 36], [-178, 62],
           [-108, -76], [-104, -44], [-106, -12], [-108, 38], [-114, 64],
           [-168, -22], [-124, -22], [-168, 48], [-124, 48], [-146, 74],
-          // Apple Park & NVIDIA Silicon Valley California Oak Parkland!
-          [-396, -182], [-396, -242], [-396, -296], [-264, -166], [-222, -172],
-          [-216, -298], [-142, -182], [-88, -184], [-72, -238], [-82, -292],
+          // Apple Park & Massive NVIDIA Silicon Valley California Oak Parkland (cleanly flanking campuses!)
+          [-468, -182], [-468, -242], [-468, -296], [-288, -162], [-288, -304],
+          [-42, -182], [-42, -238], [-42, -296], [-266, -152], [-58, -152],
           // Sports Centre perimeter & Riverside Park
           [-196, 412], [-196, 468], [-196, 512], [-20, 424], [-20, 488],
           [346, 396], [388, 422], [388, 476], [346, 496],
@@ -2365,7 +2374,7 @@
         // Iconic Purple-Blooming LA Jacarandas in Country Park, Tech Campus, Aquatics & Figueroa Boulevards!
         [
           [-172, 14], [-120, 14], [-164, -56], [-128, -56], [-134, 86], [-158, 86],
-          [-286, -160], [-180, -166], [-108, -166], [-368, -162],
+          [-286, -152], [-48, -152], [-424, -158],
           [102, -52], [102, 52], [102, 0], [198, -76], [198, 76],
           [-68, 392], [-148, 392], [332, 414], [332, 478],
           [424, -152], [424, 152], [142, -162], [142, -264],
@@ -2672,10 +2681,13 @@
       // Apple Park Spaceship Ring (White Ring!)
       ctx.strokeStyle = '#f8fafc';
       ctx.lineWidth = 3.0;
-      ctx.beginPath(); ctx.arc(toMX(-325), toMY(-242), 54 * scale, 0, Math.PI * 2); ctx.stroke();
-      // NVIDIA HQ (Neon #76B900 Green Badge!)
-      ctx.fillStyle = 'rgba(118, 185, 0, 0.88)';
-      ctx.fillRect(toMX(-196), toMY(-274), 108 * scale, 72 * scale);
+      ctx.beginPath(); ctx.arc(toMX(-388), toMY(-242), 54 * scale, 0, Math.PI * 2); ctx.stroke();
+      // COLOSSAL Parliament-Scale NVIDIA Global HQ (Neon #76B900 Green Monument Badge!)
+      ctx.fillStyle = 'rgba(118, 185, 0, 0.90)';
+      ctx.strokeStyle = '#ecfccb';
+      ctx.lineWidth = 1.4;
+      ctx.fillRect(toMX(-268), toMY(-308), 212 * scale, 140 * scale);
+      ctx.strokeRect(toMX(-268), toMY(-308), 212 * scale, 140 * scale);
 
       // 3 Cambridge University Riverside Colleges (Heritage Amber-Gold Quads!)
       ctx.fillStyle = 'rgba(217, 119, 6, 0.85)';
