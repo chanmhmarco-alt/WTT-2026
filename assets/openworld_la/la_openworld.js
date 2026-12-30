@@ -855,6 +855,7 @@
     const teslaPaintTextures = {};
     const displayTurntables = [];
     let autoCityRingMesh = null;
+    let fxParticles = null;
 
     // Shared real-time water uniforms (Grand River, Aquatics Caustics Pools, 18m Waterfall & Classical Fountain!)
     const waterUniforms = {
@@ -874,6 +875,8 @@
       stadiumLedTex: null,
       cauldronFlame: null,
       portalGlowMesh: null,
+      fxParticles: null,
+      racingGhostMode: false,
       grassTimeUniform: { value: 0 },
       grassWindUniform: { value: 0.35 },
       palmGroup: null,
@@ -3643,6 +3646,12 @@
         );
       }
 
+      // Step 4 Desktop GPU Instanced Particle FX (Fountain Spray, Waterfall Mist, Drifting Petals + Racing Nitro/Smoke Hooks!)
+      if (!fxParticles && window.WTTLAFXParticles) {
+        fxParticles = window.WTTLAFXParticles.createFXParticles(root);
+        owState.fxParticles = fxParticles;
+      }
+
       owState.loaded = true;
       owState.loading = false;
     }
@@ -3932,7 +3941,7 @@
       waterUniforms.uNight.value = weatherInfo.nightFactor || 0.0;
 
       // 3. Step Active Hero Vehicle Physics with EXACT surfaceHeight Tire Grounding (ZERO sunken tires!)
-      const trafficResFn = cityTraffic ? cityTraffic.resolveTrafficCollision : null;
+      const trafficResFn = (!owState.racingGhostMode && cityTraffic) ? cityTraffic.resolveTrafficCollision : null;
       maybach.update(dt, nowSec, carInput, surfaceHeight, resolveWorldCollision, weatherInfo, owState.active, trafficResFn);
 
       // 4. Step LADOT Traffic Lights, Red-Light Camera, VIP Gate, Cones, Hydrants & Photo Spots!
@@ -3940,9 +3949,14 @@
       const activeVel = maybach.state.isDriving ? maybach.state.vel : actorVel;
       const interactRes = trafficInteract.update(dt, nowSec, activePos, activeVel, maybach.state.isDriving, surfaceHeight);
 
-      // 5. Step 36 Live Multi-Color AI Traffic Teslas with EXACT surfaceHeight Tire Grounding!
-      if (cityTraffic) {
+      // 5. Step 36 Live Multi-Color AI Traffic Teslas (paused cleanly during Asphalt Ghost Racing!)
+      if (cityTraffic && !owState.racingGhostMode) {
         cityTraffic.update(dt, nowSec, activePos, activeVel, trafficInteract.sigState, weatherInfo, surfaceHeight);
+      }
+
+      // 6. Step Step 4 GPU Particle FX (Imperial Fountain Spray, Waterfall Mist, Drifting Petals, Racing Nitro/Smoke!)
+      if (fxParticles) {
+        fxParticles.update(dt, nowSec, weatherInfo);
       }
 
       return {
@@ -3963,6 +3977,7 @@
       trafficInteract,
       maybach,
       cityTraffic,
+      getFxParticles: () => fxParticles,
       SKYSCRAPER_SLOTS,
       CITY_PARCELS,
       teslaPaintTextures,

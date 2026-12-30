@@ -18,7 +18,9 @@
   <script src="./assets/openworld_la/la_traffic_interact.js?v=20261230s1"></script>
   <script src="./assets/openworld_la/la_city_traffic.js?v=20261230s1"></script>
   <script src="./assets/openworld_la/maybach_controller.js?v=20261230s1"></script>
-  <script src="./assets/openworld_la/la_openworld.js?v=20261230s3"></script>
+  <script src="./assets/openworld_la/la_post_fx.js?v=20261230s4"></script>
+  <script src="./assets/openworld_la/la_fx_particles.js?v=20261230s4"></script>
+  <script src="./assets/openworld_la/la_openworld.js?v=20261230s4"></script>
   <style>
     @import url('https://fonts.googleapis.com/css2?family=Inter:wght@500;700;900&family=Noto+Sans+TC:wght@500;700;900&family=Orbitron:wght@600;800;900&display=swap');
     * { box-sizing: border-box; user-select: none; -webkit-user-select: none; }
@@ -236,8 +238,9 @@
           <span>⚔️</span> FIGHT! 開始巔峰對決
         </button>
         <button type="button" id="btn-lobby-openworld" onclick="enterOpenWorld(true)"
-          class="py-3 px-3.5 rounded-2xl font-black text-xs sm:text-sm bg-gradient-to-r from-sky-900 via-blue-800 to-cyan-700 hover:brightness-115 border-2 border-sky-300/75 text-white shadow-[0_0_20px_rgba(56,189,248,0.38)] transition flex items-center justify-center gap-1.5">
-          <span>🚘</span> LA28 自由城 Free City
+          class="py-3 px-3.5 rounded-2xl font-black text-xs sm:text-sm bg-gradient-to-r from-sky-900 via-blue-800 to-cyan-700 hover:brightness-115 border-2 border-sky-300/75 text-white shadow-[0_0_20px_rgba(56,189,248,0.38)] transition flex flex-wrap items-center justify-center gap-1.5">
+          <span>🚘</span> <span>LA28 自由城 Free City</span>
+          <span class="ow-mobile-badge hidden px-1.5 py-0.5 rounded-md bg-amber-400/95 text-slate-950 text-[9px] font-black tracking-tight">⚠️ PC 電腦版推薦</span>
         </button>
         <button type="button" onclick="enterExploreMode(true)"
           class="py-3 px-3.5 rounded-2xl font-black text-xs sm:text-sm bg-gradient-to-r from-indigo-900/90 via-fuchsia-900/80 to-amber-800/80 hover:brightness-110 border border-amber-300/55 text-white shadow-lg transition flex items-center justify-center gap-1.5">
@@ -275,9 +278,10 @@
         class="px-2.5 py-1 rounded-xl border border-fuchsia-400/45 bg-fuchsia-500/20 text-[10px] sm:text-[11px] font-black text-fuchsia-100 transition">
         🏟️ 切換場館
       </button>
-      <button type="button" onclick="enterOpenWorld(false)"
-        class="px-2.5 py-1 rounded-xl border border-sky-300/60 bg-sky-600/35 hover:bg-sky-500/45 text-[10px] sm:text-[11px] font-black text-sky-100 transition">
-        🌴 走出洛杉磯開放世界
+      <button type="button" id="btn-explore-openworld" onclick="enterOpenWorld(false)"
+        class="px-2.5 py-1 rounded-xl border border-sky-300/60 bg-sky-600/35 hover:bg-sky-500/45 text-[10px] sm:text-[11px] font-black text-sky-100 transition inline-flex items-center gap-1">
+        <span>🌴 走出洛杉磯開放世界</span>
+        <span class="ow-mobile-badge hidden px-1 py-0.5 rounded bg-amber-400/95 text-slate-950 text-[8px] font-black">⚠️ PC</span>
       </button>
       <button type="button" onclick="exitExploreMode()"
         class="px-3 py-1 rounded-xl bg-rose-600/90 hover:bg-rose-500 border border-rose-300/60 text-[10px] sm:text-[11px] font-black text-white shadow transition">
@@ -301,9 +305,35 @@
     <div class="wtt-glass rounded-3xl p-6 border border-sky-400/50 shadow-2xl max-w-sm w-[90vw] text-center space-y-3">
       <div class="text-2xl">🏛️🚘🏙️</div>
       <div class="text-base font-black text-white tracking-wide">載入 LA28 自由城 Free City...</div>
-      <div id="ow-load-status" class="text-xs text-sky-300 font-bold">準備國會大廈、未來車城、摩天大樓與 4 大超跑車隊</div>
+      <div id="ow-load-status" class="text-xs text-sky-300 font-bold">準備國會大廈、皇家花園、劍橋大學與豪華超跑車隊</div>
       <div class="w-full h-2.5 rounded-full bg-slate-800 overflow-hidden border border-white/15">
         <div id="ow-load-bar" class="h-full bg-gradient-to-r from-sky-400 via-blue-500 to-amber-400 transition-all duration-150" style="width:8%;"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- OPTION 1B: MOBILE & iPAD ZERO-LOAD PRE-CLICK WARNING GUARD MODAL (0 BYTES OPEN WORLD LOADED!) -->
+  <div id="ow-mobile-guard-modal" class="fixed inset-0 z-[70] hidden items-center justify-center bg-slate-950/88 backdrop-blur-md p-4">
+    <div class="wtt-glass rounded-3xl p-5 sm:p-6 border-2 border-amber-400/75 shadow-[0_0_40px_rgba(251,191,36,0.3)] max-w-md w-full text-center space-y-3.5">
+      <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-400/20 border border-amber-300/60 text-amber-200 text-[11px] font-black">
+        <span>🖥️</span> <span>電腦版 (Desktop WebGL) 專屬開放世界提示</span>
+      </div>
+      <div class="text-lg sm:text-xl font-black text-white leading-snug">
+        ⚠️ 偵測到手機 / iPad 裝置
+      </div>
+      <p class="text-xs sm:text-sm text-slate-200 leading-relaxed text-left bg-slate-900/75 rounded-2xl p-3.5 border border-white/10">
+        <b class="text-amber-300">LA28 自由城開放世界與極速賽車</b> 包含 4K 匈牙利國會大廈、劍橋大學、皇家花園、739 棵 3D 彩林與多輛高精細超跑，需要較大顯示記憶體與電腦瀏覽器效能。<br><br>
+        ✅ <b class="text-emerald-300">目前尚未載入任何開放世界檔案 (0 MB)</b>！為確保手機與 iPad 擁有 60 FPS 極致流暢體驗，建議直接遊玩 <b class="text-white">WTT 啟德 / LA28 乒乓球模式</b>。
+      </p>
+      <div class="flex flex-col gap-2 pt-1">
+        <button type="button" id="btn-mobile-guard-stay" onclick="closeMobileOpenWorldGuard()"
+          class="w-full py-3 px-4 rounded-2xl bg-gradient-to-r from-emerald-600 to-teal-500 hover:brightness-110 border-2 border-emerald-200/80 text-white font-black text-xs sm:text-sm shadow-xl transition">
+          🏓 返回流暢乒乓球模式 (不載入開放世界)
+        </button>
+        <button type="button" id="btn-mobile-guard-override" onclick="confirmMobileOpenWorldOverride()"
+          class="w-full py-2.5 px-4 rounded-2xl bg-slate-900/90 hover:bg-amber-950/60 border border-amber-400/50 text-amber-200 font-bold text-[11px] sm:text-xs transition">
+          ⚠️ 我明白風險，仍嘗試載入 (僅限高階 iPad Pro)
+        </button>
       </div>
     </div>
   </div>
@@ -347,7 +377,7 @@
         </div>
       </div>
 
-      <!-- Fast-Travel Chips & Camera/Music Bar (zero clipping on 1024px iPad & scroll-safe on portrait phones!) -->
+      <!-- Fast-Travel Chips & Camera/FX/Music Bar (zero clipping on 1024px iPad & scroll-safe on portrait phones!) -->
       <div class="pointer-events-auto flex items-center justify-start xl:justify-center gap-1 overflow-x-auto max-w-[97vw] px-2 py-1 rounded-full wtt-glass border border-white/15">
         <button type="button" onclick="teleportOpenWorld('stadium')" class="px-1.5 sm:px-2 py-0.5 rounded-full bg-white/10 hover:bg-white/20 text-[9px] sm:text-[10px] font-black text-amber-200 whitespace-nowrap shrink-0 transition">🏟️ 場館</button>
         <button type="button" onclick="teleportOpenWorld('parliament')" class="px-1.5 sm:px-2 py-0.5 rounded-full bg-rose-500/25 hover:bg-rose-500/40 border border-rose-300/45 text-[9px] sm:text-[10px] font-black text-amber-100 whitespace-nowrap shrink-0 transition">🏛️ 河畔國會</button>
@@ -360,6 +390,7 @@
         <button type="button" onclick="teleportOpenWorld('overlook')" class="px-1.5 sm:px-2 py-0.5 rounded-full bg-white/10 hover:bg-white/20 text-[9px] sm:text-[10px] font-black text-sky-200 whitespace-nowrap shrink-0 transition">⛰️ 山頂</button>
         <button type="button" onclick="teleportBackToMaybach()" class="px-1.5 sm:px-2 py-0.5 rounded-full bg-sky-500/25 hover:bg-sky-500/40 border border-sky-300/40 text-[9px] sm:text-[10px] font-black text-sky-100 whitespace-nowrap shrink-0 transition">🔑 座駕</button>
         <button type="button" id="ow-cam-btn" onclick="cycleOpenWorldCamera()" class="px-1.5 sm:px-2 py-0.5 rounded-full bg-purple-500/25 hover:bg-purple-500/40 border border-purple-300/40 text-[9px] sm:text-[10px] font-black text-purple-100 whitespace-nowrap shrink-0 transition">🎥 視角</button>
+        <button type="button" id="ow-btn-ultrafx" onclick="toggleOpenWorldUltraFX()" title="切換電腦版 HDR Bloom 泛光與動態模糊特效" class="px-1.5 sm:px-2 py-0.5 rounded-full bg-fuchsia-500/35 hover:bg-fuchsia-500/50 border border-fuchsia-300/70 text-[9px] sm:text-[10px] font-black text-fuchsia-100 whitespace-nowrap shrink-0 transition">✨ Ultra FX ON</button>
         <button type="button" id="ow-btn-music" onclick="toggleOpenWorldMusic()" class="px-1.5 sm:px-2 py-0.5 rounded-full bg-amber-500/25 hover:bg-amber-500/40 border border-amber-300/55 text-[9px] sm:text-[10px] font-black text-amber-100 whitespace-nowrap shrink-0 transition">🎵 BGM</button>
       </div>
     </div>
@@ -552,8 +583,8 @@
     <button type="button" onclick="toggleHudVisibility()" id="btn-hide-hud" class="wtt-glass px-2 xl:px-2.5 py-1 rounded-full text-[10px] font-bold text-slate-200 hover:bg-white/15 border border-white/20">
       👁 隱藏<span class="hidden xl:inline">介面 (H)</span>
     </button>
-    <button type="button" onclick="enterOpenWorld(false)" class="hud-auto-hide wtt-glass px-2 xl:px-2.5 py-1 rounded-full text-[10px] font-bold text-sky-200 hover:bg-white/15 border border-sky-400/50">
-      🚘 LA開放世界
+    <button type="button" id="btn-hud-openworld" onclick="enterOpenWorld(false)" class="hud-auto-hide wtt-glass px-2 xl:px-2.5 py-1 rounded-full text-[10px] font-bold text-sky-200 hover:bg-white/15 border border-sky-400/50 inline-flex items-center gap-1">
+      <span>🚘 LA開放世界</span><span class="ow-mobile-badge hidden px-1 rounded bg-amber-400/95 text-slate-950 text-[8px] font-black">⚠️PC</span>
     </button>
     <button type="button" onclick="enterExploreMode(false)" class="hud-auto-hide wtt-glass px-2 xl:px-2.5 py-1 rounded-full text-[10px] font-bold text-cyan-200 hover:bg-white/15 border border-cyan-400/40">
       🚶 漫步<span class="hidden xl:inline"> / 360°</span>
@@ -849,7 +880,7 @@
 
       <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
         <button type="button" onclick="rematchCurrent()" class="py-2.5 rounded-xl wtt-orange-grad font-black text-xs text-white">再戰一場</button>
-        <button type="button" onclick="document.getElementById('result-modal').classList.add('hidden'); enterOpenWorld(true);" class="py-2.5 rounded-xl bg-sky-600 hover:bg-sky-500 font-black text-xs text-white">🚘 自由城買車</button>
+        <button type="button" id="btn-result-openworld" onclick="enterOpenWorld(true);" class="py-2.5 rounded-xl bg-sky-600 hover:bg-sky-500 font-black text-xs text-white inline-flex items-center justify-center gap-1"><span>🚘 自由城買車</span><span class="ow-mobile-badge hidden px-1 rounded bg-amber-400/95 text-slate-950 text-[8px] font-black">⚠️PC</span></button>
         <button type="button" onclick="document.getElementById('result-modal').classList.add('hidden'); openCharSelect();" class="py-2.5 rounded-xl bg-cyan-700 hover:bg-cyan-600 font-black text-xs text-white">🎭 選角</button>
         <button type="button" onclick="openUpgradeModal(false)" class="py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 font-black text-xs">⚙️ 設定/升級</button>
       </div>
@@ -2089,6 +2120,11 @@
         lastInteract: null,
         prevPromptKey: '',
         modalOpen: false,
+        ultraFx: true,
+        mobileOverrideConfirmed: false,
+        pendingFromTitle: false,
+        nitroTier: 0,
+        shockwave: 0,
         touchInput: { gas: false, brake: false, left: false, right: false, drift: false },
         savedP1Pos: new THREE.Vector3(),
         savedP1Posture: 'RECEIVE_CROUCH',
@@ -3700,6 +3736,10 @@
 
     const openWorld = window.WTTLAOpenWorld
       ? window.WTTLAOpenWorld.create(scene, renderer, sfx, (t, s, d) => { if (typeof showBanner === 'function') showBanner(t, s, d); })
+      : null;
+
+    const owPostFX = (window.WTTLAPostFX && renderer && scene && camera)
+      ? window.WTTLAPostFX.createPostFX(renderer, scene, camera)
       : null;
 
     // Golden Emperor Boss Aura Ring (illuminates beneath Final Boss Liu Guoliang!)
@@ -7379,8 +7419,80 @@
       showBanner(on ? '🎵 Take Me Home, Country Roads' : '🔇 開放世界背景音樂已靜音', on ? 'John Denver 經典公路金曲循環播放中' : '隨時可點擊右上音樂鈕或按 M 重新開啟', 1.2);
     }
 
-    async function enterOpenWorld(fromTitle = false) {
+    function isMobileOrTabletDevice() {
+      try {
+        const ua = navigator.userAgent || '';
+        const uaMobile = /iPhone|iPad|iPod|Android|Mobile|Tablet|Silk|PlayBook/i.test(ua);
+        const iPadDesktopSpoof = (navigator.platform === 'MacIntel' && (navigator.maxTouchPoints || 0) > 1);
+        const coarseTouch = !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches && window.innerWidth <= 1200);
+        return uaMobile || iPadDesktopSpoof || coarseTouch;
+      } catch (e) {
+        return false;
+      }
+    }
+
+    function syncMobileOpenWorldBadges() {
+      const isMob = isMobileOrTabletDevice();
+      window.WTT_IS_MOBILE_OR_TABLET = isMob;
+      document.querySelectorAll('.ow-mobile-badge').forEach(el => {
+        el.classList.toggle('hidden', !isMob);
+      });
+    }
+    syncMobileOpenWorldBadges();
+    window.addEventListener('resize', syncMobileOpenWorldBadges);
+
+    function closeMobileOpenWorldGuard() {
+      const m = document.getElementById('ow-mobile-guard-modal');
+      if (m) { m.classList.add('hidden'); m.classList.remove('flex'); }
+    }
+
+    function confirmMobileOpenWorldOverride() {
+      closeMobileOpenWorldGuard();
+      state.openWorld.mobileOverrideConfirmed = true;
+      // Keep Post-FX off by default on overridden mobile/iPad to protect GPU memory
+      state.openWorld.ultraFx = false;
+      if (owPostFX) owPostFX.setEnabled(false);
+      syncOpenWorldUltraFXButton();
+      enterOpenWorld(state.openWorld.pendingFromTitle, true);
+    }
+
+    function syncOpenWorldUltraFXButton() {
+      const btn = document.getElementById('ow-btn-ultrafx');
+      if (!btn) return;
+      const on = !!(state.openWorld.ultraFx && owPostFX);
+      btn.textContent = on ? '✨ Ultra FX ON' : '✨ Ultra FX OFF';
+      btn.className = on
+        ? 'px-1.5 sm:px-2 py-0.5 rounded-full bg-fuchsia-500/35 hover:bg-fuchsia-500/50 border border-fuchsia-300/70 text-[9px] sm:text-[10px] font-black text-fuchsia-100 whitespace-nowrap shrink-0 transition'
+        : 'px-1.5 sm:px-2 py-0.5 rounded-full bg-slate-800/80 hover:bg-slate-700/80 border border-white/20 text-[9px] sm:text-[10px] font-black text-slate-300 whitespace-nowrap shrink-0 transition';
+    }
+
+    function toggleOpenWorldUltraFX(forceVal) {
+      if (!owPostFX) return;
+      state.openWorld.ultraFx = (typeof forceVal === 'boolean') ? forceVal : !state.openWorld.ultraFx;
+      owPostFX.setEnabled(state.openWorld.ultraFx);
+      syncOpenWorldUltraFXButton();
+      showBanner(
+        state.openWorld.ultraFx ? '✨ Desktop Ultra FX ON' : '⚡ Standard WebGL Mode',
+        state.openWorld.ultraFx ? '已開啟 HDR Bloom 泛光、噴泉粒子與極速動態模糊' : '已切換為標準渲染模式以節省 GPU 資源',
+        1.1
+      );
+    }
+
+    async function enterOpenWorld(fromTitle = false, forceMobileOverride = false) {
       if (!openWorld) return;
+
+      // OPTION 1B MOBILE & iPAD ZERO-LOAD GUARD: Intercept BEFORE loading ANY Open World GLB, texture, or BGM!
+      if (!forceMobileOverride && !state.openWorld.mobileOverrideConfirmed && isMobileOrTabletDevice()) {
+        state.openWorld.pendingFromTitle = !!fromTitle;
+        const guardModal = document.getElementById('ow-mobile-guard-modal');
+        if (guardModal) {
+          guardModal.classList.remove('hidden');
+          guardModal.classList.add('flex');
+        }
+        return;
+      }
+
+      document.getElementById('result-modal')?.classList.add('hidden');
       sfx.init();
       owBgm.enter();
       if (state.explore.active) exitExploreMode();
@@ -7392,6 +7504,8 @@
       ow.modalOpen = false;
       ow.savedP1Pos.copy(playerRig.pos);
       ow.savedP1Posture = playerRig.postureState;
+      if (owPostFX) owPostFX.setEnabled(!!ow.ultraFx);
+      syncOpenWorldUltraFXButton();
 
       document.getElementById('title-screen').classList.add('hidden');
       document.getElementById('top-left-hud').classList.add('hidden');
@@ -7804,7 +7918,18 @@
       const heading = isDrv ? car.state.yaw : (ow.camYaw + Math.PI);
       openWorld.drawMinimap(mmCvs, _owActorPos.x, _owActorPos.z, heading, isDrv);
 
-      renderer.render(scene, camera);
+      if (owPostFX && ow.ultraFx) {
+        const nf = (res && res.weatherInfo) ? (res.weatherInfo.nightFactor || 0) : 0;
+        const spdKmh = isDrv ? Math.abs(car.state.kmh || 0) : 0;
+        owPostFX.render({
+          nightFactor: nf,
+          speedKmh: spdKmh,
+          nitroTier: ow.nitroTier || 0,
+          shockwave: ow.shockwave || 0,
+        });
+      } else {
+        renderer.render(scene, camera);
+      }
     }
 
     function toggleFullscreen() {
