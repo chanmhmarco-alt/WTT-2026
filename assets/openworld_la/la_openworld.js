@@ -2414,7 +2414,21 @@
         owState.palmGroup = palmInst;
       }
 
-      // 6H-2. Lush Botanical Canopy Trees: California Live Oaks, Purple Jacarandas & Cambridge Weeping Willows (ONLY 6 DRAW CALLS!)
+      // 6H-2. Priority #6: Realistic Botanical Alpha-Leaf Trees (Oaks, Purple Jacarandas & Weeping Willows — ZERO Blob Spheres!)
+      const tuneBotanicalTreeMat = (mat, name) => {
+        const mn = (mat.name || name || '');
+        if (mn.includes('Alpha') || mn.includes('Foliage') || mn.includes('Blossom') || mn.includes('Frond')) {
+          mat.alphaTest = 0.42;
+          mat.transparent = false;
+          mat.depthWrite = true;
+          mat.side = THREE.DoubleSide;
+          mat.roughness = 0.72;
+          mat.metalness = 0.0;
+        } else {
+          mat.roughness = 0.85;
+          mat.metalness = 0.0;
+        }
+      };
       if (loadedMap['la_tree_oak.glb']) {
         const oakMats = [];
         const addOak = (x, z, sc = 1.15) => oakMats.push(makeTransformMatrix(x, terrainHeight(x, z), z, x * 0.7 + z * 0.3, sc));
@@ -2430,7 +2444,7 @@
           [-196, 412], [-196, 468], [-196, 512], [-20, 424], [-20, 488],
           [346, 396], [388, 422], [388, 476], [346, 496],
         ].forEach(([x, z], i) => addOak(x, z, 1.05 + (i % 4) * 0.16));
-        const oakInst = buildInstancedFromGLB(loadedMap['la_tree_oak.glb'].scene, oakMats);
+        const oakInst = buildInstancedFromGLB(loadedMap['la_tree_oak.glb'].scene, oakMats, tuneBotanicalTreeMat);
         oakInst.name = 'LA28_California_Oaks';
         root.add(oakInst);
       }
@@ -2445,7 +2459,7 @@
           [-68, 392], [-148, 392], [332, 414], [332, 478],
           [424, -152], [424, 152], [142, -162], [142, -264],
         ].forEach(([x, z], i) => addJac(x, z, 1.02 + (i % 3) * 0.15));
-        const jacInst = buildInstancedFromGLB(loadedMap['la_tree_jacaranda.glb'].scene, jacMats);
+        const jacInst = buildInstancedFromGLB(loadedMap['la_tree_jacaranda.glb'].scene, jacMats, tuneBotanicalTreeMat);
         jacInst.name = 'LA28_Purple_Jacarandas';
         root.add(jacInst);
       }
@@ -2463,7 +2477,7 @@
         }
         // Extra weeping willows right beside the Country Park Emerald Lagoon!
         [[-168, -42], [-124, -42], [-164, -26], [-128, -26]].forEach(([x, z]) => addWil(x, z, 1.08));
-        const wilInst = buildInstancedFromGLB(loadedMap['la_tree_willow.glb'].scene, wilMats);
+        const wilInst = buildInstancedFromGLB(loadedMap['la_tree_willow.glb'].scene, wilMats, tuneBotanicalTreeMat);
         wilInst.name = 'LA28_Riverside_Willows';
         root.add(wilInst);
       }
