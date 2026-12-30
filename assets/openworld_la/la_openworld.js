@@ -2042,10 +2042,12 @@
       'la_natural_rock.glb', 'la_royal_fountain.glb', 'la_ornate_bridge.glb',
       'la_waterfall_park.glb', 'la_river_bridge.glb',
       'la_bush_sunflower.glb', 'la_bush_purple_flower.glb', 'la_tree_jewel.glb',
+      'rolls_royce_spectre_rigged.glb', 'porsche_911_gt3rs_rigged.glb',
+      'lamborghini_revuelto_rigged.glb', 'bugatti_chiron_rigged.glb',
     ]);
     function loadGLB(loader, filename) {
       return new Promise((resolve, reject) => {
-        const qs = TRIPO_V7_FILES.has(filename) ? '?v=20261230s3' : '';
+        const qs = TRIPO_V7_FILES.has(filename) ? '?v=20261230s5' : '';
         loader.load(ASSET_BASE + filename + qs, (gltf) => {
           // Desktop Computer WebGL Quality Unlock: max 16x anisotropic filtering on all PBR maps!
           if (gltf && gltf.scene) {
@@ -2104,11 +2106,15 @@
       const texLoader = new THREE.TextureLoader();
 
       const manifest = [
-        // Core Hero Vehicles & Redesigned LA28 Arena
+        // Core 8-Car Hero Luxury & Hypercar Fleet + Redesigned LA28 Arena
         'maybach_s680_rigged.glb',
         'tesla_juniper_rigged.glb',
         'ferrari_sf90_rigged.glb',
         'sf90_la28_gt3_rigged.glb',
+        'rolls_royce_spectre_rigged.glb',
+        'porsche_911_gt3rs_rigged.glb',
+        'lamborghini_revuelto_rigged.glb',
+        'bugatti_chiron_rigged.glb',
         'tesla_traffic.glb',
         'la28_stadium_exterior.glb',
         // Street Props, Tripo Botanical Trees, Bushes & 3D Boulevard Hardware
@@ -2187,13 +2193,43 @@
         }),
       ]);
 
-      // 6A. Clone Outdoor Auto City Display Pedestal Cars BEFORE registering hero fleet
+      // 6A. Clone Auto City Showroom 7-Turntable Hypercar Showcase & Step 6 Racing Ghost Rival Templates BEFORE registering hero fleet!
+      owState.carTemplates = {};
+      [
+        ['maybach',    'maybach_s680_rigged.glb'],
+        ['tesla',      'tesla_juniper_rigged.glb'],
+        ['ferrari',    'ferrari_sf90_rigged.glb'],
+        ['gt3',        'sf90_la28_gt3_rigged.glb'],
+        ['spectre',    'rolls_royce_spectre_rigged.glb'],
+        ['porsche911', 'porsche_911_gt3rs_rigged.glb'],
+        ['revuelto',   'lamborghini_revuelto_rigged.glb'],
+        ['chiron',     'bugatti_chiron_rigged.glb'],
+      ].forEach(([vid, fn]) => {
+        if (loadedMap[fn] && loadedMap[fn].scene) {
+          owState.carTemplates[vid] = loadedMap[fn].scene.clone(true);
+        }
+      });
+
       const displaySpecs = [];
+      // Front Hero Boulevard Turntable Row (x = -56, flanking Figueroa Auto City entrance!)
+      if (loadedMap['bugatti_chiron_rigged.glb']) {
+        displaySpecs.push({ x: -56, z: 183, scene: loadedMap['bugatti_chiron_rigged.glb'].scene.clone(), rot: 0.72, accent: 0x3b82f6 });
+      }
+      if (loadedMap['lamborghini_revuelto_rigged.glb']) {
+        displaySpecs.push({ x: -56, z: 197, scene: loadedMap['lamborghini_revuelto_rigged.glb'].scene.clone(), rot: 0.25, accent: 0xf97316 });
+      }
+      if (loadedMap['porsche_911_gt3rs_rigged.glb']) {
+        displaySpecs.push({ x: -56, z: 211, scene: loadedMap['porsche_911_gt3rs_rigged.glb'].scene.clone(), rot: -0.22, accent: 0xf43f5e });
+      }
+      if (loadedMap['rolls_royce_spectre_rigged.glb']) {
+        displaySpecs.push({ x: -56, z: 225, scene: loadedMap['rolls_royce_spectre_rigged.glb'].scene.clone(), rot: -0.68, accent: 0x38bdf8 });
+      }
+      // Flanking VIP Showroom Forecourt Turntables (x = -40, North & South wings!)
       if (loadedMap['ferrari_sf90_rigged.glb']) {
-        displaySpecs.push({ x: -56, z: 185, scene: loadedMap['ferrari_sf90_rigged.glb'].scene.clone(), rot: 0.7 });
+        displaySpecs.push({ x: -40, z: 171, scene: loadedMap['ferrari_sf90_rigged.glb'].scene.clone(), rot: 0.55, accent: 0xef4444 });
       }
       if (loadedMap['sf90_la28_gt3_rigged.glb']) {
-        displaySpecs.push({ x: -56, z: 205, scene: loadedMap['sf90_la28_gt3_rigged.glb'].scene.clone(), rot: 0.1 });
+        displaySpecs.push({ x: -40, z: 237, scene: loadedMap['sf90_la28_gt3_rigged.glb'].scene.clone(), rot: -0.55, accent: 0xfacc15 });
       }
       if (loadedMap['tesla_traffic.glb']) {
         const tDisp = loadedMap['tesla_traffic.glb'].scene.clone();
@@ -2204,7 +2240,7 @@
             ch.material.needsUpdate = true;
           }
         });
-        displaySpecs.push({ x: -56, z: 225, scene: tDisp, rot: -0.6 });
+        displaySpecs.push({ x: -40, z: 155, scene: tDisp, rot: 0.85, accent: 0x22d3ee });
       }
       if (displaySpecs.length > 0) {
         const pedGeo = new THREE.CylinderGeometry(3.25, 3.55, 0.34, 28);
@@ -2239,7 +2275,7 @@
         root.add(pedInst, rimInst);
       }
 
-      // 6B. Register ALL 4 Drivable Rigged Hero Vehicles into Fleet Controller (exact surfaceHeight grounding!)
+      // 6B. Register ALL 8 Drivable Rigged Hero Luxury & Hypercars into Fleet Controller (exact surfaceHeight grounding!)
       if (loadedMap['maybach_s680_rigged.glb']) {
         maybach.registerVehicleGLTF('maybach', loadedMap['maybach_s680_rigged.glb'].scene);
       }
@@ -2254,6 +2290,18 @@
       }
       if (loadedMap['sf90_la28_gt3_rigged.glb']) {
         maybach.registerVehicleGLTF('gt3', loadedMap['sf90_la28_gt3_rigged.glb'].scene);
+      }
+      if (loadedMap['rolls_royce_spectre_rigged.glb']) {
+        maybach.registerVehicleGLTF('spectre', loadedMap['rolls_royce_spectre_rigged.glb'].scene);
+      }
+      if (loadedMap['porsche_911_gt3rs_rigged.glb']) {
+        maybach.registerVehicleGLTF('porsche911', loadedMap['porsche_911_gt3rs_rigged.glb'].scene);
+      }
+      if (loadedMap['lamborghini_revuelto_rigged.glb']) {
+        maybach.registerVehicleGLTF('revuelto', loadedMap['lamborghini_revuelto_rigged.glb'].scene);
+      }
+      if (loadedMap['bugatti_chiron_rigged.glb']) {
+        maybach.registerVehicleGLTF('chiron', loadedMap['bugatti_chiron_rigged.glb'].scene);
       }
       maybach.setTransform(8.5, 62.5, -0.42, surfaceHeight);
 

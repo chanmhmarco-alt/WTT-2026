@@ -117,9 +117,110 @@
       accentHex: '#facc15',
       stats: { speed: 100, accel: 99, handling: 98 },
     },
+    spectre: {
+      id: 'spectre',
+      name: 'Rolls-Royce Spectre',
+      shortName: 'RR Spectre',
+      tag: '👑 ULTRA-LUXURY EV',
+      desc: '勞斯萊斯雙色純電超豪華雙門旗艦，靜謐絲滑雙馬達動力與殿堂級皇家氣場！',
+      price: 420000,
+      maxSpeed: 69.5,       // ~250 km/h
+      accel: 24.5,
+      wheelBase: 3.18,
+      wheelR: 0.400,
+      hoodY: 1.48,
+      hoodZ: 0.25,
+      shadowW: 2.66,
+      shadowL: 5.96,
+      lightZFront: -2.62,
+      lightZRear: 2.68,
+      lightX: 0.78,
+      lightYFront: 0.40,
+      lightYRear: 0.48,
+      engineType: 'ev_luxury',
+      supportsPaint: false,
+      accentHex: '#38bdf8',
+      stats: { speed: 82, accel: 88, handling: 84 },
+    },
+    porsche911: {
+      id: 'porsche911',
+      name: 'Porsche 911 GT3 RS',
+      shortName: '911 GT3 RS',
+      tag: '🏁 9,000 RPM FLAT-6',
+      desc: '992 Weissach 賽道之王！天鵝頸碳纖巨型尾翼、紅圈中央鎖輪轂與極致 100 分過彎操控！',
+      price: 580000,
+      maxSpeed: 84.7,       // ~305 km/h
+      accel: 30.5,
+      wheelBase: 2.36,
+      wheelR: 0.365,
+      hoodY: 1.18,
+      hoodZ: 0.14,
+      shadowW: 2.48,
+      shadowL: 5.05,
+      lightZFront: -2.18,
+      lightZRear: 2.22,
+      lightX: 0.74,
+      lightYFront: 0.30,
+      lightYRear: 0.44,
+      engineType: 'flat6',
+      supportsPaint: false,
+      accentHex: '#f43f5e',
+      stats: { speed: 94, accel: 95, handling: 100 },
+    },
+    revuelto: {
+      id: 'revuelto',
+      name: 'Lamborghini Revuelto',
+      shortName: 'Lambo Revuelto',
+      tag: '🔥 1,015HP V12 HYBRID',
+      desc: '烈焰橘千匹油電 V12 旗艦蠻牛，Y 型殺氣燈組與 350 km/h 撕裂空氣的極速狂吼！',
+      price: 850000,
+      maxSpeed: 97.2,       // ~350 km/h
+      accel: 34.5,
+      wheelBase: 2.68,
+      wheelR: 0.385,
+      hoodY: 1.12,
+      hoodZ: 0.12,
+      shadowW: 2.74,
+      shadowL: 5.42,
+      lightZFront: -2.38,
+      lightZRear: 2.42,
+      lightX: 0.82,
+      lightYFront: 0.24,
+      lightYRear: 0.42,
+      engineType: 'v12_scream',
+      supportsPaint: false,
+      accentHex: '#f97316',
+      stats: { speed: 98, accel: 98, handling: 95 },
+    },
+    chiron: {
+      id: 'chiron',
+      name: 'Bugatti Chiron',
+      shortName: 'Bugatti Chiron',
+      tag: '⚡ 1,500HP W16 HYPERCAR',
+      desc: '法式賽車藍黑雙色四渦輪 W16 終極神獸，420 km/h 地上飛行器稱霸 Asphalt 極速賽場！',
+      price: 1350000,
+      maxSpeed: 116.7,      // ~420 km/h
+      accel: 39.0,
+      wheelBase: 2.43,
+      wheelR: 0.385,
+      hoodY: 1.14,
+      hoodZ: 0.12,
+      shadowW: 2.58,
+      shadowL: 5.02,
+      lightZFront: -2.18,
+      lightZRear: 2.22,
+      lightX: 0.76,
+      lightYFront: 0.26,
+      lightYRear: 0.40,
+      engineType: 'w16',
+      supportsPaint: false,
+      accentHex: '#2563eb',
+      stats: { speed: 100, accel: 100, handling: 94 },
+    },
   };
 
-  const VEHICLE_ORDER = ['tesla', 'maybach', 'ferrari', 'gt3'];
+  const VEHICLE_ORDER = ['tesla', 'maybach', 'spectre', 'ferrari', 'porsche911', 'gt3', 'revuelto', 'chiron'];
+  const STARTER_ORDER = ['tesla', 'maybach', 'ferrari', 'gt3'];
 
   const TESLA_PAINTS = {
     white:  { id: 'white',  label: '珍珠白', en: 'Pearl White',    hex: '#f1f5f9', price: 0 },
@@ -503,10 +604,22 @@
       if (!engineOsc1 || !engineOsc2 || !engineFilter) return;
       const spec = getActiveSpec();
       try {
-        if (spec.engineType === 'ev') {
+        if (spec.engineType === 'ev' || spec.engineType === 'ev_luxury') {
           engineOsc1.type = 'sine';
           engineOsc2.type = 'triangle';
-          engineFilter.Q.value = 1.4;
+          engineFilter.Q.value = spec.engineType === 'ev_luxury' ? 1.0 : 1.4;
+        } else if (spec.engineType === 'flat6') {
+          engineOsc1.type = 'sawtooth';
+          engineOsc2.type = 'triangle';
+          engineFilter.Q.value = 4.0;
+        } else if (spec.engineType === 'v12_scream') {
+          engineOsc1.type = 'sawtooth';
+          engineOsc2.type = 'sawtooth';
+          engineFilter.Q.value = 4.4;
+        } else if (spec.engineType === 'w16') {
+          engineOsc1.type = 'sawtooth';
+          engineOsc2.type = 'square';
+          engineFilter.Q.value = 2.8;
         } else if (spec.engineType === 'v8') {
           engineOsc1.type = 'sawtooth';
           engineOsc2.type = 'sawtooth';
@@ -543,20 +656,39 @@
         const spec = getActiveSpec();
         if (engineGain) {
           const absSpd = Math.abs(st.speed);
-          const baseVol = spec.engineType === 'ev'
-            ? (absSpd < 0.8 ? 0.003 : 0.012 + Math.min(0.036, absSpd * 0.0007))
-            : (0.022 + Math.min(0.058, absSpd * 0.0011));
+          const isEv = (spec.engineType === 'ev' || spec.engineType === 'ev_luxury');
+          const baseVol = isEv
+            ? (absSpd < 0.8 ? 0.002 : 0.011 + Math.min(0.034, absSpd * 0.0006))
+            : (0.022 + Math.min(0.062, absSpd * 0.0010));
           const tgt = active ? baseVol : 0.0001;
           engineGain.gain.setTargetAtTime(tgt, ctx.currentTime, 0.08);
         }
         if (active && engineOsc1 && engineOsc2 && engineFilter) {
           const absSpd = Math.abs(st.speed);
-          const spdNorm = THREE.MathUtils.clamp(absSpd / spec.maxSpeed, 0, 1.15);
-          if (spec.engineType === 'ev') {
-            const fEv = 185 + spdNorm * 560;
+          const spdNorm = THREE.MathUtils.clamp(absSpd / spec.maxSpeed, 0, 1.25);
+          if (spec.engineType === 'ev' || spec.engineType === 'ev_luxury') {
+            const fEv = (spec.engineType === 'ev_luxury' ? 140 : 185) + spdNorm * 520;
             engineOsc1.frequency.setTargetAtTime(fEv, ctx.currentTime, 0.06);
-            engineOsc2.frequency.setTargetAtTime(fEv * 2.01, ctx.currentTime, 0.06);
-            engineFilter.frequency.setTargetAtTime(420 + spdNorm * 1150, ctx.currentTime, 0.08);
+            engineOsc2.frequency.setTargetAtTime(fEv * (spec.engineType === 'ev_luxury' ? 1.5 : 2.01), ctx.currentTime, 0.06);
+            engineFilter.frequency.setTargetAtTime(360 + spdNorm * 1100, ctx.currentTime, 0.08);
+          } else if (spec.engineType === 'flat6') {
+            const rpmNorm = THREE.MathUtils.clamp((absSpd % 16.0) / 16.0 * 0.74 + spdNorm * 0.65, 0, 1.45);
+            const fBase = 96 + rpmNorm * 195;
+            engineOsc1.frequency.setTargetAtTime(fBase, ctx.currentTime, 0.045);
+            engineOsc2.frequency.setTargetAtTime(fBase * 1.502, ctx.currentTime, 0.045);
+            engineFilter.frequency.setTargetAtTime(320 + rpmNorm * 1050, ctx.currentTime, 0.06);
+          } else if (spec.engineType === 'v12_scream') {
+            const rpmNorm = THREE.MathUtils.clamp((absSpd % 18.0) / 18.0 * 0.76 + spdNorm * 0.68, 0, 1.5);
+            const fBase = 108 + rpmNorm * 220;
+            engineOsc1.frequency.setTargetAtTime(fBase, ctx.currentTime, 0.04);
+            engineOsc2.frequency.setTargetAtTime(fBase * 1.334, ctx.currentTime, 0.04);
+            engineFilter.frequency.setTargetAtTime(360 + rpmNorm * 1200, ctx.currentTime, 0.06);
+          } else if (spec.engineType === 'w16') {
+            const rpmNorm = THREE.MathUtils.clamp((absSpd % 21.0) / 21.0 * 0.70 + spdNorm * 0.72, 0, 1.5);
+            const fBase = 62 + rpmNorm * 165;
+            engineOsc1.frequency.setTargetAtTime(fBase, ctx.currentTime, 0.045);
+            engineOsc2.frequency.setTargetAtTime(fBase * 2.005, ctx.currentTime, 0.045);
+            engineFilter.frequency.setTargetAtTime(240 + rpmNorm * 1150, ctx.currentTime, 0.06);
           } else if (spec.engineType === 'v8' || spec.engineType === 'gt3') {
             const gearSpan = spec.engineType === 'gt3' ? 16.5 : 15.0;
             const rpmNorm = THREE.MathUtils.clamp((absSpd % gearSpan) / gearSpan * 0.72 + spdNorm * 0.62, 0, 1.38);
@@ -581,11 +713,12 @@
       try {
         const ctx = sfx.ctx, now = ctx.currentTime;
         const spec = getActiveSpec();
-        const freqs = spec.engineType === 'v8' || spec.engineType === 'gt3'
-          ? [440.0, 554.37]      // Italian Exotic High Dual-Tone Horn (A4 + C#5)
+        const isExotic = ['v8', 'gt3', 'flat6', 'v12_scream', 'w16'].includes(spec.engineType);
+        const freqs = isExotic
+          ? [440.0, 554.37]      // Exotic Supercar High Dual-Tone Horn (A4 + C#5)
           : spec.engineType === 'ev'
             ? [392.0, 493.88]    // Clean Modern EV Dual-Tone (G4 + B4)
-            : [370.0, 466.16];   // Mercedes-Maybach Luxury Chord (F#4 + A#4)
+            : [349.23, 440.0];   // Rolls-Royce / Maybach Royal Deep Chord (F4 + A4)
         freqs.forEach(freq => {
           const o = ctx.createOscillator();
           const flt = ctx.createBiquadFilter();
@@ -671,7 +804,9 @@
         handbrake = !!input.handbrake;
       }
 
-      const MAX_FWD_SPEED = spec.maxSpeed;
+      const nitroMult = (input && input.nitroMult) ? input.nitroMult : 1.0;
+      const nitroTopBonus = (input && input.nitroTopBonus) ? input.nitroTopBonus : 0.0;
+      const MAX_FWD_SPEED = spec.maxSpeed + nitroTopBonus;
       const MAX_REV_SPEED = -13.5;
       const wetGrip = weatherInfo ? (1.0 - weatherInfo.wetness * 0.22) : 1.0;
 
@@ -679,13 +814,14 @@
       st.braking = false;
 
       if (st.isDriving) {
-        if (throttle > 0.02) {
+        if (throttle > 0.02 || nitroMult > 1.05) {
+          const effThrot = Math.max(throttle, nitroMult > 1.05 ? 1.0 : 0.0);
           if (st.speed < -0.5) {
-            accel = 30.0 * throttle;
+            accel = 30.0 * effThrot;
             st.braking = true;
           } else {
             const speedFrac = THREE.MathUtils.clamp(st.speed / MAX_FWD_SPEED, 0, 1);
-            accel = (spec.accel * (1.0 - speedFrac * 0.64) + 3.2) * throttle;
+            accel = (spec.accel * nitroMult * (1.0 - speedFrac * 0.58) + 3.8 * nitroMult) * effThrot;
           }
         }
         if (brake > 0.02) {
@@ -940,6 +1076,7 @@
       fleet,
       VEHICLE_SPECS,
       VEHICLE_ORDER,
+      STARTER_ORDER,
       TESLA_PAINTS,
       TESLA_PAINT_ORDER,
       getActiveSpec,
@@ -962,6 +1099,7 @@
     create: createMaybachController,
     VEHICLE_SPECS,
     VEHICLE_ORDER,
+    STARTER_ORDER,
     TESLA_PAINTS,
     TESLA_PAINT_ORDER,
   };

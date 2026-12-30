@@ -17,10 +17,10 @@
   <script src="./assets/openworld_la/la_sky_weather.js?v=20261230s1"></script>
   <script src="./assets/openworld_la/la_traffic_interact.js?v=20261230s1"></script>
   <script src="./assets/openworld_la/la_city_traffic.js?v=20261230s1"></script>
-  <script src="./assets/openworld_la/maybach_controller.js?v=20261230s1"></script>
+  <script src="./assets/openworld_la/maybach_controller.js?v=20261230s5"></script>
   <script src="./assets/openworld_la/la_post_fx.js?v=20261230s4"></script>
   <script src="./assets/openworld_la/la_fx_particles.js?v=20261230s4"></script>
-  <script src="./assets/openworld_la/la_openworld.js?v=20261230s4"></script>
+  <script src="./assets/openworld_la/la_openworld.js?v=20261230s5"></script>
   <style>
     @import url('https://fonts.googleapis.com/css2?family=Inter:wght@500;700;900&family=Noto+Sans+TC:wght@500;700;900&family=Orbitron:wght@600;800;900&display=swap');
     * { box-sizing: border-box; user-select: none; -webkit-user-select: none; }
@@ -474,15 +474,15 @@
   <!-- MODAL 2: LA28 AUTO CITY DEALERSHIP & PERSONAL GARAGE (GTA-STYLE SHOP!)    -->
   <!-- ========================================================================= -->
   <div id="ow-autocity-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-3 bg-slate-950/85 backdrop-blur-md overflow-y-auto">
-    <div class="wtt-glass rounded-3xl max-w-4xl w-full max-h-[92vh] overflow-y-auto p-4 sm:p-5 shadow-2xl border-2 border-cyan-400/65 my-auto">
+    <div class="wtt-glass rounded-3xl max-w-5xl w-full max-h-[92vh] overflow-y-auto p-4 sm:p-5 shadow-2xl border-2 border-cyan-400/65 my-auto">
       <div class="flex flex-wrap items-center justify-between gap-2 pb-3 mb-3 border-b border-white/15">
         <div>
           <div class="flex items-center gap-2">
-            <span class="px-2.5 py-0.5 rounded-full text-[10px] font-black tracking-wider bg-gradient-to-r from-cyan-400 to-blue-500 text-slate-950">LA28 AUTO CITY</span>
-            <h2 id="autocity-modal-title" class="text-base sm:text-xl font-black text-white">🚘 未來旗艦車城 • 購車與個人車庫</h2>
+            <span class="px-2.5 py-0.5 rounded-full text-[10px] font-black tracking-wider bg-gradient-to-r from-cyan-400 to-blue-500 text-slate-950">LA28 AUTO CITY • 8 SUPER/HYPERCARS</span>
+            <h2 id="autocity-modal-title" class="text-base sm:text-xl font-black text-white">🚘 未來旗艦車城 • 8 大超跑展廳與車庫</h2>
           </div>
           <p class="text-[10px] sm:text-[11px] text-slate-300 mt-0.5">
-            打桌球比賽賺取獎金（休閒 +$15k / 專業 +$35k / 傳奇 +$75k / BOSS 劉國梁 +$150k）• Phase 3 將開放 GTA 搶車任務！
+            打桌球比賽或參與極速賽車賺取現金，收集 Rolls-Royce Spectre、Porsche 911 GT3 RS、Lamborghini Revuelto 與 420 km/h Bugatti Chiron！
           </p>
         </div>
         <div class="flex items-center gap-2">
@@ -496,8 +496,8 @@
         </div>
       </div>
 
-      <!-- 4 Hero Vehicles Dealership Grid -->
-      <div id="autocity-cars-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 mb-4"></div>
+      <!-- 8 Hero Luxury & Hypercars Dealership Grid -->
+      <div id="autocity-cars-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 mb-4"></div>
 
       <!-- Tesla Model Y Juniper 6-Color Blender Factory Paint Studio -->
       <div class="rounded-2xl p-3 bg-slate-900/80 border border-cyan-400/35">
@@ -7016,8 +7016,9 @@
     function renderStarterCarModal() {
       const grid = document.getElementById('ow-starter-grid');
       if (!grid || !window.WTTMaybachController) return;
-      const { VEHICLE_SPECS, VEHICLE_ORDER } = window.WTTMaybachController;
-      grid.innerHTML = VEHICLE_ORDER.map(vid => {
+      const { VEHICLE_SPECS, STARTER_ORDER, VEHICLE_ORDER } = window.WTTMaybachController;
+      const starterList = STARTER_ORDER || VEHICLE_ORDER.slice(0, 4);
+      grid.innerHTML = starterList.map(vid => {
         const s = VEHICLE_SPECS[vid];
         const topKmh = Math.round(s.maxSpeed * 3.6);
         const paintHint = s.supportsPaint ? `<div class="mt-1 text-[10px] font-bold text-cyan-300">🎨 支援 6 款原廠 Blender 烤漆自由切換</div>` : '';
