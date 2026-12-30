@@ -759,6 +759,44 @@
     return outGroup;
   }
 
+  // Desktop Computer WebGL Tight Spatial-Grid Frustum-Culled Instancer (240m cells, zero-copy GPU buffers!)
+  function buildSpatialInstancedGLB(gltfScene, entries, onMaterial, groupName, yPad = 6.0, rPad = 10.0) {
+    const outGroup = new THREE.Group();
+    outGroup.name = groupName || 'LA28_Spatial_Instanced';
+    if (!entries || !entries.length) return outGroup;
+    const buckets = {};
+    const CELL = 240;
+    entries.forEach(e => {
+      const qk = `${Math.floor(e.x / CELL)}_${Math.floor(e.z / CELL)}`;
+      if (!buckets[qk]) buckets[qk] = [];
+      buckets[qk].push(e);
+    });
+    Object.entries(buckets).forEach(([qk, list]) => {
+      if (!list.length) return;
+      const qInst = buildInstancedFromGLB(gltfScene, list.map(e => e.mat), onMaterial);
+      qInst.name = `${groupName || 'Inst'}_${qk}`;
+      let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity, minZ = Infinity, maxZ = -Infinity;
+      list.forEach(e => {
+        if (e.x < minX) minX = e.x; if (e.x > maxX) maxX = e.x;
+        if (e.y < minY) minY = e.y; if (e.y > maxY) maxY = e.y;
+        if (e.z < minZ) minZ = e.z; if (e.z > maxZ) maxZ = e.z;
+      });
+      const cx = (minX + maxX) * 0.5, cy = (minY + maxY) * 0.5 + yPad, cz = (minZ + maxZ) * 0.5;
+      const rad = Math.hypot((maxX - minX) * 0.5 + rPad, (maxY - minY) * 0.5 + yPad + rPad, (maxZ - minZ) * 0.5 + rPad);
+      qInst.traverse(ch => {
+        if (!ch.isInstancedMesh || !ch.geometry) return;
+        const gWrap = new THREE.BufferGeometry();
+        gWrap.index = ch.geometry.index;
+        gWrap.attributes = ch.geometry.attributes;
+        gWrap.boundingSphere = new THREE.Sphere(new THREE.Vector3(cx, cy, cz), rad);
+        ch.geometry = gWrap;
+        ch.frustumCulled = true;
+      });
+      outGroup.add(qInst);
+    });
+    return outGroup;
+  }
+
   function makeTransformMatrix(x, y, z, rotY, scale = 1.0, tiltX = 0, tiltZ = 0) {
     const dummy = new THREE.Object3D();
     dummy.position.set(x, y, z);
@@ -1567,20 +1605,8 @@
         });
         plInst.instanceMatrix.needsUpdate = true;
         root.add(plInst);
-
-        // Lush manicured California boxwood hedge crowns bursting out of every granite planter (1 draw call!)
-        const hgGeo = new THREE.DodecahedronGeometry(0.76, 1);
-        const hgMat = new THREE.MeshStandardMaterial({ color: 0x2f6b32, roughness: 0.84, metalness: 0.02 });
-        const hgInst = new THREE.InstancedMesh(hgGeo, hgMat, plPos.length * 2);
-        hgInst.name = 'LA28_Urban_Planter_Hedges';
-        plPos.forEach(([px, pz], i) => {
-          dum.position.set(px, 0.96, pz); dum.rotation.set(0, i * 0.9, 0); dum.scale.set(1.12, 0.62, 1.12); dum.updateMatrix();
-          hgInst.setMatrixAt(i * 2, dum.matrix);
-          dum.position.set(px + Math.sin(i) * 0.24, 1.18, pz + Math.cos(i) * 0.24); dum.rotation.set(0.2, i * 1.4, 0); dum.scale.set(0.68, 0.52, 0.68); dum.updateMatrix();
-          hgInst.setMatrixAt(i * 2 + 1, dum.matrix);
-        });
-        hgInst.instanceMatrix.needsUpdate = true;
-        root.add(hgInst);
+        // Save exact granite planter coordinates so blooming 3D Tripo Pink Azalea bushes plant directly inside each one!
+        owState.granitePlanterCoords = plPos;
       }
 
       // 1) S. Figueroa Blvd — Grand Olympic Spine (z = +84 .. +580)
@@ -1623,35 +1649,24 @@
         root.add(swInst);
       }
 
-      // 5D-2. 3D ROAD STRUCTURES: Raised Beveled Concrete Street Curbs + Landscaped Center Medians + Mountain Guardrails (ONLY 3 DRAW CALLS!)
+      // 5D-2. 3D ROAD STRUCTURES: Raised Beveled Concrete Sidewalk Curbs + Mountain Guardrails (Center Medians upgraded to 3D Tripo la_center_median.glb!)
       {
         const curbMat = new THREE.MeshStandardMaterial({ color: 0xbcbab0, roughness: 0.78, metalness: 0.04 });
-        const shrubMat = new THREE.MeshStandardMaterial({ color: 0x2f682c, roughness: 0.86, metalness: 0.0 });
         const railSteelMat = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.34, metalness: 0.78 });
         const boxGeo = new THREE.BoxGeometry(1, 1, 1);
 
         const curbItems = [];
-        const shrubItems = [];
-        // Raised 3D sidewalks curbs along Figueroa (skipping intersections & Auto City driveway)
+        // Raised 3D sidewalk curbs along Figueroa (skipping intersections & Auto City driveway)
         [[144, 174], [238, 344], [376, 560]].forEach(([z0, z1]) => {
           const zc = (z0 + z1) * 0.5, l = z1 - z0;
           curbItems.push([-11.4, 0.14, zc, 0.55, 0.22, l]);
           curbItems.push([ 11.4, 0.14, zc, 0.55, 0.22, l]);
-          // Landscaped boulevard center median island with emerald shrubs along Figueroa!
-          if (l > 45) {
-            curbItems.push([0, 0.15, zc, 1.55, 0.24, l - 12]);
-            shrubItems.push([0, 0.44, zc, 1.05, 0.48, l - 16]);
-          }
         });
-        // Raised 3D curbs + medians along W. Pico Blvd segments (clear of intersections & Grand River Bridge!)
+        // Raised 3D curbs along W. Pico Blvd segments (clear of intersections & Grand River Bridge!)
         [[-364, -231], [-199, -16], [16, 199], [312, 454]].forEach(([x0, x1]) => {
           const xc = (x0 + x1) * 0.5, l = x1 - x0;
           curbItems.push([xc, 0.14, 115.6, l, 0.22, 0.55]);
           curbItems.push([xc, 0.14, 136.4, l, 0.22, 0.55]);
-          if (l > 70) {
-            curbItems.push([xc, 0.15, 126.0, l - 14, 0.24, 1.35]);
-            shrubItems.push([xc, 0.42, 126.0, l - 18, 0.44, 0.90]);
-          }
         });
         // Raised 3D curbs along Olympic Blvd & Exposition Blvd
         [[-199, -16], [16, 199], [312, 454]].forEach(([x0, x1]) => {
@@ -1680,16 +1695,6 @@
         });
         cInst.instanceMatrix.needsUpdate = true;
         root.add(cInst);
-
-        const sInst = new THREE.InstancedMesh(boxGeo, shrubMat, shrubItems.length);
-        sInst.name = 'LA28_3D_Boulevard_Medians';
-        sInst.frustumCulled = false;
-        shrubItems.forEach(([x, y, z, sx, sy, sz], i) => {
-          dum.position.set(x, y, z); dum.rotation.set(0, 0, 0); dum.scale.set(sx, sy, sz); dum.updateMatrix();
-          sInst.setMatrixAt(i, dum.matrix);
-        });
-        sInst.instanceMatrix.needsUpdate = true;
-        root.add(sInst);
 
         // Griffith Hilltop Mountain Drive Galvanized Steel Safety Guardrails (1 draw call!)
         const railSegs = [];
@@ -1949,10 +1954,29 @@
     // =========================================================================
     // 6. LAZY-LOAD ALL GRAND RIVER METROPOLIS BLENDER AAA GLBs & TESLA PAINT PACK!
     // =========================================================================
+    const DESKTOP_ANISO = Math.min(16, (renderer && renderer.capabilities ? renderer.capabilities.getMaxAnisotropy() : 16));
+    const TRIPO_V7_FILES = new Set([
+      'la_palm_tree.glb', 'la_center_median.glb', 'la_lamp_double.glb', 'la_lamp_cobra.glb',
+      'la_bus_shelter.glb', 'la_bench.glb', 'la_tree_maple.glb', 'la_bush_azalea.glb',
+    ]);
     function loadGLB(loader, filename) {
       return new Promise((resolve, reject) => {
-        const qs = filename === 'la_palm_tree.glb' ? '?v=20261230palm' : '';
-        loader.load(ASSET_BASE + filename + qs, resolve, undefined, reject);
+        const qs = TRIPO_V7_FILES.has(filename) ? '?v=20261230d7' : '';
+        loader.load(ASSET_BASE + filename + qs, (gltf) => {
+          // Desktop Computer WebGL Quality Unlock: max 16x anisotropic filtering on all PBR maps!
+          if (gltf && gltf.scene) {
+            gltf.scene.traverse(ch => {
+              if (!ch.isMesh || !ch.material) return;
+              const mats = Array.isArray(ch.material) ? ch.material : [ch.material];
+              mats.forEach(m => {
+                ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'emissiveMap'].forEach(k => {
+                  if (m[k]) { m[k].anisotropy = DESKTOP_ANISO; m[k].needsUpdate = true; }
+                });
+              });
+            });
+          }
+          resolve(gltf);
+        }, undefined, reject);
       });
     }
 
@@ -1963,7 +1987,7 @@
           (tex) => {
             tex.flipY = false;
             tex.encoding = THREE.sRGBEncoding;
-            tex.anisotropy = 4;
+            tex.anisotropy = DESKTOP_ANISO;
             teslaPaintTextures[colorKey] = tex;
             resolve(tex);
           },
@@ -1981,6 +2005,16 @@
       }
       owState.loading = true;
       buildProceduralLandscape();
+      // Desktop Computer WebGL Quality Unlock: boost procedural road/sidewalk/terrain anisotropy to 16x!
+      root.traverse(ch => {
+        if (!ch.isMesh || !ch.material) return;
+        const mats = Array.isArray(ch.material) ? ch.material : [ch.material];
+        mats.forEach(m => {
+          ['map', 'normalMap', 'roughnessMap', 'bumpMap'].forEach(k => {
+            if (m[k] && m[k].anisotropy < DESKTOP_ANISO) { m[k].anisotropy = DESKTOP_ANISO; m[k].needsUpdate = true; }
+          });
+        });
+      });
 
       const loader = new THREE.GLTFLoader();
       const texLoader = new THREE.TextureLoader();
@@ -1993,11 +2027,14 @@
         'sf90_la28_gt3_rigged.glb',
         'tesla_traffic.glb',
         'la28_stadium_exterior.glb',
-        // Street Props & 3D Structures
+        // Street Props, Tripo Botanical Trees, Bushes & 3D Boulevard Hardware
         'la_palm_tree.glb',
         'la_tree_oak.glb',
         'la_tree_jacaranda.glb',
         'la_tree_willow.glb',
+        'la_tree_maple.glb',
+        'la_bush_azalea.glb',
+        'la_center_median.glb',
         'la_traffic_light.glb',
         'la_highway_gantry.glb',
         'la_lamp_cobra.glb',
@@ -2440,23 +2477,34 @@
       }
       if (loadedMap['la_bus_shelter.glb']) {
         const busSpecs = [
-          [ 14.2, 168, -Math.PI / 2],
-          [-14.2, 260,  Math.PI / 2],
-          [ 14.2, 326, -Math.PI / 2],
-          [ 74.0, 113,  0],
-          [-74.0, 139,  Math.PI],
-          [194.0, 113,  0],
-          [180.0,-114,  Math.PI],
-          [-142.,-114,  Math.PI],
-          [-108., 348,  0],
-          [326.0, 113,  0],
+          [ 14.4, 168, -Math.PI / 2],
+          [-14.4, 260,  Math.PI / 2],
+          [ 14.4, 326, -Math.PI / 2],
+          [ 74.0, 112.8,  0],
+          [-74.0, 139.2,  Math.PI],
+          [194.0, 112.8,  0],
+          [180.0,-113.8,  Math.PI],
+          [-142.,-113.8,  Math.PI],
+          [-108., 347.8,  0],
+          [326.0, 112.8,  0],
         ];
-        const busMats = busSpecs.map(([bx, bz, rot]) => makeTransformMatrix(bx, 0.06, bz, rot, 1.05));
-        const busInst = buildInstancedFromGLB(loadedMap['la_bus_shelter.glb'].scene, busMats, (mat, name) => {
-          if (name.includes('Glass')) { mat.depthWrite = false; mat.side = THREE.DoubleSide; }
-          else if (name.includes('AdBox')) skyWeather.registerStadiumGlowMaterial(mat);
-        });
-        busInst.name = 'LA28_Metro_Bus_Shelters';
+        const busEntries = busSpecs.map(([bx, bz, rot]) => ({
+          x: bx, y: 0.06, z: bz,
+          mat: makeTransformMatrix(bx, 0.06, bz, rot, 1.02),
+        }));
+        const busInst = buildSpatialInstancedGLB(loadedMap['la_bus_shelter.glb'].scene, busEntries, (mat, name) => {
+          const mn = (mat.name || name || '');
+          if (mn.includes('Glass')) {
+            mat.transparent = true;
+            mat.opacity = 0.28;
+            mat.depthWrite = false;
+            mat.roughness = 0.06;
+            mat.side = THREE.DoubleSide;
+          } else if (mn.includes('AdBox') || mn.includes('LED')) {
+            mat.emissive = new THREE.Color(0xfff2d2);
+            skyWeather.registerStadiumGlowMaterial(mat);
+          }
+        }, 'LA28_Metro_Bus_Shelters', 2.0, 5.0);
         root.add(busInst);
       }
 
@@ -2680,14 +2728,6 @@
           pushPalm(ox, -514 + Math.abs(ox) * 0.25, idx * 1.5, 1.05);
         });
 
-        // Bucket into 4 spatial quadrants so Three.js r128 frustum culling skips off-screen palm quadrants (0 extra GPU RAM!)
-        const palmGroup = new THREE.Group();
-        palmGroup.name = 'LA_Instanced_Palms';
-        const quadBuckets = { NW: [], NE: [], SW: [], SE: [] };
-        palmEntries.forEach(e => {
-          const qk = (e.z < 120 ? 'N' : 'S') + (e.x < 0 ? 'W' : 'E');
-          quadBuckets[qk].push(e);
-        });
         const tuneCoconutPalmMat = (mat) => {
           mat.roughness = 0.72;
           mat.metalness = 0.0;
@@ -2711,31 +2751,7 @@
             );
           };
         };
-        const palmSrc = loadedMap['la_palm_tree.glb'].scene;
-        Object.entries(quadBuckets).forEach(([qk, entries]) => {
-          if (!entries.length) return;
-          const qInst = buildInstancedFromGLB(palmSrc, entries.map(e => e.mat), tuneCoconutPalmMat);
-          qInst.name = 'LA_Coconut_Palms_' + qk;
-          let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity, minZ = Infinity, maxZ = -Infinity;
-          entries.forEach(e => {
-            if (e.x < minX) minX = e.x; if (e.x > maxX) maxX = e.x;
-            if (e.y < minY) minY = e.y; if (e.y > maxY) maxY = e.y;
-            if (e.z < minZ) minZ = e.z; if (e.z > maxZ) maxZ = e.z;
-          });
-          const cx = (minX + maxX) * 0.5, cy = (minY + maxY) * 0.5 + 7.5, cz = (minZ + maxZ) * 0.5;
-          const rad = Math.hypot((maxX - minX) * 0.5 + 6, (maxY - minY) * 0.5 + 10, (maxZ - minZ) * 0.5 + 6);
-          qInst.traverse(ch => {
-            if (!ch.isInstancedMesh || !ch.geometry) return;
-            // Zero-copy shallow BufferGeometry wrapper so each quadrant gets its own exact frustum boundingSphere!
-            const gWrap = new THREE.BufferGeometry();
-            gWrap.index = ch.geometry.index;
-            gWrap.attributes = ch.geometry.attributes;
-            gWrap.boundingSphere = new THREE.Sphere(new THREE.Vector3(cx, cy, cz), rad);
-            ch.geometry = gWrap;
-            ch.frustumCulled = true;
-          });
-          palmGroup.add(qInst);
-        });
+        const palmGroup = buildSpatialInstancedGLB(loadedMap['la_palm_tree.glb'].scene, palmEntries, tuneCoconutPalmMat, 'LA_Instanced_Palms', 7.5, 8.0);
         root.add(palmGroup);
         owState.palmGroup = palmGroup;
       }
@@ -2808,6 +2824,149 @@
         root.add(wilInst);
       }
 
+      // 6H-3. Desktop Tripo AAA Fiery Red-Orange Autumn Maple Trees (42 trees, 4 frustum-culled quadrants + wind sway!)
+      if (loadedMap['la_tree_maple.glb']) {
+        const mapleEntries = [];
+        const addMaple = (x, z, sc = 1.05) => {
+          const y = terrainHeight(x, z);
+          mapleEntries.push({ x, y, z, mat: makeTransformMatrix(x, y, z, x * 0.6 + z * 0.4, sc) });
+        };
+        [
+          // Historic Cambridge University (Trinity, King's & Peterhouse Autumn Courtyards & Backs!)
+          [164, -182], [164, -248], [218, -172], [218, -262],
+          [326, -172], [326, -262], [412, -178], [412, -254],
+          [326,  178], [326,  256], [408,  182], [408,  254],
+          // West Grand Country Park (Fiery Autumn Contrast around 18m Waterfall, Fountain & Emerald Lagoon!)
+          [-178, -62], [-116, -62], [-182, 8], [-112, 8], [-174, 34], [-118, 34],
+          [-162, 68], [-130, 68], [-146, -82], [-192, -26],
+          // Apple Park & Massive NVIDIA Global HQ Parkland Flanks (never blocking monuments!)
+          [-456, -210], [-456, -274], [-294, -238], [-54, -210], [-54, -272],
+          [-358, -314], [-418, -314], [-104, -314], [-218, -314],
+          // Grand River Promenade South, Parliament Flanks & Sports Centre Parkland!
+          [318, 146], [318, -146], [446, -98], [446, 98],
+          [-188, 398], [-34, 398], [-188, 522], [-34, 522],
+          [342, 312], [386, 312], [234, 286], [234, 212],
+        ].forEach(([x, z], i) => addMaple(x, z, 0.96 + (i % 4) * 0.11));
+        const tuneMapleMat = (mat) => {
+          mat.roughness = 0.72;
+          mat.metalness = 0.0;
+          mat.envMapIntensity = 0.78;
+          mat.onBeforeCompile = (shader) => {
+            shader.uniforms.uMapleTime = owState.grassTimeUniform;
+            shader.uniforms.uMapleWind = owState.grassWindUniform;
+            shader.vertexShader = 'uniform float uMapleTime;\nuniform float uMapleWind;\n' + shader.vertexShader;
+            shader.vertexShader = shader.vertexShader.replace(
+              '#include <begin_vertex>',
+              `#include <begin_vertex>
+               float mH = clamp((position.y - 2.2) / 9.2, 0.0, 1.0);
+               #ifdef USE_INSTANCING
+                 float mPhase = instanceMatrix[3][0] * 0.13 + instanceMatrix[3][2] * 0.11;
+               #else
+                 float mPhase = 0.0;
+               #endif
+               float mSway = sin(uMapleTime * 1.8 + mPhase) * 0.22 * uMapleWind * mH * mH;
+               transformed.x += mSway;
+               transformed.z += mSway * 0.6;`
+            );
+          };
+        };
+        root.add(buildSpatialInstancedGLB(loadedMap['la_tree_maple.glb'].scene, mapleEntries, tuneMapleMat, 'LA28_Autumn_Maples', 6.0, 10.0));
+      }
+
+      // 6H-4. Desktop Tripo AAA Blooming Pink Azalea Bushes (Inside EVERY Granite Street Planter + 50 Scenic Park/Plaza Beds!)
+      if (loadedMap['la_bush_azalea.glb']) {
+        const azaleaEntries = [];
+        // 1) Plant directly inside EVERY carved granite sidewalk planter along S. Figueroa & W. Pico!
+        (owState.granitePlanterCoords || []).forEach(([px, pz], i) => {
+          azaleaEntries.push({
+            x: px, y: 0.76, z: pz,
+            mat: makeTransformMatrix(px, 0.76, pz, i * 1.17, 0.96),
+          });
+        });
+        // 2) Scenic blooming Pink Azalea beds framing LA28 Arena, Auto City, Country Park, Cambridge & Parliament Promenade!
+        [
+          // LA28 Arena Grand VIP Plaza flanks
+          [-56, 52], [-40, 52], [40, 52], [56, 52], [-56, 76], [56, 76], [-28, 76], [28, 76],
+          // Auto City Supercar Showroom entrance beds
+          [-78, 174], [-78, 192], [-78, 218], [-78, 236], [-32, 150], [-32, 258],
+          // West Grand Country Park Fountain & Waterfall flowerbeds
+          [-156, 12], [-136, 12], [-164, 34], [-128, 34], [-156, 54], [-136, 54],
+          [-172, -6], [-120, -6], [-162, -48], [-130, -48],
+          // Grand River Esplanade & 4K Hungarian Parliament flanks
+          [238, -42], [238, -12], [238, 12], [238, 42], [238, 72],
+          [314, -108], [314, 108], [314, -162], [314, 162],
+          // Cambridge University College Entrance Flowerbeds
+          [214, -198], [214, -238], [332, -198], [332, -238], [332, 198], [332, 238],
+          // NVIDIA HQ & Apple Park Visitor Center Forecourt Beds
+          [-192, -158], [-132, -158], [-222, -158], [-102, -158], [-372, -150], [-404, -150],
+          // Sports Centre Athletic Club entrance beds
+          [-84, 386], [-134, 386], [-168, 386],
+        ].forEach(([ax, az], i) => {
+          const ay = terrainHeight(ax, az);
+          const sc = 1.05 + (i % 3) * 0.14;
+          azaleaEntries.push({ x: ax, y: ay, z: az, mat: makeTransformMatrix(ax, ay, az, i * 1.35, sc) });
+        });
+        const tuneAzaleaMat = (mat) => {
+          mat.roughness = 0.70;
+          mat.metalness = 0.0;
+          mat.envMapIntensity = 0.75;
+          mat.onBeforeCompile = (shader) => {
+            shader.uniforms.uAzTime = owState.grassTimeUniform;
+            shader.uniforms.uAzWind = owState.grassWindUniform;
+            shader.vertexShader = 'uniform float uAzTime;\nuniform float uAzWind;\n' + shader.vertexShader;
+            shader.vertexShader = shader.vertexShader.replace(
+              '#include <begin_vertex>',
+              `#include <begin_vertex>
+               float aH = clamp(position.y, 0.0, 1.1);
+               #ifdef USE_INSTANCING
+                 float aPhase = instanceMatrix[3][0] * 0.21 + instanceMatrix[3][2] * 0.19;
+               #else
+                 float aPhase = 0.0;
+               #endif
+               transformed.x += sin(uAzTime * 2.2 + aPhase) * 0.045 * uAzWind * aH;`
+            );
+          };
+        };
+        root.add(buildSpatialInstancedGLB(loadedMap['la_bush_azalea.glb'].scene, azaleaEntries, tuneAzaleaMat, 'LA28_Pink_Azaleas', 1.0, 4.0));
+      }
+
+      // 6H-5. Desktop Tripo AAA Landscaped Boulevard Center Road Medians (Figueroa, Pico, Olympic & Exposition!)
+      if (loadedMap['la_center_median.glb']) {
+        const medEntries = [];
+        const STEP = 7.35;
+        const addMedRowZ = (x, z0, z1) => {
+          const count = Math.max(1, Math.floor((z1 - z0) / STEP));
+          const span = count * STEP;
+          const start = (z0 + z1) * 0.5 - span * 0.5 + STEP * 0.5;
+          for (let i = 0; i < count; i++) {
+            const z = start + i * STEP;
+            medEntries.push({ x, y: 0.085, z, mat: makeTransformMatrix(x, 0.085, z, Math.PI / 2, 1.0) });
+          }
+        };
+        const addMedRowX = (z, x0, x1) => {
+          const count = Math.max(1, Math.floor((x1 - x0) / STEP));
+          const span = count * STEP;
+          const start = (x0 + x1) * 0.5 - span * 0.5 + STEP * 0.5;
+          for (let i = 0; i < count; i++) {
+            const x = start + i * STEP;
+            medEntries.push({ x, y: 0.085, z, mat: makeTransformMatrix(x, 0.085, z, 0, 1.0) });
+          }
+        };
+        // S. Figueroa Blvd Grand Spine (skips intersections, Auto City driveway & Skybridge zone!)
+        [[148, 172], [244, 340], [382, 554]].forEach(([z0, z1]) => addMedRowZ(0, z0, z1));
+        // W. Pico Blvd (skips all intersections & Grand River Bridge!)
+        [[-356, -238], [-192, -23], [23, 192], [318, 448]].forEach(([x0, x1]) => addMedRowX(126, x0, x1));
+        // Olympic Blvd & Exposition Blvd
+        [[-192, -23], [23, 192], [318, 448]].forEach(([x0, x1]) => {
+          addMedRowX(-126, x0, x1);
+          addMedRowX( 360, x0, x1);
+        });
+        root.add(buildSpatialInstancedGLB(loadedMap['la_center_median.glb'].scene, medEntries, (mat) => {
+          mat.roughness = 0.76;
+          mat.metalness = 0.06;
+        }, 'LA28_3D_Boulevard_Medians', 0.8, 6.0));
+      }
+
       // 6I. GPU-Instanced Synchronized 4-Way LADOT Traffic Lights
       if (loadedMap['la_traffic_light.glb']) {
         const nsMatrices = [];
@@ -2843,59 +3002,63 @@
         root.add(g2);
       }
 
-      // 6K. GPU-Instanced Cobra Streetlights
+      // 6K. GPU-Instanced Ornate European Boulevard Double-Lantern Streetlights (7.6m Grand Edition!)
+      const tuneEuropeanLampMat = (mat, name) => {
+        const mn = (mat.name || name || '');
+        if (mn.includes('Globe') || mn.includes('LampLED')) {
+          mat.emissive = new THREE.Color(0xffe2a8);
+          skyWeather.registerLampMaterial(mat);
+        } else {
+          mat.metalness = 0.62;
+          mat.roughness = 0.38;
+        }
+      };
       if (loadedMap['la_lamp_cobra.glb']) {
-        const cobraMats = [];
+        const cobraEntries = [];
         for (let z = 104; z <= 520; z += 44) {
           if (Math.abs(z - 126) < 18 || Math.abs(z - 360) < 18) continue;
-          cobraMats.push(makeTransformMatrix(-12.6, 0.06, z, 0, 1.0));
-          cobraMats.push(makeTransformMatrix( 12.6, 0.06, z, Math.PI, 1.0));
+          cobraEntries.push({ x: -12.6, y: 0.06, z, mat: makeTransformMatrix(-12.6, 0.06, z, 0, 1.0) });
+          cobraEntries.push({ x:  12.6, y: 0.06, z, mat: makeTransformMatrix( 12.6, 0.06, z, Math.PI, 1.0) });
         }
         for (let x = -420; x <= 440; x += 68) {
           if (Math.abs(x) < 24 || Math.abs(x - 215) < 22 || Math.abs(x + 215) < 22 || Math.abs(x + 380) < 22) continue;
           if (x > RIVER_MIN_X - 24 && x < RIVER_MAX_X + 24) continue;
-          cobraMats.push(makeTransformMatrix(x, 0.06, 114.2, -Math.PI / 2, 1.0));
-          cobraMats.push(makeTransformMatrix(x, 0.06, 137.8,  Math.PI / 2, 1.0));
+          cobraEntries.push({ x, y: 0.06, z: 114.2, mat: makeTransformMatrix(x, 0.06, 114.2, -Math.PI / 2, 1.0) });
+          cobraEntries.push({ x, y: 0.06, z: 137.8, mat: makeTransformMatrix(x, 0.06, 137.8,  Math.PI / 2, 1.0) });
         }
         for (let z = -155; z >= -455; z -= 60) {
           const y = terrainHeight(9.2, z);
-          cobraMats.push(makeTransformMatrix(-9.2, y, z, 0, 0.95));
-          cobraMats.push(makeTransformMatrix( 9.2, y, z, Math.PI, 0.95));
+          cobraEntries.push({ x: -9.2, y, z, mat: makeTransformMatrix(-9.2, y, z, 0, 0.95) });
+          cobraEntries.push({ x:  9.2, y, z, mat: makeTransformMatrix( 9.2, y, z, Math.PI, 0.95) });
         }
-        const cobraInst = buildInstancedFromGLB(loadedMap['la_lamp_cobra.glb'].scene, cobraMats, (mat, name) => {
-          if (name.includes('LampLED') || name.includes('Lamp')) {
-            mat.emissive = new THREE.Color(0xfff1d6);
-            skyWeather.registerLampMaterial(mat);
-          }
-        });
-        root.add(cobraInst);
+        root.add(buildSpatialInstancedGLB(loadedMap['la_lamp_cobra.glb'].scene, cobraEntries, tuneEuropeanLampMat, 'LA28_Boulevard_StreetLamps', 4.0, 6.0));
       }
 
-      // 6L. GPU-Instanced Heritage Double-Globe Lamps (Stadium Plaza + Grand River Promenade + Cambridge + Overlook!)
+      // 6L. GPU-Instanced Heritage European Double-Lantern Promenade Lamps (5.8m — Arena, Grand River, Cambridge, Country Park & Overlook!)
       if (loadedMap['la_lamp_double.glb']) {
-        const dblMats = [];
+        const dblEntries = [];
+        const addDbl = (x, y, z, rot = 0, sc = 1.05) => dblEntries.push({ x, y, z, mat: makeTransformMatrix(x, y, z, rot, sc) });
         [-48, -18, 18, 48].forEach(x => {
-          dblMats.push(makeTransformMatrix(x, 0.05, 52.5, 0, 1.05));
-          dblMats.push(makeTransformMatrix(x, 0.05, 76.0, 0, 1.05));
+          addDbl(x, 0.05, 52.5, 0, 1.05);
+          addDbl(x, 0.05, 76.0, 0, 1.05);
         });
         // Heritage promenade lamps lining BOTH banks of the Grand Metropolis River (Parliament & Cambridge!)
         for (let z = -260; z <= 320; z += 44) {
           if (Math.abs(z + 126) < 22 || Math.abs(z - 126) < 22) continue;
-          dblMats.push(makeTransformMatrix(RIVER_MIN_X - 4.5, 0.06, z, 0, 1.12));
-          dblMats.push(makeTransformMatrix(RIVER_MAX_X + 4.5, 0.06, z, 0, 1.12));
+          addDbl(RIVER_MIN_X - 4.5, 0.06, z, Math.PI / 2, 1.08);
+          addDbl(RIVER_MAX_X + 4.5, 0.06, z, Math.PI / 2, 1.08);
         }
+        // Extra Heritage European Lanterns illuminating Cambridge Colleges & West Country Park!
+        [
+          [222, -195], [222, -240], [330, -195], [330, -240], [330, 195], [330, 240],
+          [-162, 22], [-130, 22], [-162, -18], [-130, -18], [-156, 56], [-136, 56],
+        ].forEach(([lx, lz]) => addDbl(lx, terrainHeight(lx, lz) + 0.04, lz, 0, 1.02));
         for (let i = 0; i < 8; i++) {
           const a = ((i + 0.5) / 8) * Math.PI * 2;
           const lx = Math.cos(a) * 26.5, lz = -495 + Math.sin(a) * 26.5;
-          dblMats.push(makeTransformMatrix(lx, terrainHeight(lx, lz) + 0.18, lz, a, 1.0));
+          addDbl(lx, terrainHeight(lx, lz) + 0.18, lz, a, 1.0);
         }
-        const dblInst = buildInstancedFromGLB(loadedMap['la_lamp_double.glb'].scene, dblMats, (mat, name) => {
-          if (name.includes('Globe')) {
-            mat.emissive = new THREE.Color(0xffdfa8);
-            skyWeather.registerLampMaterial(mat);
-          }
-        });
-        root.add(dblInst);
+        root.add(buildSpatialInstancedGLB(loadedMap['la_lamp_double.glb'].scene, dblEntries, tuneEuropeanLampMat, 'LA28_Heritage_European_Lamps', 3.5, 6.0));
       }
 
       // 6M. Automated Stadium VIP Barrier Gate
@@ -2927,23 +3090,37 @@
         });
       }
 
-      // 6P. GPU-Instanced Cedar Park Benches + 5 Scenic Postcard Photo Spots!
+      // 6P. GPU-Instanced Ornate Cast-Iron & Teak Park Benches (33 scenic spots!) + 5 Postcard Photo Spots!
       if (loadedMap['la_bench.glb']) {
-        const benchMats = [];
+        const benchEntries = [];
         [
+          // LA28 Arena Plaza & Figueroa
           [-22, 54, 0], [22, 54, 0], [-42, 74, Math.PI], [42, 74, Math.PI],
           [-16, 152, Math.PI / 2], [16, 152, -Math.PI / 2],
-          [241, -18, Math.PI / 2], [241, 18, Math.PI / 2],
-          [241, -205, Math.PI / 2], [312, -205, -Math.PI / 2],
-          [-156, 30, 0], [-136, 30, 0],
+          [-16, 286, Math.PI / 2], [16, 286, -Math.PI / 2],
+          // Grand River Esplanade facing 4K Hungarian Parliament & Cambridge!
+          [241, -56, Math.PI / 2], [241, -18, Math.PI / 2], [241, 18, Math.PI / 2], [241, 56, Math.PI / 2],
+          [241, -172, Math.PI / 2], [241, -205, Math.PI / 2], [241, -242, Math.PI / 2],
+          [312, -172, -Math.PI / 2], [312, -205, -Math.PI / 2], [312, -242, -Math.PI / 2],
+          [312,  188, -Math.PI / 2], [312,  228, -Math.PI / 2],
+          // West Grand Country Park Fountain & Lagoon
+          [-156, 30, 0], [-136, 30, 0], [-164, 6, Math.PI / 2], [-128, 6, -Math.PI / 2],
+          [-156, 58, Math.PI], [-136, 58, Math.PI],
+          // NVIDIA HQ Monument Plaza, Apple Park & Sports Centre
+          [-178, -154, 0], [-146, -154, 0], [-376, -148, 0], [-108, 386, 0],
         ].forEach(([bx, bz, rot]) => {
-          benchMats.push(makeTransformMatrix(bx, 0.05, bz, rot, 1.05));
+          const by = terrainHeight(bx, bz) + 0.04;
+          benchEntries.push({ x: bx, y: by, z: bz, mat: makeTransformMatrix(bx, by, bz, rot, 1.05) });
         });
         const topY = terrainHeight(0, -470);
         [-9, 0, 9].forEach(bx => {
-          benchMats.push(makeTransformMatrix(bx, terrainHeight(bx, -468) + 0.22, -468, 0, 1.08));
+          const by = terrainHeight(bx, -468) + 0.22;
+          benchEntries.push({ x: bx, y: by, z: -468, mat: makeTransformMatrix(bx, by, -468, 0, 1.08) });
         });
-        root.add(buildInstancedFromGLB(loadedMap['la_bench.glb'].scene, benchMats));
+        root.add(buildSpatialInstancedGLB(loadedMap['la_bench.glb'].scene, benchEntries, (mat) => {
+          mat.roughness = 0.58;
+          mat.metalness = 0.18;
+        }, 'LA28_CastIron_Park_Benches', 1.0, 4.0));
 
         trafficInteract.registerPhotoSpot(
           0, topY + 0.22, -469.5,
