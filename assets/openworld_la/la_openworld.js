@@ -1951,7 +1951,8 @@
     // =========================================================================
     function loadGLB(loader, filename) {
       return new Promise((resolve, reject) => {
-        loader.load(ASSET_BASE + filename, resolve, undefined, reject);
+        const qs = filename === 'la_palm_tree.glb' ? '?v=20261230palm' : '';
+        loader.load(ASSET_BASE + filename + qs, resolve, undefined, reject);
       });
     }
 
@@ -2633,12 +2634,15 @@
         root.add(kInst);
       }
 
-      // 6H. GPU-Instanced Washingtonia Fan Palms + Botanical California Oaks, Purple Jacarandas & Riverside Weeping Willows!
+      // 6H. GPU-Instanced Tripo 3D Coconut Palms (4 Frustum-Culled Spatial Quadrants + Coastal Breeze Frond Sway!) + Botanical Trees
       if (loadedMap['la_palm_tree.glb']) {
-        const palmMats = [];
+        const palmEntries = [];
         const pushPalm = (x, z, rotY, sc = 1.0) => {
           const y = terrainHeight(x, z);
-          palmMats.push(makeTransformMatrix(x, y, z, rotY, sc, (Math.sin(x * 0.3) * 0.03), (Math.cos(z * 0.3) * 0.03)));
+          palmEntries.push({
+            x, y, z,
+            mat: makeTransformMatrix(x, y, z, rotY, sc, (Math.sin(x * 0.3) * 0.03), (Math.cos(z * 0.3) * 0.03)),
+          });
         };
         for (let z = 96; z <= 550; z += 26) {
           if (Math.abs(z - 126) < 20 || Math.abs(z - 360) < 20 || Math.abs(z - 188) < 16) continue;
@@ -2676,10 +2680,64 @@
           pushPalm(ox, -514 + Math.abs(ox) * 0.25, idx * 1.5, 1.05);
         });
 
-        const palmInst = buildInstancedFromGLB(loadedMap['la_palm_tree.glb'].scene, palmMats);
-        palmInst.name = 'LA_Instanced_Palms';
-        root.add(palmInst);
-        owState.palmGroup = palmInst;
+        // Bucket into 4 spatial quadrants so Three.js r128 frustum culling skips off-screen palm quadrants (0 extra GPU RAM!)
+        const palmGroup = new THREE.Group();
+        palmGroup.name = 'LA_Instanced_Palms';
+        const quadBuckets = { NW: [], NE: [], SW: [], SE: [] };
+        palmEntries.forEach(e => {
+          const qk = (e.z < 120 ? 'N' : 'S') + (e.x < 0 ? 'W' : 'E');
+          quadBuckets[qk].push(e);
+        });
+        const tuneCoconutPalmMat = (mat) => {
+          mat.roughness = 0.72;
+          mat.metalness = 0.0;
+          mat.envMapIntensity = 0.80;
+          mat.onBeforeCompile = (shader) => {
+            shader.uniforms.uPalmTime = owState.grassTimeUniform;
+            shader.uniforms.uPalmWind = owState.grassWindUniform;
+            shader.vertexShader = 'uniform float uPalmTime;\nuniform float uPalmWind;\n' + shader.vertexShader;
+            shader.vertexShader = shader.vertexShader.replace(
+              '#include <begin_vertex>',
+              `#include <begin_vertex>
+               float pH = clamp((position.y - 4.0) / 9.6, 0.0, 1.0);
+               #ifdef USE_INSTANCING
+                 float pPhase = instanceMatrix[3][0] * 0.11 + instanceMatrix[3][2] * 0.09;
+               #else
+                 float pPhase = 0.0;
+               #endif
+               float pSway = sin(uPalmTime * 1.65 + pPhase) * 0.26 * uPalmWind * pH * pH;
+               transformed.x += pSway;
+               transformed.z += pSway * 0.65;`
+            );
+          };
+        };
+        const palmSrc = loadedMap['la_palm_tree.glb'].scene;
+        Object.entries(quadBuckets).forEach(([qk, entries]) => {
+          if (!entries.length) return;
+          const qInst = buildInstancedFromGLB(palmSrc, entries.map(e => e.mat), tuneCoconutPalmMat);
+          qInst.name = 'LA_Coconut_Palms_' + qk;
+          let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity, minZ = Infinity, maxZ = -Infinity;
+          entries.forEach(e => {
+            if (e.x < minX) minX = e.x; if (e.x > maxX) maxX = e.x;
+            if (e.y < minY) minY = e.y; if (e.y > maxY) maxY = e.y;
+            if (e.z < minZ) minZ = e.z; if (e.z > maxZ) maxZ = e.z;
+          });
+          const cx = (minX + maxX) * 0.5, cy = (minY + maxY) * 0.5 + 7.5, cz = (minZ + maxZ) * 0.5;
+          const rad = Math.hypot((maxX - minX) * 0.5 + 6, (maxY - minY) * 0.5 + 10, (maxZ - minZ) * 0.5 + 6);
+          qInst.traverse(ch => {
+            if (!ch.isInstancedMesh || !ch.geometry) return;
+            // Zero-copy shallow BufferGeometry wrapper so each quadrant gets its own exact frustum boundingSphere!
+            const gWrap = new THREE.BufferGeometry();
+            gWrap.index = ch.geometry.index;
+            gWrap.attributes = ch.geometry.attributes;
+            gWrap.boundingSphere = new THREE.Sphere(new THREE.Vector3(cx, cy, cz), rad);
+            ch.geometry = gWrap;
+            ch.frustumCulled = true;
+          });
+          palmGroup.add(qInst);
+        });
+        root.add(palmGroup);
+        owState.palmGroup = palmGroup;
       }
 
       // 6H-2. Priority #6: Realistic Botanical Alpha-Leaf Trees (Oaks, Purple Jacarandas & Weeping Willows — ZERO Blob Spheres!)
