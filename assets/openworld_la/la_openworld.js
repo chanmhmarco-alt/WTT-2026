@@ -898,7 +898,9 @@
       { cx: 0, cz: -4, rx: 56.5, rz: 43.0 },        // LA28 Olympic Stadium
       { cx: -388, cz: -242, rx: 73.5, rz: 73.5 },   // Apple Park 145m Spaceship Ring
       { cx: -306, cz: -184, rx: 16.5, rz: 16.5 },   // Steve Jobs Theater (East Forecourt)
-      { cx: -146, cz: 14, rx: 9.6, rz: 9.6 },       // Country Park Classical Marble Fountain Basin
+      { cx: -146, cz: 14, rx: 6.2, rz: 6.2 },       // Country Park Imperial Crown Marble Fountain
+      { cx: 228, cz: -74, rx: 4.8, rz: 4.8 },       // Danube Square North Imperial Crown Fountain
+      { cx: 228, cz:  74, rx: 4.8, rz: 4.8 },       // Danube Square South Imperial Crown Fountain
     ];
     const solidAABBs = [
       // Apple Park Street-Facing Visitor Center on Olympic Blvd
@@ -1448,17 +1450,25 @@
         poolsWater.name = 'LA28_Aquatics_Caustics_Water';
         root.add(poolsWater);
 
-        // B. Country Park Emerald Lagoon + Classical Tiered Fountain Basin & Water Bowls (reuses poolCausticsMat!)
+        // B. Country Park Emerald Lagoon + 3 Imperial Crown Fountain Water Basins (reuses poolCausticsMat!)
         const lagoonWater = new THREE.Mesh(new THREE.CircleGeometry(1.0, 32), poolCausticsMat);
         lagoonWater.rotation.x = -Math.PI / 2;
         lagoonWater.scale.set(22.5, 16.0, 1.0);
-        lagoonWater.position.set(-146, 0.28, -44);
+        lagoonWater.position.set(-146, 0.20, -44);
         root.add(lagoonWater);
 
-        const fountainBasinWater = new THREE.Mesh(new THREE.CircleGeometry(8.9, 32), poolCausticsMat);
+        const fountainBasinWater = new THREE.Mesh(new THREE.CircleGeometry(4.65, 32), poolCausticsMat);
         fountainBasinWater.rotation.x = -Math.PI / 2;
-        fountainBasinWater.position.set(-146, 0.90, 14);
+        fountainBasinWater.position.set(-146, 1.48, 14);
         root.add(fountainBasinWater);
+
+        // Twin Danube Esplanade Imperial Fountain water basins!
+        [-74, 74].forEach(fz => {
+          const dBasin = new THREE.Mesh(new THREE.CircleGeometry(3.65, 24), poolCausticsMat);
+          dBasin.rotation.x = -Math.PI / 2;
+          dBasin.position.set(228, 0.96, fz);
+          root.add(dBasin);
+        });
 
         // C. Animated GLSL 18m Cascading Waterfall Curtain + Fountain Sparkling Water Jets (1 ShaderMaterial!)
         const cascadeMat = new THREE.ShaderMaterial({
@@ -1496,34 +1506,43 @@
           `,
         });
 
-        // Curved 18m Multi-Tier Waterfall Sheet plunging from Granite Cliff crest (-146, 17.5, -67.5) into Lagoon (-146, 0.2, -58.5)!
-        const wfGeo = new THREE.PlaneGeometry(11.5, 18.2, 12, 18);
+        // Curved Multi-Tier Waterfall Sheet plunging organically out of the Natural Cliff crest (-146, 15.0, -67.5) into Lagoon (-146, 0.1, -60.2)!
+        const wfGeo = new THREE.PlaneGeometry(11.2, 15.0, 12, 18);
         const wfp = wfGeo.attributes.position;
         for (let i = 0; i < wfp.count; i++) {
-          const ly = wfp.getY(i); // +9.1 top -> -9.1 bottom
-          const t = (9.1 - ly) / 18.2; // 0 top -> 1 bottom
+          const ly = wfp.getY(i); // +7.5 top -> -7.5 bottom
+          const t = (7.5 - ly) / 15.0; // 0 top -> 1 bottom
           // Parabolic waterfall plunge + mid-shelf rock bounce at t ~ 0.62!
-          const zCurve = t * t * 6.8 + Math.sin(t * Math.PI * 2.0) * 0.75;
-          const xFlare = wfp.getX(i) * (0.72 + t * 0.48);
+          const zCurve = t * t * 6.5 + Math.sin(t * Math.PI * 2.0) * 0.72;
+          const xFlare = wfp.getX(i) * (0.70 + t * 0.48);
           wfp.setX(i, xFlare);
           wfp.setZ(i, zCurve);
         }
         wfGeo.computeVertexNormals();
         const waterfallMesh = new THREE.Mesh(wfGeo, cascadeMat);
         waterfallMesh.name = 'LA28_CountryPark_Waterfall_Curtain';
-        waterfallMesh.position.set(-146, 9.2, -66.5);
+        waterfallMesh.position.set(-146, 7.6, -67.0);
         root.add(waterfallMesh);
 
-        // Sparkling Classical Fountain Cascading Water Veils (2 concentric cones + central plume jet -> 1 draw call!)
-        const fJetGeo = new THREE.CylinderGeometry(0.45, 3.8, 5.2, 20, 1, true);
-        const fJetMesh = new THREE.Mesh(fJetGeo, cascadeMat);
-        fJetMesh.name = 'LA28_CountryPark_Fountain_WaterVeil';
-        fJetMesh.position.set(-146, 3.55, 14);
-        root.add(fJetMesh);
+        // Sparkling Imperial Crown Fountain Cascading Water Veils & Top Plumes (Country Park + Twin Danube Fountains!)
+        const fJetGeo = new THREE.CylinderGeometry(0.42, 3.3, 4.8, 20, 1, true);
+        const fPlumeGeo = new THREE.CylinderGeometry(0.16, 0.54, 3.2, 12, 1, true);
+        [
+          { x: -146, z:  14, s: 0.92, yBase: 0.36 },
+          { x:  228, z: -74, s: 0.72, yBase: 0.06 },
+          { x:  228, z:  74, s: 0.72, yBase: 0.06 },
+        ].forEach((fp, idx) => {
+          const fJetMesh = new THREE.Mesh(fJetGeo, cascadeMat);
+          fJetMesh.name = idx === 0 ? 'LA28_CountryPark_Fountain_WaterVeil' : `LA28_Danube_Fountain_WaterVeil_${idx}`;
+          fJetMesh.scale.set(fp.s * 0.78, fp.s, fp.s * 0.78);
+          fJetMesh.position.set(fp.x, fp.yBase + 4.4 * fp.s, fp.z);
+          root.add(fJetMesh);
 
-        const fPlume = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.62, 3.2, 12, 1, true), cascadeMat);
-        fPlume.position.set(-146, 8.6, 14);
-        root.add(fPlume);
+          const fPlume = new THREE.Mesh(fPlumeGeo, cascadeMat);
+          fPlume.scale.setScalar(fp.s * 0.85);
+          fPlume.position.set(fp.x, fp.yBase + 10.6 * fp.s, fp.z);
+          root.add(fPlume);
+        });
       }
 
       // Auto City Futuristic Dark-Granite Forecourt Plaza with Beveled Tile Normals!
@@ -2017,10 +2036,12 @@
     const TRIPO_V7_FILES = new Set([
       'la_palm_tree.glb', 'la_center_median.glb', 'la_lamp_double.glb', 'la_lamp_cobra.glb',
       'la_bus_shelter.glb', 'la_bench.glb', 'la_tree_maple.glb', 'la_bush_azalea.glb',
+      'la_natural_rock.glb', 'la_royal_fountain.glb', 'la_ornate_bridge.glb',
+      'la_waterfall_park.glb', 'la_river_bridge.glb',
     ]);
     function loadGLB(loader, filename) {
       return new Promise((resolve, reject) => {
-        const qs = TRIPO_V7_FILES.has(filename) ? '?v=20261230d7' : '';
+        const qs = TRIPO_V7_FILES.has(filename) ? '?v=20261230s2' : '';
         loader.load(ASSET_BASE + filename + qs, (gltf) => {
           // Desktop Computer WebGL Quality Unlock: max 16x anisotropic filtering on all PBR maps!
           if (gltf && gltf.scene) {
@@ -2125,9 +2146,12 @@
         'la_tech_skybridge.glb',
         // Priority #9: Astra-Inspired 'BAO HOUSE & ESPRESSO BAR' Street Kiosk!
         'la_street_kiosk.glb',
-        // AAA Leisure & Sports Facilities: Aquatics Swimming Pools, Country Park Waterfall/Fountain, Sports Centre & 400m Track!
+        // AAA Leisure & Sports Facilities: Aquatics Swimming Pools, Rebuilt Royal Garden, Imperial Fountain, Ornate Bridges & Natural Cliff Rocks!
         'la_aquatics_complex.glb',
         'la_waterfall_park.glb',
+        'la_royal_fountain.glb',
+        'la_ornate_bridge.glb',
+        'la_natural_rock.glb',
         'la_sports_centre.glb',
       ];
       const paintKeys = ['white', 'red', 'yellow', 'black', 'green', 'blue'];
@@ -2471,13 +2495,172 @@
       if (loadedMap['la_waterfall_park.glb']) {
         const pk = loadedMap['la_waterfall_park.glb'].scene;
         pk.name = 'LA28_West_Country_Park';
-        pk.position.set(-146, 0.04, -10);
-        pk.rotation.y = Math.PI; // 18m Granite Waterfall at North (-74..-64) facing South into Lagoon, Bridge & Fountain!
+        pk.position.set(-146, 0.08, -10);
+        pk.rotation.y = Math.PI; // Rebuilt Royal Quartz Garden Terrace, Cardinal Paths & 4 Marble/Gold Pergolas!
         pk.traverse(ch => {
-          if (ch.isMesh && ch.material) ch.material.envMapIntensity = 0.90;
+          if (!ch.isMesh || !ch.material) return;
+          const n = (ch.name || '') + ' ' + (ch.material.name || '');
+          if (n.includes('Glow') || n.includes('LED')) {
+            ch.material.emissive = new THREE.Color(0xffe198);
+            skyWeather.registerStadiumGlowMaterial(ch.material);
+          } else if (n.includes('Gold')) {
+            ch.material.envMapIntensity = 1.75;
+          } else {
+            ch.material.envMapIntensity = 0.96;
+          }
         });
         root.add(pk);
       }
+
+      // STEP 2A. Mount 3 IMPERIAL CROWN MARBLE & GOLD FOUNTAINS (Country Park Centerpiece + Twin Danube Square Fountains!)
+      if (loadedMap['la_royal_fountain.glb']) {
+        const fountainSpecs = [
+          { x: -146, y: 0.36, z:  14, rot: 0,           s: 1.00 }, // Royal Garden Grand Centerpiece (12.2m H)
+          { x:  228, y: 0.06, z: -74, rot: Math.PI / 2, s: 0.78 }, // West Danube Esplanade North Fountain facing Parliament
+          { x:  228, y: 0.06, z:  74, rot: Math.PI / 2, s: 0.78 }, // West Danube Esplanade South Fountain facing Parliament
+        ];
+        const fMats = fountainSpecs.map(f => makeTransformMatrix(f.x, f.y, f.z, f.rot, f.s));
+        const fInst = buildInstancedFromGLB(loadedMap['la_royal_fountain.glb'].scene, fMats, (mat, meshName) => {
+          const id = `${meshName || ''} ${mat.name || ''}`;
+          if (id.includes('Uplight') || id.includes('LED')) {
+            mat.emissive = new THREE.Color(0xffd878);
+            skyWeather.registerStadiumGlowMaterial(mat);
+          } else {
+            mat.envMapIntensity = 1.18;
+          }
+        });
+        fInst.name = 'LA28_Imperial_Crown_Fountains';
+        root.add(fInst);
+      }
+
+      // STEP 2B. Mount 3 ORNATE CREAM MARBLE & GOLD ARCHED BRIDGES (Country Park Lagoon + Cambridge "The Backs" + Parliament!)
+      if (loadedMap['la_ornate_bridge.glb']) {
+        const ornateBridgeMats = [
+          // 1. Country Park Emerald Lagoon Bridge linking Royal Fountain Terrace to Waterfall Overlook Island!
+          makeNonUniformMatrix(-146, 0.22, -32.2, 0,           0.90, 1.00, 0.96),
+          // 2. Cambridge Royal Pedestrian Bridge spanning the 56m Grand River between Trinity & King's College!
+          makeNonUniformMatrix(RIVER_CX, 0.06, -218, Math.PI / 2, 1.15, 1.75, 2.75),
+          // 3. Parliament Royal Pedestrian Bridge spanning the Grand River right in front of the 4K Hungarian Parliament!
+          makeNonUniformMatrix(RIVER_CX, 0.06,    0, Math.PI / 2, 1.25, 1.85, 2.75),
+        ];
+        const obInst = buildInstancedFromGLB(loadedMap['la_ornate_bridge.glb'].scene, ornateBridgeMats, (mat, meshName) => {
+          const id = `${meshName || ''} ${mat.name || ''}`;
+          if (id.includes('Finial') || id.includes('LED')) {
+            mat.emissive = new THREE.Color(0xffe08a);
+            skyWeather.registerLampMaterial(mat);
+          } else {
+            mat.envMapIntensity = 1.15;
+          }
+        });
+        obInst.name = 'LA28_Ornate_Marble_Gold_Bridges';
+        root.add(obInst);
+      }
+
+      // STEP 2C. Mount 68 NATURAL LAYERED CLIFF ROCKS (18m Country Park Waterfall Gorge, Lagoon Rim & Riverbank Outcrops!)
+      if (loadedMap['la_natural_rock.glb']) {
+        const rockEntries = [];
+        const addRock = (x, y, z, rotY, sx, sy, sz) => {
+          rockEntries.push({ x, y, z, mat: makeNonUniformMatrix(x, y, z, rotY, sx, sy, sz) });
+        };
+        // 1. Colossal 18m Natural Layered Cliff Amphitheater behind & flanking the Country Park Waterfall Curtain!
+        //    Waterfall curtain plunges from (-146, 18.3, -66.5) to (-146, 0.2, -59.7), width ~8.3m top -> 13.8m bottom.
+        const cliffBackRocks = [
+          // Upper central crest wall directly behind waterfall lip (z = -71..-76, reaching Y ~ 19-21m)
+          [-146,  0.0, -73.5, 0.20, 4.4, 5.2, 3.8],
+          [-153,  0.0, -72.0, 1.15, 4.2, 5.0, 3.6],
+          [-139,  0.0, -72.0, 2.35, 4.2, 5.0, 3.6],
+          [-146,  9.2, -72.2, 3.70, 3.6, 3.1, 3.0],
+          [-151, 10.0, -70.8, 0.85, 3.0, 2.8, 2.6],
+          [-141, 10.0, -70.8, 4.20, 3.0, 2.8, 2.6],
+          // Grounded splash boulder nestled at the waterfall plunge base!
+          [-146,  0.0, -69.6, 1.80, 2.6, 2.2, 2.2],
+          // Sweeping West Cliff Gorge Buttresses (x = -172..-154, stepped down toward lagoon!)
+          [-158,  0.0, -68.5, 0.55, 3.8, 4.6, 3.4],
+          [-164,  0.0, -65.0, 2.10, 3.6, 4.1, 3.2],
+          [-169,  0.0, -60.5, 3.45, 3.2, 3.2, 2.8],
+          [-172,  0.0, -54.5, 4.80, 2.6, 2.2, 2.4],
+          [-160,  8.0, -69.0, 1.40, 3.2, 2.9, 2.8],
+          [-165,  5.5, -66.5, 2.85, 2.8, 2.4, 2.5],
+          [-155,  0.0, -63.0, 4.10, 2.4, 2.5, 2.2],
+          [-162,  0.0, -73.5, 0.90, 4.0, 4.4, 3.6],
+          [-168,  0.0, -70.0, 2.50, 3.6, 3.5, 3.2],
+          // Sweeping East Cliff Gorge Buttresses (x = -138..-120, stepped down toward lagoon!)
+          [-134,  0.0, -68.5, 2.75, 3.8, 4.6, 3.4],
+          [-128,  0.0, -65.0, 4.25, 3.6, 4.1, 3.2],
+          [-123,  0.0, -60.5, 1.15, 3.2, 3.2, 2.8],
+          [-120,  0.0, -54.5, 0.40, 2.6, 2.2, 2.4],
+          [-132,  8.0, -69.0, 3.90, 3.2, 2.9, 2.8],
+          [-127,  5.5, -66.5, 5.10, 2.8, 2.4, 2.5],
+          [-137,  0.0, -63.0, 1.75, 2.4, 2.5, 2.2],
+          [-130,  0.0, -73.5, 3.30, 4.0, 4.4, 3.6],
+          [-124,  0.0, -70.0, 5.45, 3.6, 3.5, 3.2],
+          // Rear peak crown boulders adding natural jagged mountain silhouette!
+          [-146, 13.5, -75.5, 2.20, 3.4, 2.2, 2.8],
+          [-155, 12.2, -74.5, 4.60, 2.9, 2.0, 2.4],
+          [-137, 12.2, -74.5, 0.70, 2.9, 2.0, 2.4],
+        ];
+        cliffBackRocks.forEach(r => addRock(r[0], r[1], r[2], r[3], r[4], r[5], r[6]));
+
+        // 2. 22 Organic Shoreline Boulders framing the Emerald Lagoon perimeter (leaving Bridge & Overlook Island open!)
+        const lagoonRimRocks = [
+          // West shoreline arc
+          [-169.5, -0.1, -48.0, 0.4, 1.45, 1.15, 1.35],
+          [-168.5, -0.1, -42.0, 1.8, 1.25, 0.95, 1.20],
+          [-166.5, -0.1, -36.5, 3.1, 1.40, 1.05, 1.25],
+          [-162.5, -0.1, -32.0, 4.4, 1.15, 0.85, 1.10],
+          [-157.5, -0.1, -28.8, 5.2, 1.05, 0.75, 1.00],
+          [-153.5, -0.1, -27.5, 1.1, 0.85, 0.62, 0.85],
+          // East shoreline arc
+          [-122.5, -0.1, -48.0, 2.3, 1.45, 1.15, 1.35],
+          [-123.5, -0.1, -42.0, 3.9, 1.25, 0.95, 1.20],
+          [-125.5, -0.1, -36.5, 0.7, 1.40, 1.05, 1.25],
+          [-129.5, -0.1, -32.0, 1.9, 1.15, 0.85, 1.10],
+          [-134.5, -0.1, -28.8, 4.8, 1.05, 0.75, 1.00],
+          [-138.5, -0.1, -27.5, 2.9, 0.85, 0.62, 0.85],
+          // Submerged/semi-emergent scenic stepping stones & splash rocks inside lagoon edges!
+          [-158.0, -0.2, -55.0, 1.2, 1.30, 0.95, 1.20],
+          [-134.0, -0.2, -55.0, 4.1, 1.30, 0.95, 1.20],
+          [-161.0, -0.2, -45.0, 2.6, 0.95, 0.65, 0.90],
+          [-131.0, -0.2, -45.0, 5.4, 0.95, 0.65, 0.90],
+          [-156.5, -0.2, -37.5, 0.9, 0.85, 0.58, 0.80],
+          [-135.5, -0.2, -37.5, 3.5, 0.85, 0.58, 0.80],
+          // Garden corner accent boulders flanking the 4 Marble Pergolas!
+          [-176.0,  0.0,  -4.0, 1.6, 1.25, 0.85, 1.15],
+          [-116.0,  0.0,  -4.0, 4.7, 1.25, 0.85, 1.15],
+          [-176.0,  0.0,  34.0, 2.8, 1.15, 0.78, 1.10],
+          [-116.0,  0.0,  34.0, 0.5, 1.15, 0.78, 1.10],
+        ];
+        lagoonRimRocks.forEach(r => addRock(r[0], r[1], r[2], r[3], r[4], r[5], r[6]));
+
+        // 3. 18 Scenic Grand Riverbank & Hollywood Hills Foothill Outcrops!
+        const hillOutcrops = [
+          [ 240, 0.0, -315, 0.8, 1.6, 1.2, 1.5], [ 312, 0.0, -318, 2.4, 1.8, 1.4, 1.6],
+          [ 238, 0.0, -278, 4.1, 1.2, 0.9, 1.1], [ 314, 0.0, -276, 1.3, 1.3, 1.0, 1.2],
+          [ 238, 0.0,  420, 3.2, 1.5, 1.1, 1.4], [ 314, 0.0,  424, 5.1, 1.6, 1.2, 1.5],
+          [ 239, 0.0,  488, 0.6, 1.9, 1.5, 1.7], [ 313, 0.0,  492, 2.9, 2.0, 1.5, 1.8],
+          [ -65, terrainHeight(-65, -368), -368, 1.1, 2.6, 2.2, 2.4],
+          [  65, terrainHeight( 65, -368), -368, 3.8, 2.8, 2.4, 2.5],
+          [-135, terrainHeight(-135,-372), -372, 2.1, 3.0, 2.6, 2.6],
+          [ 135, terrainHeight( 135,-372), -372, 4.5, 3.0, 2.5, 2.6],
+          [-245, terrainHeight(-245,-385), -385, 0.5, 3.2, 2.8, 2.8],
+          [ 215, terrainHeight( 215,-385), -385, 2.7, 3.1, 2.6, 2.7],
+          [ -28, terrainHeight( -28,-418), -418, 1.9, 3.5, 3.0, 3.0],
+          [  28, terrainHeight(  28,-418), -418, 4.2, 3.5, 3.0, 3.0],
+          [-192, 0.0, -78, 3.3, 1.8, 1.4, 1.6],  [-102, 0.0, -78, 0.9, 1.8, 1.4, 1.6],
+        ];
+        hillOutcrops.forEach(r => addRock(r[0], r[1], r[2], r[3], r[4], r[5], r[6]));
+
+        const rockGroup = buildSpatialInstancedGLB(
+          loadedMap['la_natural_rock.glb'].scene,
+          rockEntries,
+          (mat) => { mat.envMapIntensity = 0.85; },
+          'LA28_Natural_Cliff_Rocks',
+          6.0,
+          14.0
+        );
+        root.add(rockGroup);
+      }
+
       if (loadedMap['la_sports_centre.glb']) {
         const sp = loadedMap['la_sports_centre.glb'].scene;
         sp.name = 'LA28_Olympic_Sports_Centre';
@@ -2509,13 +2692,18 @@
         root.add(sp);
       }
 
-      // 6E-5. Mount 3 GPU-INSTANCED GRAND RIVER ARCH BRIDGES (ONLY 3 DRAW CALLS!), FIGUEROA SKYBRIDGE & 10 BUS SHELTERS!
+      // 6E-5. Mount 3 GPU-INSTANCED GRAND RIVER CREAM MARBLE & GOLD ARCH BRIDGES (100% FLAT 420km/h DRIVABLE!), SKYBRIDGE & BUS SHELTERS!
       if (loadedMap['la_river_bridge.glb']) {
         const brMats = RIVER_BRIDGES_Z.map(bz => makeTransformMatrix(RIVER_CX, 0.08, bz, 0, 1.0));
         const brInst = buildInstancedFromGLB(loadedMap['la_river_bridge.glb'].scene, brMats, (mat, name) => {
-          if (name.includes('Lamp')) {
+          const id = `${name || ''} ${mat.name || ''}`;
+          if (id.includes('Lamp')) {
             mat.emissive = new THREE.Color(0xffdfa8);
             skyWeather.registerLampMaterial(mat);
+          } else if (id.includes('Gold')) {
+            mat.envMapIntensity = 1.85;
+          } else {
+            mat.envMapIntensity = 1.05;
           }
         });
         brInst.name = 'LA28_Grand_River_Bridges';
