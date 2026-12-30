@@ -2158,12 +2158,24 @@
         sp.traverse(ch => {
           if (!ch.isMesh || !ch.material) return;
           const n = ch.name || '';
+          const mat = ch.material;
           if (n.includes('PavilionGlass')) {
-            ch.material.envMapIntensity = 1.75;
-            ch.material.depthWrite = false;
-            ch.material.side = THREE.DoubleSide;
+            mat.envMapIntensity = 2.05;
+            mat.depthWrite = false;
+            mat.side = THREE.DoubleSide;
+          } else if (n.includes('ChainlinkAlpha')) {
+            mat.alphaTest = 0.35;
+            mat.transparent = false;
+            mat.depthWrite = true;
+            mat.side = THREE.DoubleSide;
+            mat.envMapIntensity = 1.45;
+          } else if (n.includes('BrushedChrome') || n.includes('GoldAccent')) {
+            mat.envMapIntensity = 2.05;
           } else if (n.includes('Sign_LED') || n.includes('FloodAndCafeLED')) {
-            skyWeather.registerStadiumGlowMaterial(ch.material);
+            skyWeather.registerStadiumGlowMaterial(mat);
+          } else if (n.includes('GlulamTimber')) {
+            mat.emissive = new THREE.Color(0xffe6bd);
+            mat.emissiveIntensity = 0.16;
           }
         });
         root.add(sp);
@@ -2456,7 +2468,7 @@
           [-172, 14], [-120, 14], [-164, -56], [-128, -56], [-134, 86], [-158, 86],
           [-286, -152], [-48, -152], [-424, -158],
           [102, -52], [102, 52], [102, 0], [198, -76], [198, 76],
-          [-68, 392], [-148, 392], [332, 414], [332, 478],
+          [-54, 384], [-192, 388], [332, 414], [332, 478],
           [424, -152], [424, 152], [142, -162], [142, -264],
         ].forEach(([x, z], i) => addJac(x, z, 1.02 + (i % 3) * 0.15));
         const jacInst = buildInstancedFromGLB(loadedMap['la_tree_jacaranda.glb'].scene, jacMats, tuneBotanicalTreeMat);
