@@ -544,11 +544,12 @@
         }
       }
 
-      // Wet Reflective Asphalt Shader Response
+      // Wet Reflective Asphalt Shader Response (with Priority #9 tire-track roughness contrast!)
       for (let i = 0; i < roadMaterials.length; i++) {
         const rm = roadMaterials[i];
-        rm.roughness = THREE.MathUtils.lerp(0.84, 0.13, state.wetness);
-        rm.metalness = THREE.MathUtils.lerp(0.05, 0.38, state.wetness);
+        rm.roughness = THREE.MathUtils.lerp(0.86, 0.16, state.wetness);
+        rm.metalness = THREE.MathUtils.lerp(0.06, 0.42, state.wetness);
+        rm.envMapIntensity = THREE.MathUtils.lerp(1.18, 2.35, state.wetness);
         if (rm.userData && rm.userData.dryColor) {
           rm.color.copy(rm.userData.dryColor).lerp(rm.userData.wetColor, state.wetness);
         }

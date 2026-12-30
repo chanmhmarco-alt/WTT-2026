@@ -79,6 +79,13 @@
     { id: '711_sports',    x:   34, z:  388, rotY: Math.PI }, // Sports Centre / Exposition Blvd Corner
   ];
 
+  // Priority #9: 3 Astra-Inspired 'BAO HOUSE & ESPRESSO BAR' Street Kiosks along Figueroa & Grand River Promenade!
+  const STREET_KIOSK_SLOTS = [
+    { id: 'kiosk_fig_1', x:  22.5, z: 218, rotY: -Math.PI / 2 }, // East S. Figueroa facing Auto City & Skybridge!
+    { id: 'kiosk_fig_2', x:  22.5, z: 306, rotY: -Math.PI / 2 }, // South S. Figueroa corporate plaza promenade!
+    { id: 'kiosk_river', x: 233.0, z: -24, rotY:  Math.PI / 2 }, // West Grand River Esplanade facing 4K Hungarian Parliament!
+  ];
+
   // Remaining Reserved Future Master-Planned City Parcels
   const CITY_PARCELS = [
     { id: 'lot_fe_south', x:  532, z: 380, w: 82, d: 84, district: 'East Basin' },
@@ -185,50 +192,108 @@
   }
 
   function createAsphaltRoadTexture(isWide4Lane) {
+    // Priority #9: High-Detail 1024x2048 Weathered California Asphalt with Aggregate, Tar Seams & Lane Turn-Arrow Stencils!
+    const W = 1024, H = 2048;
     const c = document.createElement('canvas');
-    c.width = 512; c.height = 512;
+    c.width = W; c.height = H;
     const ctx = c.getContext('2d');
     const rand = makeSeededRand(isWide4Lane ? 4091 : 8123);
-    ctx.fillStyle = '#444952';
-    ctx.fillRect(0, 0, 512, 512);
+    ctx.fillStyle = '#3f454f';
+    ctx.fillRect(0, 0, W, H);
 
-    for (let i = 0; i < 16000; i++) {
-      const rx = rand() * 512;
-      const ry = rand() * 512;
-      const v = 50 + Math.floor(rand() * 40);
-      ctx.fillStyle = `rgb(${v},${v + 2},${v + 4})`;
+    // Fine crushed California granite asphalt aggregate speckles
+    for (let i = 0; i < 42000; i++) {
+      const rx = rand() * W;
+      const ry = rand() * H;
+      const v = 46 + Math.floor(rand() * 44);
+      ctx.fillStyle = `rgb(${v},${v + 2},${v + 5})`;
       ctx.fillRect(rx, ry, 2, 2);
     }
 
-    const tracks = isWide4Lane ? [92, 184, 328, 420] : [132, 380];
+    // Subtle organic tar-sealed asphalt repair cracks
+    ctx.strokeStyle = 'rgba(20,23,28,0.58)';
+    ctx.lineWidth = 3;
+    for (let k = 0; k < 14; k++) {
+      let cx = 60 + rand() * (W - 120);
+      let cy = rand() * H;
+      ctx.beginPath(); ctx.moveTo(cx, cy);
+      for (let s = 0; s < 6; s++) {
+        cx += (rand() - 0.5) * 65;
+        cy += (rand() - 0.5) * 140;
+        ctx.lineTo(cx, cy);
+      }
+      ctx.stroke();
+    }
+
+    // Tire-worn polished traffic wheel tracks
+    const tracks = isWide4Lane ? [184, 368, 656, 840] : [264, 760];
     tracks.forEach(tx => {
-      const g = ctx.createLinearGradient(tx - 34, 0, tx + 34, 0);
-      g.addColorStop(0, 'rgba(18,22,28,0)');
-      g.addColorStop(0.5, 'rgba(18,22,28,0.32)');
-      g.addColorStop(1, 'rgba(18,22,28,0)');
+      const g = ctx.createLinearGradient(tx - 64, 0, tx + 64, 0);
+      g.addColorStop(0, 'rgba(16,20,26,0)');
+      g.addColorStop(0.5, 'rgba(16,20,26,0.34)');
+      g.addColorStop(1, 'rgba(16,20,26,0)');
       ctx.fillStyle = g;
-      ctx.fillRect(tx - 34, 0, 68, 512);
+      ctx.fillRect(tx - 64, 0, 128, H);
     });
 
-    // Concrete gutter strips + crisp edge lines
-    ctx.fillStyle = '#9ca0a8';
-    ctx.fillRect(0, 0, 14, 512);
-    ctx.fillRect(498, 0, 14, 512);
+    // Brushed concrete gutter strips + crisp reflective white shoulder edge lines
+    ctx.fillStyle = '#9aa0a8';
+    ctx.fillRect(0, 0, 28, H);
+    ctx.fillRect(W - 28, 0, 28, H);
+    ctx.fillStyle = '#707680';
+    for (let y = 0; y < H; y += 128) {
+      ctx.fillRect(0, y, 28, 3);
+      ctx.fillRect(W - 28, y, 28, 3);
+    }
     ctx.fillStyle = '#f1f5f9';
-    ctx.fillRect(24, 0, 6, 512);
-    ctx.fillRect(482, 0, 6, 512);
+    ctx.fillRect(48, 0, 12, H);
+    ctx.fillRect(W - 60, 0, 12, H);
 
-    // California double yellow centerlines
+    // California double yellow centerlines + raised amber Cat's-Eye road studs
     ctx.fillStyle = '#eab308';
-    ctx.fillRect(247, 0, 7, 512);
-    ctx.fillRect(258, 0, 7, 512);
+    ctx.fillRect(494, 0, 14, H);
+    ctx.fillRect(516, 0, 14, H);
+    ctx.fillStyle = '#fef08a';
+    for (let y = 64; y < H; y += 256) {
+      ctx.fillRect(506, y, 12, 16);
+    }
 
     if (isWide4Lane) {
+      // Crisp dashed lane dividers + Cat's-Eye white dots
       ctx.fillStyle = '#f1f5f9';
-      for (let y = 20; y < 512; y += 128) {
-        ctx.fillRect(134, y, 6, 62);
-        ctx.fillRect(372, y, 6, 62);
+      for (let y = 36; y < H; y += 256) {
+        ctx.fillRect(268, y, 12, 124);
+        ctx.fillRect(744, y, 12, 124);
       }
+      // Authentic California Painted White Lane Turn-Arrow Stencils (one crisp cycle per 2K tile!)
+      const drawLaneArrow = (cx, cy, dirY, turnDir) => {
+        ctx.save();
+        ctx.translate(cx, cy);
+        if (dirY < 0) ctx.rotate(Math.PI);
+        ctx.fillStyle = 'rgba(241, 245, 249, 0.88)';
+        // Straight arrow shaft + triangular head
+        ctx.fillRect(-10, -78, 20, 152);
+        ctx.beginPath();
+        ctx.moveTo(0, -118); ctx.lineTo(-34, -64); ctx.lineTo(34, -64); ctx.closePath();
+        ctx.fill();
+        if (turnDir !== 0) {
+          // Curved left/right turn branch
+          ctx.fillRect(turnDir > 0 ? 0 : -48, -14, 48, 18);
+          ctx.beginPath();
+          const tx = turnDir * 68;
+          ctx.moveTo(tx, -5);
+          ctx.lineTo(turnDir * 36, -30);
+          ctx.lineTo(turnDir * 36, 20);
+          ctx.closePath();
+          ctx.fill();
+        }
+        ctx.restore();
+      };
+      // Right-hand lanes heading forward (-Y), Left-hand lanes heading opposite (+Y)
+      drawLaneArrow(632, 520, 1, -1);   // Inner lane: straight + left turn
+      drawLaneArrow(848, 520, 1,  1);   // Outer lane: straight + right turn
+      drawLaneArrow(392, 1520, -1, -1); // Opposite inner lane
+      drawLaneArrow(176, 1520, -1,  1); // Opposite outer lane
     }
 
     const tex = new THREE.CanvasTexture(c);
@@ -239,39 +304,109 @@
     return tex;
   }
 
+  function createAsphaltSurfaceMaps(isWide4Lane) {
+    // Matching Roughness + Bump map pair for realistic tire-track wet-sheen specular contrast!
+    const W = 512, H = 512;
+    const rc = document.createElement('canvas'); rc.width = W; rc.height = H;
+    const rctx = rc.getContext('2d');
+    const bc = document.createElement('canvas'); bc.width = W; bc.height = H;
+    const bctx = bc.getContext('2d');
+    const rand = makeSeededRand(isWide4Lane ? 7171 : 7272);
+
+    // Base rough asphalt (235/255 = 0.92 roughness)
+    rctx.fillStyle = '#ebebeb'; rctx.fillRect(0, 0, W, H);
+    bctx.fillStyle = '#808080'; bctx.fillRect(0, 0, W, H);
+
+    for (let i = 0; i < 18000; i++) {
+      const rx = rand() * W, ry = rand() * H;
+      const bv = 92 + Math.floor(rand() * 74);
+      bctx.fillStyle = `rgb(${bv},${bv},${bv})`;
+      bctx.fillRect(rx, ry, 2, 2);
+      if (i < 6000) {
+        const rv = 195 + Math.floor(rand() * 55);
+        rctx.fillStyle = `rgb(${rv},${rv},${rv})`;
+        rctx.fillRect(rx, ry, 3, 3);
+      }
+    }
+    // Polished lower-roughness tire tracks (darker in roughnessMap = sleeker reflection!)
+    const tracks = isWide4Lane ? [92, 184, 328, 420] : [132, 380];
+    tracks.forEach(tx => {
+      const g = rctx.createLinearGradient(tx - 34, 0, tx + 34, 0);
+      g.addColorStop(0, 'rgba(128,128,128,0)');
+      g.addColorStop(0.5, 'rgba(115,115,115,0.72)');
+      g.addColorStop(1, 'rgba(128,128,128,0)');
+      rctx.fillStyle = g;
+      rctx.fillRect(tx - 34, 0, 68, H);
+    });
+
+    const roughTex = new THREE.CanvasTexture(rc);
+    roughTex.wrapS = THREE.RepeatWrapping; roughTex.wrapT = THREE.RepeatWrapping;
+    const bumpTex = new THREE.CanvasTexture(bc);
+    bumpTex.wrapS = THREE.RepeatWrapping; bumpTex.wrapT = THREE.RepeatWrapping;
+    return { roughTex, bumpTex };
+  }
+
   function createIntersectionCrosswalkTexture() {
+    // Priority #9: Crisp 1024x1024 Continental Zebra Crosswalks + Painted 'STOP' Stencils + ADA Tactile Curb Ramps!
+    const S = 1024;
     const c = document.createElement('canvas');
-    c.width = 512; c.height = 512;
+    c.width = S; c.height = S;
     const ctx = c.getContext('2d');
     const rand = makeSeededRand(9921);
-    ctx.fillStyle = '#424750';
-    ctx.fillRect(0, 0, 512, 512);
+    ctx.fillStyle = '#3d434d';
+    ctx.fillRect(0, 0, S, S);
 
-    for (let i = 0; i < 11000; i++) {
-      const rx = rand() * 512;
-      const ry = rand() * 512;
-      const v = 50 + Math.floor(rand() * 36);
-      ctx.fillStyle = `rgb(${v},${v + 2},${v + 4})`;
+    for (let i = 0; i < 28000; i++) {
+      const rx = rand() * S, ry = rand() * S;
+      const v = 46 + Math.floor(rand() * 40);
+      ctx.fillStyle = `rgb(${v},${v + 2},${v + 5})`;
       ctx.fillRect(rx, ry, 2, 2);
     }
 
-    ctx.fillStyle = '#e2e8f0';
-    for (let x = 76; x <= 416; x += 34) {
-      ctx.fillRect(x, 22, 18, 46);
-      ctx.fillRect(x, 444, 18, 46);
-    }
-    for (let y = 76; y <= 416; y += 34) {
-      ctx.fillRect(22, y, 46, 18);
-      ctx.fillRect(444, y, 46, 18);
-    }
-    ctx.fillRect(262, 6, 178, 8);
-    ctx.fillRect(72, 498, 178, 8);
-    ctx.fillRect(6, 72, 8, 178);
-    ctx.fillRect(498, 262, 8, 178);
+    // Subtle curved intersection turning tire scuffs
+    ctx.strokeStyle = 'rgba(18,22,28,0.22)';
+    ctx.lineWidth = 28;
+    [[0, 0], [S, 0], [0, S], [S, S]].forEach(([cx, cy]) => {
+      ctx.beginPath(); ctx.arc(cx, cy, 340, 0, Math.PI * 2); ctx.stroke();
+    });
 
+    // Thick High-Visibility Continental Zebra Crosswalk Bars
+    ctx.fillStyle = '#edf2f7';
+    for (let x = 152; x <= 832; x += 68) {
+      ctx.fillRect(x, 56, 36, 96);
+      ctx.fillRect(x, 872, 36, 96);
+    }
+    for (let y = 152; y <= 832; y += 68) {
+      ctx.fillRect(56, y, 96, 36);
+      ctx.fillRect(872, y, 96, 36);
+    }
+    // Thick White Limit Stop Bars on all 4 right-hand approaches
+    ctx.fillRect(524, 18, 352, 18);
+    ctx.fillRect(148, 988, 352, 18);
+    ctx.fillRect(18, 148, 18, 352);
+    ctx.fillRect(988, 524, 18, 352);
+
+    // Crisp Painted White 'STOP' Stencils directly inside the 4 approach aprons!
+    const drawStopWord = (cx, cy, ang) => {
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.rotate(ang);
+      ctx.fillStyle = 'rgba(241, 245, 249, 0.90)';
+      ctx.font = '900 44px Inter, Arial, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('STOP', 0, 0);
+      ctx.restore();
+    };
+    drawStopWord(695, 196, Math.PI);
+    drawStopWord(329, 828, 0);
+    drawStopWord(196, 329, Math.PI / 2);
+    drawStopWord(828, 695, -Math.PI / 2);
+
+    // Yellow Tactile ADA Pedestrian Curb Ramps on all 4 corners
     ctx.fillStyle = '#eab308';
-    [[14, 14], [472, 14], [14, 472], [472, 472]].forEach(([cx, cy]) => {
-      ctx.fillRect(cx, cy, 26, 26);
+    [[24, 24], [948, 24], [24, 948], [948, 948]].forEach(([cx, cy]) => {
+      ctx.fillRect(cx, cy, 52, 52);
     });
 
     const tex = new THREE.CanvasTexture(c);
@@ -503,26 +638,43 @@
   }
 
   function createConcreteSidewalkTexture() {
+    // Priority #9: Crisp 1024x1024 California Brushed Concrete Sidewalk Expansion Slabs!
+    const S = 1024;
     const c = document.createElement('canvas');
-    c.width = 256; c.height = 256;
+    c.width = S; c.height = S;
     const ctx = c.getContext('2d');
     const rand = makeSeededRand(6133);
-    ctx.fillStyle = '#a4a29a';
-    ctx.fillRect(0, 0, 256, 256);
-    for (let i = 0; i < 3500; i++) {
-      const v = 148 + Math.floor(rand() * 28);
-      ctx.fillStyle = `rgb(${v},${v - 2},${v - 6})`;
-      ctx.fillRect(rand() * 256, rand() * 256, 2, 2);
+    ctx.fillStyle = '#aba8a0';
+    ctx.fillRect(0, 0, S, S);
+    const slab = 256;
+    for (let gy = 0; gy < 4; gy++) {
+      for (let gx = 0; gx < 4; gx++) {
+        const dv = Math.floor((rand() - 0.5) * 14);
+        ctx.fillStyle = `rgb(${172 + dv},${169 + dv},${161 + dv})`;
+        ctx.fillRect(gx * slab + 4, gy * slab + 4, slab - 8, slab - 8);
+      }
     }
-    ctx.strokeStyle = 'rgba(72,70,64,0.48)';
-    ctx.lineWidth = 3;
-    for (let y = 0; y < 256; y += 64) {
-      ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(256, y); ctx.stroke();
+    for (let i = 0; i < 24000; i++) {
+      const v = 142 + Math.floor(rand() * 38);
+      ctx.fillStyle = `rgb(${v},${v - 2},${v - 5})`;
+      ctx.fillRect(rand() * S, rand() * S, 2, 2);
+    }
+    // Recessed concrete expansion joints & control score lines
+    ctx.strokeStyle = 'rgba(62,60,54,0.62)';
+    ctx.lineWidth = 6;
+    for (let i = 0; i <= S; i += slab) {
+      ctx.beginPath(); ctx.moveTo(0, i); ctx.lineTo(S, i); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i, S); ctx.stroke();
+    }
+    ctx.strokeStyle = 'rgba(92,88,80,0.32)';
+    ctx.lineWidth = 2;
+    for (let i = 128; i < S; i += slab) {
+      ctx.beginPath(); ctx.moveTo(0, i); ctx.lineTo(S, i); ctx.stroke();
     }
     const tex = new THREE.CanvasTexture(c);
     tex.wrapS = THREE.RepeatWrapping;
     tex.wrapT = THREE.RepeatWrapping;
-    tex.anisotropy = 4;
+    tex.anisotropy = 8;
     tex.encoding = THREE.sRGBEncoding;
     return tex;
   }
@@ -737,6 +889,9 @@
     });
     SHOP711_SLOTS.forEach(sh => {
       solidAABBs.push({ minX: sh.x - 9.2, maxX: sh.x + 9.2, minZ: sh.z - 7.5, maxZ: sh.z + 7.5 });
+    });
+    STREET_KIOSK_SLOTS.forEach(k => {
+      solidAABBs.push({ minX: k.x - 3.2, maxX: k.x + 3.2, minZ: k.z - 4.8, maxZ: k.z + 4.8 });
     });
 
     function resolveWorldCollision(nx, nz, radius) {
@@ -1321,30 +1476,52 @@
       autoCityRingMesh.position.set(-40, 0.14, 205);
       root.add(autoCityRingMesh);
 
-      // 5D. Modular Los Angeles Boulevard Network + 3D Raised Curbs + Landscaped Center Medians!
+      // 5D. Modular Los Angeles Boulevard Network + Priority #9 2K Weathered Asphalt, Wet-Sheen Roughness/Bump & Urban Street Furniture!
       const tex4Lane = createAsphaltRoadTexture(true);
       const tex2Lane = createAsphaltRoadTexture(false);
+      const surf4Lane = createAsphaltSurfaceMaps(true);
+      const surf2Lane = createAsphaltSurfaceMaps(false);
       const texSidewalk = createConcreteSidewalkTexture();
       const texCrosswalk = createIntersectionCrosswalkTexture();
 
-      function makeRoadMat(baseTex, repX, repY) {
+      function makeRoadMat(baseTex, surfMaps, repX, repY) {
         const t = baseTex.clone();
         t.needsUpdate = true;
         t.repeat.set(repX, repY);
-        const m = new THREE.MeshStandardMaterial({ map: t, roughness: 0.84, metalness: 0.05 });
+        const rm = surfMaps.roughTex.clone();
+        rm.needsUpdate = true;
+        rm.repeat.set(repX, repY * 2);
+        const bm = surfMaps.bumpTex.clone();
+        bm.needsUpdate = true;
+        bm.repeat.set(repX, repY * 2);
+        const m = new THREE.MeshStandardMaterial({
+          map: t,
+          roughnessMap: rm,
+          bumpMap: bm,
+          bumpScale: 0.045,
+          roughness: 0.86,
+          metalness: 0.06,
+        });
         skyWeather.registerRoadMaterial(m);
         return m;
       }
 
       const sidewalkMat = new THREE.MeshStandardMaterial({ map: texSidewalk, roughness: 0.86, metalness: 0.02 });
-      const crosswalkMat = new THREE.MeshStandardMaterial({ map: texCrosswalk, roughness: 0.82, metalness: 0.06 });
+      const crosswalkMat = new THREE.MeshStandardMaterial({
+        map: texCrosswalk,
+        roughnessMap: surf4Lane.roughTex,
+        bumpMap: surf4Lane.bumpTex,
+        bumpScale: 0.04,
+        roughness: 0.84,
+        metalness: 0.06,
+      });
       skyWeather.registerRoadMaterial(crosswalkMat);
 
       const sidewalkSpecs = [];
       function addFlatRoadStrip(x, z, width, length, rotY, is4Lane) {
         const g = new THREE.PlaneGeometry(width, length);
-        const repT = Math.max(1, Math.round(length / 26));
-        const m = makeRoadMat(is4Lane ? tex4Lane : tex2Lane, 1, repT);
+        const repT = Math.max(1, Math.round(length / 52));
+        const m = makeRoadMat(is4Lane ? tex4Lane : tex2Lane, is4Lane ? surf4Lane : surf2Lane, 1, repT);
         const road = new THREE.Mesh(g, m);
         road.rotation.x = -Math.PI / 2;
         road.rotation.z = rotY;
@@ -1352,6 +1529,58 @@
         root.add(road);
 
         sidewalkSpecs.push({ x, z, w: width + 7.6, l: length, rotY });
+      }
+
+      // Priority #9: GPU-Instanced Urban Steel Pedestrian Bollards & Carved Granite Street Planters along Figueroa & Pico (ONLY 2 DRAW CALLS!)
+      {
+        const bolPos = [];
+        const plPos = [];
+        for (let z = 148; z <= 344; z += 14) {
+          if (Math.abs(z - 188) < 12 || Math.abs(z - 218) < 10 || Math.abs(z - 306) < 10) continue;
+          bolPos.push([-12.4, z], [12.4, z]);
+          if (z % 28 === 8) plPos.push([15.2, z], [-15.2, z]);
+        }
+        for (let x = -188; x <= 188; x += 22) {
+          if (Math.abs(x) < 24) continue;
+          bolPos.push([x, 114.2], [x, 137.8]);
+          if (Math.abs(x) % 44 < 22) plPos.push([x, 111.5], [x, 140.5]);
+        }
+        const bolGeo = new THREE.CylinderGeometry(0.11, 0.13, 0.96, 8);
+        const bolMat = new THREE.MeshStandardMaterial({ color: 0x222831, metalness: 0.78, roughness: 0.30 });
+        const bolInst = new THREE.InstancedMesh(bolGeo, bolMat, bolPos.length);
+        bolInst.name = 'LA28_Urban_Steel_Bollards';
+        const dum = new THREE.Object3D();
+        bolPos.forEach(([bx, bz], i) => {
+          dum.position.set(bx, 0.56, bz); dum.rotation.set(0, 0, 0); dum.scale.set(1, 1, 1); dum.updateMatrix();
+          bolInst.setMatrixAt(i, dum.matrix);
+        });
+        bolInst.instanceMatrix.needsUpdate = true;
+        root.add(bolInst);
+
+        const plGeo = new THREE.BoxGeometry(1.85, 0.72, 1.85);
+        const plMat = new THREE.MeshStandardMaterial({ map: texSidewalk, color: 0xd0cec6, roughness: 0.74, metalness: 0.04 });
+        const plInst = new THREE.InstancedMesh(plGeo, plMat, plPos.length);
+        plInst.name = 'LA28_Urban_Granite_Planters';
+        plPos.forEach(([px, pz], i) => {
+          dum.position.set(px, 0.44, pz); dum.rotation.set(0, 0, 0); dum.scale.set(1, 1, 1); dum.updateMatrix();
+          plInst.setMatrixAt(i, dum.matrix);
+        });
+        plInst.instanceMatrix.needsUpdate = true;
+        root.add(plInst);
+
+        // Lush manicured California boxwood hedge crowns bursting out of every granite planter (1 draw call!)
+        const hgGeo = new THREE.DodecahedronGeometry(0.76, 1);
+        const hgMat = new THREE.MeshStandardMaterial({ color: 0x2f6b32, roughness: 0.84, metalness: 0.02 });
+        const hgInst = new THREE.InstancedMesh(hgGeo, hgMat, plPos.length * 2);
+        hgInst.name = 'LA28_Urban_Planter_Hedges';
+        plPos.forEach(([px, pz], i) => {
+          dum.position.set(px, 0.96, pz); dum.rotation.set(0, i * 0.9, 0); dum.scale.set(1.12, 0.62, 1.12); dum.updateMatrix();
+          hgInst.setMatrixAt(i * 2, dum.matrix);
+          dum.position.set(px + Math.sin(i) * 0.24, 1.18, pz + Math.cos(i) * 0.24); dum.rotation.set(0.2, i * 1.4, 0); dum.scale.set(0.68, 0.52, 0.68); dum.updateMatrix();
+          hgInst.setMatrixAt(i * 2 + 1, dum.matrix);
+        });
+        hgInst.instanceMatrix.needsUpdate = true;
+        root.add(hgInst);
       }
 
       // 1) S. Figueroa Blvd — Grand Olympic Spine (z = +84 .. +580)
@@ -1501,7 +1730,7 @@
           hp.setY(i, terrainHeight(lx, lz) + 0.14);
         }
         hillGeo.computeVertexNormals();
-        const hillRoad = new THREE.Mesh(hillGeo, makeRoadMat(tex2Lane, 1, 18));
+        const hillRoad = new THREE.Mesh(hillGeo, makeRoadMat(tex2Lane, surf2Lane, 1, 10));
         hillRoad.name = 'Hilltop_Overlook_Drive';
         root.add(hillRoad);
 
@@ -1797,6 +2026,8 @@
         'la_ai_datacentre.glb',
         'la_robotics_centre.glb',
         'la_tech_skybridge.glb',
+        // Priority #9: Astra-Inspired 'BAO HOUSE & ESPRESSO BAR' Street Kiosk!
+        'la_street_kiosk.glb',
         // AAA Leisure & Sports Facilities: Aquatics Swimming Pools, Country Park Waterfall/Fountain, Sports Centre & 400m Track!
         'la_aquatics_complex.glb',
         'la_waterfall_park.glb',
@@ -2385,6 +2616,22 @@
         sbInst.name = 'LA28_Olympic_Tech_Skybridges';
         root.add(sbInst);
       }
+      // Priority #9: Mount 3 GPU-Instanced Astra-Inspired 'BAO HOUSE & ESPRESSO BAR' Street Kiosks!
+      if (loadedMap['la_street_kiosk.glb']) {
+        const kMats = STREET_KIOSK_SLOTS.map(k => makeTransformMatrix(k.x, 0.05, k.z, k.rotY, 1.0));
+        const kInst = buildInstancedFromGLB(loadedMap['la_street_kiosk.glb'].scene, kMats, (mat, name) => {
+          const mn = (mat.name || name || '');
+          if (mn.includes('LED') || mn.includes('Sign')) {
+            skyWeather.registerStadiumGlowMaterial(mat);
+          } else if (mn.includes('Chrome')) {
+            mat.envMapIntensity = 2.0;
+          } else {
+            mat.envMapIntensity = 1.15;
+          }
+        });
+        kInst.name = 'LA28_Astra_Street_Kiosks';
+        root.add(kInst);
+      }
 
       // 6H. GPU-Instanced Washingtonia Fan Palms + Botanical California Oaks, Purple Jacarandas & Riverside Weeping Willows!
       if (loadedMap['la_palm_tree.glb']) {
@@ -2396,7 +2643,7 @@
         for (let z = 96; z <= 550; z += 26) {
           if (Math.abs(z - 126) < 20 || Math.abs(z - 360) < 20 || Math.abs(z - 188) < 16) continue;
           if (z < 168 || z > 242) pushPalm(-14.6, z, z * 0.7, 0.96 + (z % 5) * 0.04);
-          pushPalm( 14.6, z, z * 1.1 + 1.4, 0.94 + (z % 4) * 0.05);
+          if (Math.abs(z - 218) > 10 && Math.abs(z - 306) > 10) pushPalm( 14.6, z, z * 1.1 + 1.4, 0.94 + (z % 4) * 0.05);
         }
         for (let x = -480; x <= 480; x += 34) {
           if (Math.abs(x) < 24 || Math.abs(x - 215) < 22 || Math.abs(x + 215) < 22 || Math.abs(x + 380) < 22 || Math.abs(x - 470) < 22) continue;
