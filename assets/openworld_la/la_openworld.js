@@ -797,6 +797,27 @@
     return outGroup;
   }
 
+  // Step 1: World-space XZ UV mapping so 2K Cycles-baked Quartz Stone PBR maps NEVER stretch on 1km sidewalks or plazas!
+  function applyWorldSpaceQuartzUV(mat, tileScale = 0.22) {
+    mat.onBeforeCompile = (shader) => {
+      shader.uniforms.uQuartzScale = { value: tileScale };
+      shader.vertexShader = 'uniform float uQuartzScale;\n' + shader.vertexShader;
+      shader.vertexShader = shader.vertexShader.replace(
+        '#include <begin_vertex>',
+        `#include <begin_vertex>
+         #ifdef USE_UV
+           #ifdef USE_INSTANCING
+             vec4 qWPos = modelMatrix * instanceMatrix * vec4(transformed, 1.0);
+           #else
+             vec4 qWPos = modelMatrix * vec4(transformed, 1.0);
+           #endif
+           vUv = qWPos.xz * uQuartzScale;
+         #endif`
+      );
+    };
+    return mat;
+  }
+
   function makeTransformMatrix(x, y, z, rotY, scale = 1.0, tiltX = 0, tiltZ = 0) {
     const dummy = new THREE.Object3D();
     dummy.position.set(x, y, z);
@@ -1129,32 +1150,50 @@
         root.add(hwSign);
       }
 
-      // 5C. Civic Travertine Plazas (Stadium + East Bank Parliament Danube Esplanade + Auto City Forecourt + River Promenades!)
-      const plazaMat = new THREE.MeshStandardMaterial({
-        map: createTravertinePlazaTexture(22, 18),
-        normalMap: createPaverNormalTexture(22, 18),
-        normalScale: new THREE.Vector2(0.45, 0.45),
-        roughness: 0.72,
+      // 5C. Step 1: Cycles-Baked 2K Seamless Quartz Stone PBR Plazas, River Promenades & Map-Wide Walkways!
+      const qTexLoader = new THREE.TextureLoader();
+      const loadQuartzTex = (file, isSRGB) => {
+        const tex = qTexLoader.load('./assets/openworld_la/textures/' + file + '?v=20261230s1');
+        tex.wrapS = THREE.RepeatWrapping;
+        tex.wrapT = THREE.RepeatWrapping;
+        if (isSRGB) tex.encoding = THREE.sRGBEncoding;
+        tex.anisotropy = Math.min(16, (renderer && renderer.capabilities ? renderer.capabilities.getMaxAnisotropy() : 16));
+        return tex;
+      };
+      const quartzAlbTex = loadQuartzTex('quartz_walkway_albedo_2k.jpg', true);
+      const quartzNrmTex = loadQuartzTex('quartz_walkway_normal_1k.jpg', false);
+      const quartzRouTex = loadQuartzTex('quartz_walkway_roughness_1k.jpg', false);
+      owState.quartzPBR = { alb: quartzAlbTex, nrm: quartzNrmTex, rou: quartzRouTex };
+
+      const plazaMat = applyWorldSpaceQuartzUV(new THREE.MeshStandardMaterial({
+        map: quartzAlbTex,
+        normalMap: quartzNrmTex,
+        normalScale: new THREE.Vector2(0.85, 0.85),
+        roughnessMap: quartzRouTex,
+        roughness: 0.82,
         metalness: 0.05,
-      });
+        color: 0xfaf6ee,
+      }), 0.21);
       skyWeather.registerRoadMaterial(plazaMat);
       const plaza = new THREE.Mesh(new THREE.PlaneGeometry(178, 152), plazaMat);
       plaza.rotation.x = -Math.PI / 2;
-      plaza.position.set(0, 0.045, 8);
+      plaza.position.set(0, 0.048, 8);
       root.add(plaza);
 
-      // East Bank Hungarian Parliament Danube Travertine Esplanade (cleanly EAST of River x in [306, 460]!)
-      const capPlazaMat = new THREE.MeshStandardMaterial({
-        map: createTravertinePlazaTexture(18, 26),
-        normalMap: createPaverNormalTexture(18, 26),
-        normalScale: new THREE.Vector2(0.45, 0.45),
-        roughness: 0.68,
+      // East Bank Hungarian Parliament Danube Quartz Stone Esplanade (cleanly EAST of River x in [306, 460]!)
+      const capPlazaMat = applyWorldSpaceQuartzUV(new THREE.MeshStandardMaterial({
+        map: quartzAlbTex,
+        normalMap: quartzNrmTex,
+        normalScale: new THREE.Vector2(0.85, 0.85),
+        roughnessMap: quartzRouTex,
+        roughness: 0.78,
         metalness: 0.06,
-      });
+        color: 0xfefaf0,
+      }), 0.21);
       skyWeather.registerRoadMaterial(capPlazaMat);
       const capPlaza = new THREE.Mesh(new THREE.PlaneGeometry(154, 224), capPlazaMat);
       capPlaza.rotation.x = -Math.PI / 2;
-      capPlaza.position.set(383, 0.046, 0);
+      capPlaza.position.set(383, 0.048, 0);
       root.add(capPlaza);
 
       // =========================================================================
@@ -1544,7 +1583,16 @@
         return m;
       }
 
-      const sidewalkMat = new THREE.MeshStandardMaterial({ map: texSidewalk, roughness: 0.86, metalness: 0.02 });
+      const sidewalkMat = applyWorldSpaceQuartzUV(new THREE.MeshStandardMaterial({
+        map: quartzAlbTex,
+        normalMap: quartzNrmTex,
+        normalScale: new THREE.Vector2(0.90, 0.90),
+        roughnessMap: quartzRouTex,
+        roughness: 0.84,
+        metalness: 0.04,
+        color: 0xf6f2e8,
+      }), 0.25);
+      skyWeather.registerRoadMaterial(sidewalkMat);
       const crosswalkMat = new THREE.MeshStandardMaterial({
         map: texCrosswalk,
         roughnessMap: surf4Lane.roughTex,
@@ -1563,13 +1611,13 @@
         const road = new THREE.Mesh(g, m);
         road.rotation.x = -Math.PI / 2;
         road.rotation.z = rotY;
-        road.position.set(x, 0.085, z);
+        road.position.set(x, 0.088, z);
         root.add(road);
 
         sidewalkSpecs.push({ x, z, w: width + 7.6, l: length, rotY });
       }
 
-      // Priority #9: GPU-Instanced Urban Steel Pedestrian Bollards & Carved Granite Street Planters along Figueroa & Pico (ONLY 2 DRAW CALLS!)
+      // Priority #9: GPU-Instanced Urban Steel Pedestrian Bollards & Carved Quartz-Granite Street Planters along Figueroa & Pico!
       {
         const bolPos = [];
         const plPos = [];
@@ -1596,7 +1644,14 @@
         root.add(bolInst);
 
         const plGeo = new THREE.BoxGeometry(1.85, 0.72, 1.85);
-        const plMat = new THREE.MeshStandardMaterial({ map: texSidewalk, color: 0xd0cec6, roughness: 0.74, metalness: 0.04 });
+        const plMat = new THREE.MeshStandardMaterial({
+          map: quartzAlbTex,
+          normalMap: quartzNrmTex,
+          normalScale: new THREE.Vector2(0.75, 0.75),
+          color: 0xebe6db,
+          roughness: 0.76,
+          metalness: 0.04,
+        });
         const plInst = new THREE.InstancedMesh(plGeo, plMat, plPos.length);
         plInst.name = 'LA28_Urban_Granite_Planters';
         plPos.forEach(([px, pz], i) => {
@@ -1605,7 +1660,7 @@
         });
         plInst.instanceMatrix.needsUpdate = true;
         root.add(plInst);
-        // Save exact granite planter coordinates so blooming 3D Tripo Pink Azalea bushes plant directly inside each one!
+        // Save exact granite planter coordinates so blooming 3D Tripo Red/Yellow/Purple flowers plant directly inside each one!
         owState.granitePlanterCoords = plPos;
       }
 
@@ -1630,7 +1685,7 @@
       addFlatRoadStrip(-34, 72.5, 9.5, 25, 0, false);
       addFlatRoadStrip(0, 61.0, 11.5, 76, Math.PI / 2, false);
 
-      // GPU-Instanced Concrete Sidewalks across all 11 flat road corridors (ONLY 1 DRAW CALL!)
+      // GPU-Instanced 2K Quartz Stone Sidewalks across all 11 flat road corridors (zero perpendicular z-fighting!)
       {
         const swGeo = new THREE.PlaneGeometry(1, 1);
         swGeo.rotateX(-Math.PI / 2);
@@ -1639,7 +1694,8 @@
         swInst.frustumCulled = false;
         const swDum = new THREE.Object3D();
         sidewalkSpecs.forEach((s, idx) => {
-          swDum.position.set(s.x, 0.058, s.z);
+          const swY = Math.abs(s.rotY) < 0.1 ? 0.068 : 0.063;
+          swDum.position.set(s.x, swY, s.z);
           swDum.rotation.set(0, s.rotY, 0);
           swDum.scale.set(s.w, 1, s.l);
           swDum.updateMatrix();
@@ -1789,16 +1845,19 @@
         root.add(cwInst);
       }
 
-      // 5F. Paved Concrete Pads for Skyscraper Base Plazas, Mid-Rises & Future Lots (ONLY 1 DRAW CALL!)
+      // 5F. 2K Quartz Stone Paved Plazas for Skyscraper Bases, Silicon Valley Superblock & Parcels (ONLY 1 DRAW CALL!)
       {
         const padGeo = new THREE.PlaneGeometry(1, 1);
         padGeo.rotateX(-Math.PI / 2);
-        const padMat = new THREE.MeshStandardMaterial({
-          map: texSidewalk,
-          color: 0xd6d4cc,
+        const padMat = applyWorldSpaceQuartzUV(new THREE.MeshStandardMaterial({
+          map: quartzAlbTex,
+          normalMap: quartzNrmTex,
+          normalScale: new THREE.Vector2(0.80, 0.80),
+          roughnessMap: quartzRouTex,
+          color: 0xeeebe2,
           roughness: 0.84,
           metalness: 0.04,
-        });
+        }), 0.20);
         const allPads = [];
         SKYSCRAPER_SLOTS.forEach(s => {
           allPads.push({ x: s.x, z: s.z, w: 64 * s.sXZ, d: 66 * s.sXZ });
@@ -1813,7 +1872,7 @@
         padInst.frustumCulled = false;
         const pDum = new THREE.Object3D();
         allPads.forEach((p, idx) => {
-          pDum.position.set(p.x, 0.042, p.z);
+          pDum.position.set(p.x, 0.036, p.z);
           pDum.rotation.set(0, 0, 0);
           pDum.scale.set(p.w, 1, p.d);
           pDum.updateMatrix();
