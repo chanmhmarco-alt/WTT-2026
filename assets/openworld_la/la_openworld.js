@@ -2229,17 +2229,19 @@
           const mn = (mat.name || ch.name || '');
           if (mat.aoMap) mat.aoMapIntensity = 1.08;
           if (mat.transparent || mn.includes('Glass')) {
-            mat.envMapIntensity = 1.90;
+            mat.envMapIntensity = 2.20;
             mat.depthWrite = false;
             mat.side = THREE.DoubleSide;
+          } else if (mn.includes('Gold') || mn.includes('Chrome')) {
+            mat.envMapIntensity = 2.15;
           } else if (mn.includes('Titanium')) {
-            mat.envMapIntensity = 1.35;
+            mat.envMapIntensity = 1.42;
           } else if (mn.includes('Marble')) {
-            mat.envMapIntensity = 1.15;
+            mat.envMapIntensity = 1.28;
             mat.emissive = new THREE.Color(0xfff5e0);
-            mat.emissiveIntensity = 0.16;
+            mat.emissiveIntensity = 0.18;
           } else {
-            mat.envMapIntensity = 1.05;
+            mat.envMapIntensity = 1.15;
           }
           if (mat.emissiveMap || mn.includes('LED') || mn.includes('Marquee') || mn.includes('Sign')) {
             skyWeather.registerStadiumGlowMaterial(mat);
