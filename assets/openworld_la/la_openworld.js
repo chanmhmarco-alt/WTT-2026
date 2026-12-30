@@ -2297,16 +2297,25 @@
         const skyInst = buildInstancedFromGLB(glb.scene, skyMats, (mat, meshName) => {
           const mn = (mat.name || meshName || '');
           if (mat.aoMap) mat.aoMapIntensity = 1.10;
-          if (mat.emissiveMap || mn.includes('Glass')) {
-            mat.envMapIntensity = (styleKey === 'diamond' || styleKey === 'sail') ? 1.72 : 1.55;
+          if (mn.includes('Crown_Glow') || mn.includes('Accent_Glow') || mn.includes('Signage_LED')) {
+            skyWeather.registerStadiumGlowMaterial(mat);
+          } else if (mn.includes('LobbyClearGlass') || mn.includes('LobbyGlass')) {
+            mat.envMapIntensity = 2.15;
+            mat.depthWrite = false;
+            mat.side = THREE.DoubleSide;
+          } else if (mn.includes('LobbyInterior')) {
+            mat.emissive = new THREE.Color(0xfff2d6);
+            mat.emissiveIntensity = 0.45;
+          } else if (mat.emissiveMap || mn.includes('Glass')) {
+            mat.envMapIntensity = (styleKey === 'diamond' || styleKey === 'sail') ? 1.95 : 1.75;
             mat.emissive = new THREE.Color(0xfff4dc);
             skyWeather.registerBuildingWindowMaterial(mat);
-          } else if (mn.includes('Crown_Glow') || mn.includes('Accent_Glow')) {
-            skyWeather.registerStadiumGlowMaterial(mat);
-          } else if (mn.includes('Gold') || mn.includes('Titanium')) {
-            mat.envMapIntensity = 1.38;
+          } else if (mn.includes('Gold') || mn.includes('Chrome')) {
+            mat.envMapIntensity = 2.05;
+          } else if (mn.includes('Titanium') || mn.includes('FrameMetal')) {
+            mat.envMapIntensity = 1.42;
           } else {
-            mat.envMapIntensity = 0.88;
+            mat.envMapIntensity = 0.95;
           }
         });
         skyInst.name = `LA28_Skyscrapers_${styleKey}`;
