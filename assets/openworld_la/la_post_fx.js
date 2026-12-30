@@ -112,8 +112,8 @@
 
         // 4. Subtle Purple/Cyan Nitro Edge Aura during Shockwave
         if (uShockwave > 0.005) {
-          float rimGlow = smoothstep(0.32, 0.82, dist) * uShockwave;
-          col += uShockTint * rimGlow * 0.28;
+          float rimGlow = smoothstep(0.36, 0.86, dist) * uShockwave;
+          col += uShockTint * rimGlow * 0.16;
         }
 
         // 5. Gentle Vibrance, Subtle Lens Vignette, ACES Filmic Tone-Mapping & True Linear -> sRGB Output!
@@ -226,13 +226,13 @@
       const shockwave = Math.max(0, Math.min(1, o.shockwave || 0));
       const nitroTier = o.nitroTier || 0; // 0=none, 1=yellow, 2=cyan, 3=orange, 4=purple shockwave
 
-      // Smooth speed-coupled radial motion blur above 150 km/h + dramatic boost on Nitro Shockwave!
-      const speedBlur = Math.max(0, Math.min(1, (kmh - 150) / 260)) * 0.65;
-      const radialBlur = Math.min(1.0, speedBlur + shockwave * 0.72 + (nitroTier >= 2 ? 0.18 : 0));
+      // Smooth speed-coupled radial motion blur above 160 km/h + crisp boost on Nitro Shockwave!
+      const speedBlur = Math.max(0, Math.min(1, (kmh - 160) / 280)) * 0.45;
+      const radialBlur = Math.min(0.68, speedBlur + shockwave * 0.36 + (nitroTier >= 2 ? 0.10 : 0));
 
-      // Adaptive linear-space bloom threshold & strength (crisp at noon, rich golden/neon halos at night!)
-      const threshold = 0.80 - night * 0.40 - shockwave * 0.14;
-      const bloomStr  = 0.12 + night * 0.76 + shockwave * 0.48 + (nitroTier > 0 ? 0.18 : 0);
+      // Adaptive linear-space bloom threshold & strength (crisp at noon, cinematic neon halos at night without washout!)
+      const threshold = 0.80 - night * 0.36 - shockwave * 0.06;
+      const bloomStr  = Math.min(0.86, 0.12 + night * 0.62 + shockwave * 0.18 + (nitroTier > 0 ? 0.08 : 0));
 
       const prevTone = renderer.toneMapping;
       const prevAutoClear = renderer.autoClear;

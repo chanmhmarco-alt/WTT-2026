@@ -21,6 +21,7 @@
   <script src="./assets/openworld_la/la_post_fx.js?v=20261230s4"></script>
   <script src="./assets/openworld_la/la_fx_particles.js?v=20261230s4"></script>
   <script src="./assets/openworld_la/la_openworld.js?v=20261230s5"></script>
+  <script src="./assets/openworld_la/la_racing_mode.js?v=20261230s6"></script>
   <style>
     @import url('https://fonts.googleapis.com/css2?family=Inter:wght@500;700;900&family=Noto+Sans+TC:wght@500;700;900&family=Orbitron:wght@600;800;900&display=swap');
     * { box-sizing: border-box; user-select: none; -webkit-user-select: none; }
@@ -365,6 +366,9 @@
             class="w-16 accent-amber-400 cursor-pointer" />
         </div>
         <div class="flex items-center gap-1 border-l border-white/15 pl-1 sm:pl-1.5 shrink-0 order-2 lg:order-4">
+          <button type="button" id="ow-btn-racing-lobby" onclick="openAutoCityModal('racing')" class="px-1.5 sm:px-2 py-0.5 rounded-xl bg-gradient-to-r from-fuchsia-600 via-purple-600 to-indigo-600 hover:brightness-115 border border-fuchsia-300/80 text-[9px] sm:text-[10px] font-black text-white shadow-[0_0_12px_rgba(217,70,239,0.5)] transition whitespace-nowrap">
+            🏁 極速賽車
+          </button>
           <button type="button" onclick="openAutoCityModal('garage')" class="px-1.5 sm:px-2 py-0.5 rounded-xl bg-gradient-to-r from-cyan-600 to-sky-600 hover:brightness-110 border border-cyan-200/70 text-[9px] sm:text-[10px] font-black text-white shadow transition whitespace-nowrap">
             🚘 車城<span class="hidden sm:inline">/車庫</span>
           </button>
@@ -496,18 +500,165 @@
         </div>
       </div>
 
-      <!-- 8 Hero Luxury & Hypercars Dealership Grid -->
-      <div id="autocity-cars-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 mb-4"></div>
+      <!-- AUTO CITY SHOWROOM / ASPHALT RACING LOBBY TAB SWITCHER -->
+      <div class="grid grid-cols-2 gap-2 mb-3.5">
+        <button type="button" id="ac-tab-showroom" onclick="switchAutoCityTab('showroom')"
+          class="py-2.5 px-3 rounded-2xl border-2 border-cyan-400 bg-cyan-500/20 text-xs sm:text-sm font-black text-white shadow transition flex items-center justify-center gap-1.5">
+          <span>🚘</span> <span>超跑展廳 & 個人車庫 (8 輛)</span>
+        </button>
+        <button type="button" id="ac-tab-racing" onclick="switchAutoCityTab('racing')"
+          class="py-2.5 px-3 rounded-2xl border border-fuchsia-400/50 bg-fuchsia-950/50 hover:bg-fuchsia-900/50 text-xs sm:text-sm font-black text-fuchsia-200 shadow transition flex items-center justify-center gap-1.5">
+          <span>🏁</span> <span>ASPHALT 極速賽車大廳 (6 大關卡 • 零碰撞幽靈賽)</span>
+        </button>
+      </div>
 
-      <!-- Tesla Model Y Juniper 6-Color Blender Factory Paint Studio -->
-      <div class="rounded-2xl p-3 bg-slate-900/80 border border-cyan-400/35">
-        <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+      <!-- PANE 1: 8-CAR DEALERSHIP & TESLA PAINT STUDIO -->
+      <div id="autocity-pane-showroom">
+        <div id="autocity-cars-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 mb-4"></div>
+
+        <!-- Tesla Model Y Juniper 6-Color Blender Factory Paint Studio -->
+        <div class="rounded-2xl p-3 bg-slate-900/80 border border-cyan-400/35">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+            <div>
+              <span class="text-xs font-black text-cyan-200">🎨 Tesla Model Y Juniper 原廠 Blender 烤漆工坊</span>
+              <span class="text-[10px] text-slate-400 ml-1.5">6 款城市同款車漆 • 珍珠白免費 / 其餘每款 $5,000（購買即永久解鎖）</span>
+            </div>
+          </div>
+          <div id="autocity-tesla-paints" class="grid grid-cols-3 sm:grid-cols-6 gap-2"></div>
+        </div>
+      </div>
+
+      <!-- PANE 2: ASPHALT LEGENDS UNITE GHOST SLIPSTREAM RACING LOBBY (6 LEVELS / 3 CIRCUITS / TIME INTERVALS!) -->
+      <div id="autocity-pane-racing" class="hidden space-y-3">
+        <div class="rounded-2xl p-3 bg-gradient-to-r from-fuchsia-950/80 via-indigo-950/80 to-cyan-950/80 border border-fuchsia-400/55 flex flex-wrap items-center justify-between gap-2">
           <div>
-            <span class="text-xs font-black text-cyan-200">🎨 Tesla Model Y Juniper 原廠 Blender 烤漆工坊</span>
-            <span class="text-[10px] text-slate-400 ml-1.5">6 款城市同款車漆 • 珍珠白免費 / 其餘每款 $5,000（購買即永久解鎖）</span>
+            <div class="text-xs sm:text-sm font-black text-fuchsia-200 flex items-center gap-1.5">
+              <span>👻</span> <span>ASPHALT GHOST SLIPSTREAM 零碰撞幽靈超車系統</span>
+            </div>
+            <p class="text-[10px] sm:text-[11px] text-slate-200 mt-0.5">
+              賽車期間啟用「純賽車零碰撞幽靈模式」：所有 AI 對手靠近時呈現青色全息幽靈可穿透抽氣流加速！退賽返回自由城後自動恢復 100% 開放世界完整碰撞與 36 輛 Tesla 車流！
+            </p>
+          </div>
+          <div class="text-right shrink-0">
+            <div class="text-[9px] text-cyan-300 font-bold">出賽座駕</div>
+            <div id="racing-active-car-label" class="text-xs sm:text-sm font-black text-white">Mercedes-Maybach S 680</div>
           </div>
         </div>
-        <div id="autocity-tesla-paints" class="grid grid-cols-3 sm:grid-cols-6 gap-2"></div>
+        <div id="autocity-racing-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2.5"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================================= -->
+  <!-- ASPHALT LEGENDS LIVE RACING TELEMETRY HUD (SHOWN ONLY DURING RACES!)      -->
+  <!-- ========================================================================= -->
+  <div id="ow-race-hud" class="fixed inset-0 z-[45] pointer-events-none hidden">
+    <!-- Top Center Telemetry Strip -->
+    <div class="fixed top-2.5 inset-x-0 flex flex-col items-center gap-1.5 px-2 pointer-events-none">
+      <div class="wtt-glass rounded-2xl px-3.5 py-2 border-2 border-fuchsia-400/70 shadow-[0_0_28px_rgba(217,70,239,0.38)] pointer-events-auto flex flex-wrap items-center justify-center gap-3">
+        <div class="flex items-baseline gap-1">
+          <span class="text-[10px] font-black text-fuchsia-300">POS</span>
+          <span id="race-hud-pos" class="font-sport text-xl sm:text-2xl font-black text-white">1/6</span>
+        </div>
+        <div class="h-6 w-px bg-white/15"></div>
+        <div class="flex items-baseline gap-1">
+          <span class="text-[10px] font-black text-sky-300">LAP</span>
+          <span id="race-hud-lap" class="font-sport text-base sm:text-lg font-black text-white">1/2</span>
+        </div>
+        <div class="h-6 w-px bg-white/15"></div>
+        <div class="flex items-baseline gap-1.5">
+          <span class="text-[10px] font-black text-amber-300">TIME</span>
+          <span id="race-hud-time" class="font-sport text-base sm:text-lg font-black text-amber-200">0:00.00</span>
+          <span id="race-hud-delta" class="hidden px-1.5 py-0.5 rounded-md text-[10px] font-sport font-black">-0.00s</span>
+        </div>
+        <div id="race-hud-timer-wrap" class="hidden items-center gap-1 px-2.5 py-0.5 rounded-xl bg-rose-950/90 border border-rose-400/80">
+          <span class="text-[10px] font-black text-rose-300">⏱️ 剩餘</span>
+          <span id="race-hud-countdown-val" class="font-sport text-base font-black text-rose-200">18.0s</span>
+        </div>
+        <span class="px-2 py-0.5 rounded-full bg-cyan-500/20 border border-cyan-300/60 text-[9px] sm:text-[10px] font-black text-cyan-200">👻 幽靈零碰撞</span>
+        <button type="button" id="btn-race-exit" onclick="exitAsphaltRace()" class="px-2.5 py-1 rounded-xl bg-rose-600/90 hover:bg-rose-500 border border-rose-300/70 text-[10px] font-black text-white shadow transition">
+          ✕ 退賽回自由城
+        </button>
+      </div>
+      <!-- Ghost Slipstream Active Pill -->
+      <div id="race-hud-slip" class="hidden px-3.5 py-1 rounded-full bg-cyan-500/30 border-2 border-cyan-300 text-xs font-black text-cyan-100 shadow-[0_0_20px_rgba(34,211,238,0.75)] animate-pulse">
+        ⚡ GHOST SLIPSTREAM • 穿透氣流氮氣充能中！
+      </div>
+    </div>
+
+    <!-- Giant Neon 3-2-1-GO Countdown -->
+    <div id="race-hud-321" class="fixed inset-0 flex items-center justify-center pointer-events-none hidden">
+      <div id="race-hud-321-txt" class="font-sport text-7xl sm:text-8xl font-black italic text-amber-300 drop-shadow-[0_0_36px_rgba(250,204,21,0.95)]">3</div>
+    </div>
+
+    <!-- Bottom Center 4-Tier Asphalt Nitro Bar & Interactive Nitro Trigger -->
+    <div class="fixed bottom-14 sm:bottom-11 left-1/2 -translate-x-1/2 flex flex-col items-center gap-1.5 pointer-events-auto w-[340px] max-w-[92vw]">
+      <div class="w-full flex items-center justify-between text-[10px] font-black px-1">
+        <span id="race-nitro-label" class="text-amber-200 tracking-wide">⚡ NITRO READY (SPACE) • SHIFT 甩尾充能</span>
+        <span id="race-nitro-pct" class="font-sport text-cyan-300">60%</span>
+      </div>
+      <div class="w-full h-4 rounded-full bg-slate-950/90 border-2 border-white/30 overflow-hidden relative shadow-[0_0_24px_rgba(0,0,0,0.85)]">
+        <!-- Glowing Cyan Perfect Nitro Target Zone Indicator -->
+        <div id="race-nitro-perfect-zone" class="hidden absolute inset-y-0 left-[38%] w-[24%] bg-cyan-300/45 border-x-2 border-cyan-200 z-10 animate-pulse"></div>
+        <div id="race-nitro-fill" class="h-full bg-gradient-to-r from-amber-400 via-orange-500 to-fuchsia-500 transition-all duration-75" style="width:60%;"></div>
+      </div>
+      <button type="button" id="btn-race-nitro-trigger" onclick="triggerAsphaltNitroUI()"
+        class="px-5 py-1.5 rounded-full bg-gradient-to-r from-fuchsia-600 via-purple-600 to-cyan-500 hover:brightness-115 border-2 border-fuchsia-200/80 text-[11px] font-black text-white shadow-[0_0_20px_rgba(217,70,239,0.65)] transition">
+        🔥 NITRO / 雙擊紫色衝擊波 (SPACE)
+      </button>
+    </div>
+  </div>
+
+  <!-- ========================================================================= -->
+  <!-- ASPHALT RACING POST-RACE PODIUM & UNIFIED CASH PAYOUT MODAL               -->
+  <!-- ========================================================================= -->
+  <div id="ow-race-result-modal" class="fixed inset-0 z-[60] hidden items-center justify-center p-3 bg-slate-950/88 backdrop-blur-md overflow-y-auto">
+    <div class="wtt-glass rounded-3xl max-w-lg w-full p-5 sm:p-6 border-2 border-amber-400/75 shadow-[0_0_48px_rgba(250,204,21,0.35)] text-center space-y-3.5 my-auto">
+      <div id="race-res-badge" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-400/20 border border-amber-300 text-amber-200 text-xs font-black">
+        🥇 1ST PLACE • GOLD MEDAL
+      </div>
+      <h2 id="race-res-title" class="text-xl sm:text-2xl font-black text-white">大河國會幽靈衝刺賽 完賽！</h2>
+      <div id="race-res-pb" class="hidden inline-block px-3 py-0.5 rounded-full bg-fuchsia-600/80 text-white text-[11px] font-black animate-bounce">
+        🏆 NEW PERSONAL BEST RECORD!
+      </div>
+
+      <div class="grid grid-cols-3 gap-2 bg-slate-900/80 rounded-2xl p-3 border border-white/10">
+        <div>
+          <div class="text-[10px] text-slate-400 font-bold">完賽時間</div>
+          <div id="race-res-time" class="font-sport text-base sm:text-lg font-black text-amber-300">0:35.42</div>
+        </div>
+        <div>
+          <div class="text-[10px] text-slate-400 font-bold">最快單圈</div>
+          <div id="race-res-lap" class="font-sport text-base sm:text-lg font-black text-cyan-300">0:35.42</div>
+        </div>
+        <div>
+          <div class="text-[10px] text-slate-400 font-bold">最高極速</div>
+          <div id="race-res-spd" class="font-sport text-base sm:text-lg font-black text-fuchsia-300">348 KM/H</div>
+        </div>
+      </div>
+
+      <!-- 3 Star Challenges Checklist -->
+      <div class="bg-slate-900/80 rounded-2xl p-3 border border-white/10 text-left space-y-1.5">
+        <div class="text-[11px] font-black text-amber-200 flex items-center justify-between">
+          <span>⭐ 關卡三星挑戰</span>
+          <span id="race-res-stars" class="text-base">★★★</span>
+        </div>
+        <div id="race-res-challenges" class="space-y-1 text-xs"></div>
+      </div>
+
+      <!-- Unified Cash Payout Box -->
+      <div class="rounded-2xl p-3 bg-emerald-950/80 border border-emerald-400/70 flex items-center justify-between">
+        <div class="text-left">
+          <div class="text-[10px] text-emerald-200 font-bold">賽事獎金（已匯入自由城與桌球共享現金！）</div>
+          <div id="race-res-prize-detail" class="text-[10px] text-emerald-300/80">名次獎金 + 金牌獎勵 + 星級獎勵</div>
+        </div>
+        <div id="race-res-prize" class="font-sport text-xl sm:text-2xl font-black text-emerald-300">+$52,000</div>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-1">
+        <button type="button" onclick="retryCurrentAsphaltRace()" class="py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-orange-600 hover:brightness-110 font-black text-xs text-white shadow">🔄 再戰本關</button>
+        <button type="button" onclick="closeRaceResultAndOpenLobby()" class="py-2.5 rounded-xl bg-gradient-to-r from-fuchsia-600 to-purple-600 hover:brightness-110 font-black text-xs text-white shadow">🏁 選擇關卡 / 買車</button>
+        <button type="button" onclick="closeRaceResultToFreeRoam()" class="py-2.5 rounded-xl bg-gradient-to-r from-sky-600 to-cyan-600 hover:brightness-110 font-black text-xs text-white shadow">🏙️ 返回自由城</button>
       </div>
     </div>
   </div>
@@ -3740,6 +3891,14 @@
 
     const owPostFX = (window.WTTLAPostFX && renderer && scene && camera)
       ? window.WTTLAPostFX.createPostFX(renderer, scene, camera)
+      : null;
+
+    const asphaltRace = (openWorld && window.WTTLAAsphaltRacing)
+      ? window.WTTLAAsphaltRacing.create(openWorld, sfx, {
+          onBanner: (t, s, d) => { if (typeof showBanner === 'function') showBanner(t, s, d); },
+          onRaceStateChange: (rst) => { if (typeof syncAsphaltRaceHUDVisibility === 'function') syncAsphaltRaceHUDVisibility(rst); },
+          onRaceFinish: (summary) => { if (typeof handleAsphaltRaceFinish === 'function') handleAsphaltRaceFinish(summary); },
+        })
       : null;
 
     // Golden Emperor Boss Aura Ring (illuminates beneath Final Boss Liu Guoliang!)
@@ -7153,16 +7312,102 @@
       }
     }
 
+    let _lastAsphaltLevelId = 'lv1_river_sprint';
+
+    function switchAutoCityTab(tab) {
+      const isRace = (tab === 'racing');
+      const pShow = document.getElementById('autocity-pane-showroom');
+      const pRace = document.getElementById('autocity-pane-racing');
+      const tShow = document.getElementById('ac-tab-showroom');
+      const tRace = document.getElementById('ac-tab-racing');
+      if (pShow) pShow.classList.toggle('hidden', isRace);
+      if (pRace) pRace.classList.toggle('hidden', !isRace);
+      if (tShow) {
+        tShow.className = !isRace
+          ? 'py-2.5 px-3 rounded-2xl border-2 border-cyan-400 bg-cyan-500/20 text-xs sm:text-sm font-black text-white shadow transition flex items-center justify-center gap-1.5'
+          : 'py-2.5 px-3 rounded-2xl border border-white/15 bg-slate-900/70 hover:bg-slate-800 text-xs sm:text-sm font-black text-slate-300 shadow transition flex items-center justify-center gap-1.5';
+      }
+      if (tRace) {
+        tRace.className = isRace
+          ? 'py-2.5 px-3 rounded-2xl border-2 border-fuchsia-400 bg-fuchsia-600/30 text-xs sm:text-sm font-black text-white shadow-[0_0_20px_rgba(217,70,239,0.45)] transition flex items-center justify-center gap-1.5'
+          : 'py-2.5 px-3 rounded-2xl border border-fuchsia-400/50 bg-fuchsia-950/50 hover:bg-fuchsia-900/50 text-xs sm:text-sm font-black text-fuchsia-200 shadow transition flex items-center justify-center gap-1.5';
+      }
+      if (isRace) renderAsphaltRacingLobby();
+      else renderAutoCityModal();
+    }
+
+    function renderAsphaltRacingLobby() {
+      const grid = document.getElementById('autocity-racing-grid');
+      if (!grid || !asphaltRace) return;
+      const activeSpec = getActiveVehicleSpec();
+      const carLbl = document.getElementById('racing-active-car-label');
+      if (carLbl && activeSpec) {
+        carLbl.textContent = `${activeSpec.name} (${Math.round(activeSpec.maxSpeed * 3.6)} KM/H)`;
+      }
+      const recs = asphaltRace.getRecords();
+      const fmtT = asphaltRace.formatRaceTime;
+      const wxLabel = { noon: '☀️ 正午', golden: '🌇 黃昏', night: '🌙 夜景霓虹' };
+
+      grid.innerHTML = asphaltRace.LEVELS.map(lv => {
+        const rec = recs[lv.id];
+        const stars = rec ? (rec.stars || 0) : 0;
+        const starStr = '★'.repeat(stars) + '☆'.repeat(3 - stars);
+        const isInterval = lv.mode === 'time_interval';
+        const modePill = isInterval
+          ? `<span class="px-2 py-0.5 rounded-full text-[9px] font-black bg-rose-500/25 border border-rose-400/70 text-rose-200">⏱️ 限時檢查點 +${lv.gateBonusSec}s</span>`
+          : `<span class="px-2 py-0.5 rounded-full text-[9px] font-black bg-cyan-500/20 border border-cyan-400/60 text-cyan-200">👻 6 車幽靈競速</span>`;
+        const circ = asphaltRace.CIRCUITS[lv.circuit];
+        const pbText = rec && rec.bestTime != null ? `🏆 最佳 ${fmtT(rec.bestTime)}` : `🎯 金牌目標 ${fmtT(lv.goldTime)}`;
+        const medalIcon = rec && rec.medal === 'GOLD' ? '🥇' : rec && rec.medal === 'SILVER' ? '🥈' : rec && rec.medal === 'BRONZE' ? '🥉' : '🏁';
+
+        return `
+          <div class="rounded-2xl p-3 bg-slate-900/90 border border-fuchsia-400/35 hover:border-fuchsia-300/85 transition flex flex-col justify-between gap-2 shadow-lg">
+            <div class="space-y-1.5">
+              <div class="flex items-center justify-between gap-1">
+                <span class="px-2 py-0.5 rounded-full text-[9px] font-black bg-fuchsia-500/25 text-fuchsia-200">LV ${lv.num} • ${lv.tier}</span>
+                <span class="text-amber-300 text-xs font-black tracking-widest">${starStr}</span>
+              </div>
+              <div class="text-sm font-black text-white leading-tight">${medalIcon} ${lv.zhTitle}</div>
+              <div class="text-[10px] text-slate-300 flex flex-wrap items-center gap-1.5">
+                <span>🗺️ ${circ ? circ.zhName : lv.circuit}</span>
+                <span>• ${lv.laps} 圈</span>
+                <span>• ${wxLabel[lv.weather] || '☀️'}</span>
+              </div>
+              <div class="flex flex-wrap items-center gap-1.5">
+                ${modePill}
+                <span class="px-2 py-0.5 rounded-full text-[9px] font-sport font-black bg-amber-500/20 text-amber-200">${pbText}</span>
+              </div>
+              <div class="rounded-xl bg-slate-950/75 p-2 border border-white/10 space-y-0.5 text-[10px] text-slate-300">
+                ${lv.challenges.map(c => `<div>⭐ ${c.text}</div>`).join('')}
+              </div>
+            </div>
+            <div class="pt-1 space-y-1.5">
+              <div class="flex items-center justify-between text-[10px] font-black">
+                <span class="text-emerald-300">💰 冠軍獎金 ${formatCash(lv.prizes[0])}</span>
+                <span class="text-amber-300">+金牌 ${formatCash(lv.goldBonus)}</span>
+              </div>
+              <button type="button" onclick="startAsphaltRace('${lv.id}')"
+                class="w-full py-2 rounded-xl bg-gradient-to-r from-fuchsia-600 via-purple-600 to-cyan-600 hover:brightness-115 border border-fuchsia-200/80 text-xs font-black text-white shadow transition">
+                🏁 立即出發 (零碰撞幽靈賽)
+              </button>
+            </div>
+          </div>`;
+      }).join('');
+    }
+
     function openAutoCityModal(mode = 'showroom') {
       const m = document.getElementById('ow-autocity-modal');
       if (!m) return;
       const titleEl = document.getElementById('autocity-modal-title');
       if (titleEl) {
-        titleEl.textContent = mode === 'showroom'
-          ? '🚘 LA28 未來旗艦車城 • 超跑展廳與購車中心'
-          : '🔑 LA28 車城與個人車庫 • 購車 / 換車 / 烤漆';
+        titleEl.textContent = mode === 'racing'
+          ? '🏁 LA28 ASPHALT 極速賽車大廳 • 零碰撞幽靈對決'
+          : mode === 'showroom'
+            ? '🚘 LA28 未來旗艦車城 • 8 大超跑展廳與購車中心'
+            : '🔑 LA28 車城與個人車庫 • 購車 / 換車 / 烤漆';
       }
       renderAutoCityModal();
+      switchAutoCityTab(mode === 'racing' ? 'racing' : 'showroom');
       state.openWorld.modalOpen = true;
       state.openWorld.touchInput.gas = state.openWorld.touchInput.brake = state.openWorld.touchInput.left = state.openWorld.touchInput.right = state.openWorld.touchInput.drift = false;
       m.classList.remove('hidden');
@@ -7173,6 +7418,184 @@
       const m = document.getElementById('ow-autocity-modal');
       if (m) { m.classList.add('hidden'); m.classList.remove('flex'); }
       state.openWorld.modalOpen = false;
+    }
+
+    function syncAsphaltRaceHUDVisibility(rst) {
+      const isRace = !!(rst && rst.active);
+      const rHud = document.getElementById('ow-race-hud');
+      if (rHud) rHud.classList.toggle('hidden', !isRace);
+      // Cleanly hide Open World top header strip during active race so track view stays wide open!
+      const owHeader = document.querySelector('#openworld-hud > div:first-child');
+      if (owHeader) owHeader.classList.toggle('hidden', isRace);
+      if (!isRace) {
+        state.openWorld.nitroTier = 0;
+        state.openWorld.shockwave = 0;
+      }
+      syncOpenWorldHUDMode();
+    }
+
+    function startAsphaltRace(levelId) {
+      if (!asphaltRace || !openWorld) return;
+      _lastAsphaltLevelId = levelId || 'lv1_river_sprint';
+      closeAutoCityModal();
+      const resM = document.getElementById('ow-race-result-modal');
+      if (resM) { resM.classList.add('hidden'); resM.classList.remove('flex'); }
+      state.openWorld.activePhotoSpot = null;
+      state.openWorld.modalOpen = false;
+      asphaltRace.startRace(_lastAsphaltLevelId);
+      syncOpenWorldHUDMode();
+      syncOpenWorldWeatherButtons();
+    }
+
+    function exitAsphaltRace() {
+      if (!asphaltRace) return;
+      const resM = document.getElementById('ow-race-result-modal');
+      if (resM) { resM.classList.add('hidden'); resM.classList.remove('flex'); }
+      asphaltRace.exitRace(true);
+      state.openWorld.modalOpen = false;
+      showBanner('🏙️ 已返回 LA28 自由城', '開放世界完整碰撞與 36 輛多色 Tesla 車流已全面恢復！', 1.8);
+    }
+
+    function triggerAsphaltNitroUI() {
+      if (asphaltRace && asphaltRace.state.active) {
+        asphaltRace.triggerNitro(true);
+      }
+    }
+
+    function handleAsphaltRaceFinish(summary) {
+      // Pay prize directly into UNIFIED Table Tennis + Racing cash wallet!
+      if (summary && summary.totalPrize > 0) {
+        state.city.cash = (state.city.cash || 0) + summary.totalPrize;
+        saveProgress();
+        updateCityCashUI();
+      }
+      state.openWorld.modalOpen = true;
+
+      const m = document.getElementById('ow-race-result-modal');
+      if (!m || !summary) return;
+      const fmtT = asphaltRace.formatRaceTime;
+      const placeNames = ['🥇 1ST PLACE', '🥈 2ND PLACE', '🥉 3RD PLACE', '4TH PLACE', '5TH PLACE', '6TH PLACE'];
+      const badgeEl = document.getElementById('race-res-badge');
+      if (badgeEl) {
+        badgeEl.textContent = summary.timedOut
+          ? '⏱️ TIME EXPIRED • 限時挑戰未通過'
+          : `${placeNames[Math.min(5, Math.max(0, summary.place - 1))]} • ${summary.medal} MEDAL`;
+      }
+      const titleEl = document.getElementById('race-res-title');
+      if (titleEl) titleEl.textContent = `${summary.title} ${summary.timedOut ? '時間到' : '完賽！'}`;
+      const pbEl = document.getElementById('race-res-pb');
+      if (pbEl) pbEl.classList.toggle('hidden', !summary.isNewRecord);
+      const tEl = document.getElementById('race-res-time');
+      if (tEl) tEl.textContent = fmtT(summary.totalTime);
+      const lEl = document.getElementById('race-res-lap');
+      if (lEl) lEl.textContent = fmtT(summary.bestLap);
+      const sEl = document.getElementById('race-res-spd');
+      if (sEl) sEl.textContent = `${summary.peakKmh} KM/H`;
+      const stEl = document.getElementById('race-res-stars');
+      if (stEl) stEl.textContent = '★'.repeat(summary.starsEarned) + '☆'.repeat(3 - summary.starsEarned);
+      const chEl = document.getElementById('race-res-challenges');
+      if (chEl) {
+        chEl.innerHTML = summary.challengeResults.map(c =>
+          `<div class="flex items-center justify-between ${c.passed ? 'text-emerald-300 font-black' : 'text-slate-400'}">
+             <span>${c.passed ? '✅' : '⬜'} ${c.text}</span>
+             <span>${c.passed ? '★' : '☆'}</span>
+           </div>`
+        ).join('');
+      }
+      const prEl = document.getElementById('race-res-prize');
+      if (prEl) prEl.textContent = `+${formatCash(summary.totalPrize)}`;
+      const pdEl = document.getElementById('race-res-prize-detail');
+      if (pdEl) pdEl.textContent = `名次 ${formatCash(summary.basePrize)} + 金牌 ${formatCash(summary.goldPrize)} + ${summary.starsEarned}★ ${formatCash(summary.starPrize)}`;
+
+      m.classList.remove('hidden');
+      m.classList.add('flex');
+    }
+
+    function retryCurrentAsphaltRace() {
+      startAsphaltRace(_lastAsphaltLevelId);
+    }
+
+    function closeRaceResultAndOpenLobby() {
+      const m = document.getElementById('ow-race-result-modal');
+      if (m) { m.classList.add('hidden'); m.classList.remove('flex'); }
+      if (asphaltRace && asphaltRace.state.active) asphaltRace.exitRace(true);
+      openAutoCityModal('racing');
+    }
+
+    function closeRaceResultToFreeRoam() {
+      exitAsphaltRace();
+    }
+
+    function updateAsphaltRaceHUD(snap) {
+      if (!snap || !snap.active) return;
+      const fmtT = asphaltRace.formatRaceTime;
+      const posEl = document.getElementById('race-hud-pos');
+      if (posEl) posEl.textContent = `${snap.place}/${snap.totalRacers}`;
+      const lapEl = document.getElementById('race-hud-lap');
+      if (lapEl) lapEl.textContent = `${snap.lap}/${snap.totalLaps}`;
+      const timeEl = document.getElementById('race-hud-time');
+      if (timeEl) timeEl.textContent = fmtT(snap.elapsedTime);
+
+      const dEl = document.getElementById('race-hud-delta');
+      if (dEl) {
+        if (snap.sectorDelta !== null) {
+          dEl.classList.remove('hidden');
+          const ahead = snap.sectorDelta <= 0;
+          dEl.textContent = `${ahead ? '' : '+'}${snap.sectorDelta.toFixed(2)}s`;
+          dEl.className = `px-1.5 py-0.5 rounded-md text-[10px] font-sport font-black ${ahead ? 'bg-emerald-500/30 text-emerald-200 border border-emerald-300/60' : 'bg-rose-500/30 text-rose-200 border border-rose-300/60'}`;
+        } else {
+          dEl.classList.add('hidden');
+        }
+      }
+
+      const tw = document.getElementById('race-hud-timer-wrap');
+      const tv = document.getElementById('race-hud-countdown-val');
+      if (tw && tv) {
+        const showInt = snap.level && snap.level.mode === 'time_interval';
+        tw.classList.toggle('hidden', !showInt);
+        tw.classList.toggle('flex', !!showInt);
+        if (showInt) tv.textContent = `${snap.timeLeft.toFixed(1)}s`;
+      }
+
+      const slipEl = document.getElementById('race-hud-slip');
+      if (slipEl) slipEl.classList.toggle('hidden', !snap.ghostSlipstream);
+
+      const c321 = document.getElementById('race-hud-321');
+      const c321t = document.getElementById('race-hud-321-txt');
+      if (c321 && c321t) {
+        const showC = (snap.phase === 'countdown');
+        c321.classList.toggle('hidden', !showC);
+        if (showC) c321t.textContent = snap.countdown > 0 ? String(snap.countdown) : 'GO!';
+      }
+
+      // 4-Tier Asphalt Nitro Bar Visuals!
+      const nFill = document.getElementById('race-nitro-fill');
+      const nPct  = document.getElementById('race-nitro-pct');
+      const nLbl  = document.getElementById('race-nitro-label');
+      const nPerf = document.getElementById('race-nitro-perfect-zone');
+      if (nFill) {
+        nFill.style.width = `${Math.max(0, Math.min(100, snap.nitro))}%`;
+        if (snap.nitroTier === 4 || snap.nitro >= 95) {
+          nFill.className = 'h-full bg-gradient-to-r from-fuchsia-500 via-purple-400 to-pink-400 shadow-[0_0_18px_#e879f9]';
+        } else if (snap.nitroTier === 2) {
+          nFill.className = 'h-full bg-gradient-to-r from-cyan-400 to-sky-300 shadow-[0_0_14px_#22d3ee]';
+        } else if (snap.nitroTier === 3) {
+          nFill.className = 'h-full bg-gradient-to-r from-orange-500 to-rose-500';
+        } else {
+          nFill.className = 'h-full bg-gradient-to-r from-amber-400 via-yellow-300 to-orange-400';
+        }
+      }
+      if (nPct) nPct.textContent = `${Math.round(snap.nitro)}%`;
+      if (nPerf) nPerf.classList.toggle('hidden', !snap.perfectZoneOpen);
+      if (nLbl) {
+        nLbl.textContent = snap.nitroTier === 4
+          ? '🟣 PURPLE NITRO SHOCKWAVE ACTIVE!!'
+          : snap.nitro >= 95
+            ? '🔥 FULL NITRO! 雙擊 SPACE 啟動紫色極速衝擊波！'
+            : snap.perfectZoneOpen
+              ? '💠 PERFECT ZONE! 再按 SPACE 觸發藍焰完美氮氣！'
+              : '⚡ SPACE 氮氣加速 • SHIFT 甩尾充能 • 收集藍/金氮氣瓶';
+      }
     }
 
     function buyOrEquipCar(vehicleId) {
@@ -7594,6 +8017,9 @@
       ow.touchInput.gas = ow.touchInput.brake = ow.touchInput.left = ow.touchInput.right = ow.touchInput.drift = false;
 
       closeAutoCityModal();
+      if (asphaltRace && asphaltRace.state.active) asphaltRace.exitRace(false);
+      const rm = document.getElementById('ow-race-result-modal');
+      if (rm) { rm.classList.add('hidden'); rm.classList.remove('flex'); }
       const sm = document.getElementById('ow-starter-modal');
       if (sm) { sm.classList.add('hidden'); sm.classList.remove('flex'); }
 
@@ -7669,12 +8095,23 @@
       if (e.code === 'Escape') {
         if (acOpen) { closeAutoCityModal(); return; }
         if (stOpen) return;
+        if (asphaltRace && asphaltRace.state.active) { exitAsphaltRace(); return; }
         if (state.openWorld.activePhotoSpot) state.openWorld.activePhotoSpot = null;
         else exitOpenWorld(false);
         return;
       }
       if (stOpen || acOpen) {
         if (e.code === 'KeyG' && acOpen) closeAutoCityModal();
+        return;
+      }
+      if (asphaltRace && asphaltRace.state.active) {
+        if (e.code === 'Space' || e.code === 'KeyN') {
+          e.preventDefault();
+          asphaltRace.triggerNitro(true);
+          return;
+        }
+        if (e.code === 'KeyC') { cycleOpenWorldCamera(); return; }
+        if (e.code === 'KeyM') { toggleOpenWorldMusic(); return; }
         return;
       }
       if (e.code === 'KeyG') {
@@ -7753,15 +8190,20 @@
       const isDrv = car.state.isDriving;
       const pausedByModal = !!ow.modalOpen;
 
-      // 1. Gather Driving or Walking Inputs (frozen cleanly when Starter / Auto City modal is open!)
+      const isRacing = !!(asphaltRace && asphaltRace.state.active);
+      // 1. Gather Driving or Walking Inputs (During Racing: SHIFT = Drift-to-Charge, SPACE = 4-Tier Nitro!)
       const carInput = pausedByModal
         ? { throttle: 0, brake: 0, steer: 0, handbrake: false }
         : {
             throttle: (k.KeyW || k.ArrowUp || ti.gas) ? 1 : 0,
             brake:    (k.KeyS || k.ArrowDown || ti.brake) ? 1 : 0,
             steer:    ((k.KeyA || k.ArrowLeft || ti.left) ? 1 : 0) - ((k.KeyD || k.ArrowRight || ti.right) ? 1 : 0),
-            handbrake: !!(k.Space || ti.drift),
+            handbrake: isRacing ? !!(k.ShiftLeft || k.ShiftRight || ti.drift) : !!(k.Space || ti.drift),
           };
+      let raceSnap = null;
+      if (isRacing) {
+        raceSnap = asphaltRace.update(dt, nowSec, carInput);
+      }
 
       if (!isDrv) {
         let inFwd = pausedByModal ? 0 : -state.input.joyY;
@@ -7875,25 +8317,28 @@
 
         // Contextual Interactive Action Prompt Bar (Auto City Dealership / Board Hero Car / Stadium Portal / Photo Bench)
         const vSpec = getActiveVehicleSpec();
-        const pKey = `${res.nearAutoCity ? 1 : 0}_${res.nearCar ? 1 : 0}_${res.nearPortal ? 1 : 0}_${vSpec.id}_${ow.photoSpot ? ow.photoSpot.label : ''}_${ow.activePhotoSpot ? 1 : 0}_${isDrv ? 1 : 0}`;
+        const pKey = `${isRacing ? 1 : 0}_${res.nearAutoCity ? 1 : 0}_${res.nearCar ? 1 : 0}_${res.nearPortal ? 1 : 0}_${vSpec.id}_${ow.photoSpot ? ow.photoSpot.label : ''}_${ow.activePhotoSpot ? 1 : 0}_${isDrv ? 1 : 0}`;
         if (pKey !== ow.prevPromptKey) {
           ow.prevPromptKey = pKey;
           const box = document.getElementById('ow-context-prompt');
           if (box) {
             const btns = [];
-            if (res.nearAutoCity) {
-              btns.push(`<button type="button" onclick="openAutoCityModal('showroom')" class="px-4 py-2 rounded-2xl bg-gradient-to-r from-cyan-500 to-sky-600 hover:brightness-115 border-2 border-cyan-200/90 text-xs sm:text-sm font-black text-white shadow-[0_0_26px_rgba(34,211,238,0.7)] animate-pulse transition">🚘 進入 LA28 車城選購車輛 / 烤漆 (E)</button>`);
-            }
-            if (res.nearCar && !isDrv) {
-              btns.push(`<button type="button" onclick="toggleMaybachDriving()" class="px-4 py-2 rounded-2xl bg-gradient-to-r from-sky-600 to-blue-700 hover:brightness-115 border-2 border-sky-200/80 text-xs sm:text-sm font-black text-white shadow-[0_0_24px_rgba(56,189,248,0.65)] transition">🚘 駕駛 ${vSpec.name} (E)</button>`);
-            }
-            if (res.nearPortal) {
-              btns.push(`<button type="button" onclick="enterArenaFromOpenWorld()" class="px-4 py-2 rounded-2xl bg-gradient-to-r from-amber-500 to-orange-600 hover:brightness-115 border-2 border-amber-200/80 text-xs sm:text-sm font-black text-white shadow-[0_0_24px_rgba(249,115,22,0.65)] transition">🏟️ 進入 LA28 奧運場館打球賺獎金</button>`);
-            }
-            if (ow.activePhotoSpot) {
-              btns.push(`<button type="button" onclick="toggleOpenWorldPhotoSpot()" class="px-4 py-2 rounded-2xl bg-rose-600/90 border border-rose-200/70 text-xs font-black text-white shadow-xl">✕ 退出明信片拍照視角 (ESC)</button>`);
-            } else if (ow.photoSpot && !isDrv) {
-              btns.push(`<button type="button" onclick="toggleOpenWorldPhotoSpot()" class="px-3.5 py-2 rounded-2xl wtt-glass border border-cyan-300/65 text-xs font-black text-cyan-100 shadow-xl">📸 ${ow.photoSpot.label}</button>`);
+            if (!isRacing) {
+              if (res.nearAutoCity) {
+                btns.push(`<button type="button" onclick="openAutoCityModal('showroom')" class="px-4 py-2 rounded-2xl bg-gradient-to-r from-cyan-500 to-sky-600 hover:brightness-115 border-2 border-cyan-200/90 text-xs sm:text-sm font-black text-white shadow-[0_0_26px_rgba(34,211,238,0.7)] animate-pulse transition">🚘 進入 LA28 車城選購超跑 (E)</button>`);
+                btns.push(`<button type="button" onclick="openAutoCityModal('racing')" class="px-4 py-2 rounded-2xl bg-gradient-to-r from-fuchsia-600 via-purple-600 to-indigo-600 hover:brightness-115 border-2 border-fuchsia-200/90 text-xs sm:text-sm font-black text-white shadow-[0_0_26px_rgba(217,70,239,0.75)] transition">🏁 進入 ASPHALT 極速賽車大廳</button>`);
+              }
+              if (res.nearCar && !isDrv) {
+                btns.push(`<button type="button" onclick="toggleMaybachDriving()" class="px-4 py-2 rounded-2xl bg-gradient-to-r from-sky-600 to-blue-700 hover:brightness-115 border-2 border-sky-200/80 text-xs sm:text-sm font-black text-white shadow-[0_0_24px_rgba(56,189,248,0.65)] transition">🚘 駕駛 ${vSpec.name} (E)</button>`);
+              }
+              if (res.nearPortal) {
+                btns.push(`<button type="button" onclick="enterArenaFromOpenWorld()" class="px-4 py-2 rounded-2xl bg-gradient-to-r from-amber-500 to-orange-600 hover:brightness-115 border-2 border-amber-200/80 text-xs sm:text-sm font-black text-white shadow-[0_0_24px_rgba(249,115,22,0.65)] transition">🏟️ 進入 LA28 奧運場館打球賺獎金</button>`);
+              }
+              if (ow.activePhotoSpot) {
+                btns.push(`<button type="button" onclick="toggleOpenWorldPhotoSpot()" class="px-4 py-2 rounded-2xl bg-rose-600/90 border border-rose-200/70 text-xs font-black text-white shadow-xl">✕ 退出明信片拍照視角 (ESC)</button>`);
+              } else if (ow.photoSpot && !isDrv) {
+                btns.push(`<button type="button" onclick="toggleOpenWorldPhotoSpot()" class="px-3.5 py-2 rounded-2xl wtt-glass border border-cyan-300/65 text-xs font-black text-cyan-100 shadow-xl">📸 ${ow.photoSpot.label}</button>`);
+              }
             }
             box.innerHTML = btns.join('');
             box.classList.toggle('hidden', btns.length === 0);
@@ -7915,9 +8360,18 @@
         }
       }
 
+      if (raceSnap) {
+        ow.nitroTier = raceSnap.nitroTier || 0;
+        ow.shockwave = raceSnap.shockwavePulse || 0;
+        updateAsphaltRaceHUD(raceSnap);
+      }
+
       const mmCvs = document.getElementById('ow-minimap');
       const heading = isDrv ? car.state.yaw : (ow.camYaw + Math.PI);
       openWorld.drawMinimap(mmCvs, _owActorPos.x, _owActorPos.z, heading, isDrv);
+      if (raceSnap && asphaltRace) {
+        asphaltRace.drawMinimapOverlay(mmCvs, _owActorPos.x, _owActorPos.z);
+      }
 
       if (owPostFX && ow.ultraFx) {
         const nf = (res && res.weatherInfo) ? (res.weatherInfo.nightFactor || 0) : 0;
@@ -10065,6 +10519,8 @@
           toggleOpenWorldPhotoSpot, updateOpenWorldFrame, owBgm, toggleOpenWorldMusic,
           openAutoCityModal, closeAutoCityModal, openStarterCarModal, selectStarterCar,
           buyOrEquipCar, buyOrApplyTeslaPaint, updateCityCashUI, formatCash,
+          asphaltRace, owPostFX, switchAutoCityTab, startAsphaltRace, exitAsphaltRace,
+          triggerAsphaltNitroUI, toggleOpenWorldUltraFX,
           gameplayPro, triggerUltimate, lockActiveSkillBar, lockActiveServeMeter,
           triggerTacticalTimeout, openUpgradeModal, closeUpgradeModal,
           attemptPlayerSwing, playerRig, wangRig, openResultModal,
