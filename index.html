@@ -14,11 +14,11 @@
     onerror="var s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js';document.head.appendChild(s);"></script>
   <script src="./assets/arena_la28/la28_arena.js?v=20261228la4"></script>
   <script src="./assets/gameplay_pro.js?v=20261228gp1"></script>
-  <script src="./assets/openworld_la/la_sky_weather.js?v=20261229ow2"></script>
-  <script src="./assets/openworld_la/la_traffic_interact.js?v=20261229ow2"></script>
-  <script src="./assets/openworld_la/la_city_traffic.js?v=20261229ow2"></script>
-  <script src="./assets/openworld_la/maybach_controller.js?v=20261229ow2"></script>
-  <script src="./assets/openworld_la/la_openworld.js?v=20261229ow2"></script>
+  <script src="./assets/openworld_la/la_sky_weather.js?v=20261230m1"></script>
+  <script src="./assets/openworld_la/la_traffic_interact.js?v=20261230m1"></script>
+  <script src="./assets/openworld_la/la_city_traffic.js?v=20261230m1"></script>
+  <script src="./assets/openworld_la/maybach_controller.js?v=20261230m1"></script>
+  <script src="./assets/openworld_la/la_openworld.js?v=20261230m1"></script>
   <style>
     @import url('https://fonts.googleapis.com/css2?family=Inter:wght@500;700;900&family=Noto+Sans+TC:wght@500;700;900&family=Orbitron:wght@600;800;900&display=swap');
     * { box-sizing: border-box; user-select: none; -webkit-user-select: none; }
@@ -310,60 +310,60 @@
 
   <div id="openworld-hud" class="fixed inset-0 z-40 pointer-events-none hidden">
     <!-- Top Header Strip: District GPS, Live Cash, Weather Presets, 24h Time Slider & Portal/Exit -->
-    <div class="fixed inset-x-0 top-2 px-2 flex flex-col items-center gap-1.5 pointer-events-none">
-      <div class="wtt-glass rounded-2xl px-2 py-1 border border-sky-400/45 shadow-2xl pointer-events-auto flex items-center justify-center gap-1.5 max-w-[98vw] overflow-x-auto">
-        <span id="ow-district-label" class="px-2 py-0.5 rounded-lg bg-sky-500/20 border border-sky-300/40 text-[10px] font-black text-sky-100 whitespace-nowrap max-w-[195px] sm:max-w-[240px] truncate">
+    <div class="fixed inset-x-0 top-1.5 sm:top-2 px-1.5 sm:px-2 flex flex-col items-center gap-1 sm:gap-1.5 pointer-events-none">
+      <div class="wtt-glass rounded-2xl px-2 py-1 border border-sky-400/45 shadow-2xl pointer-events-auto flex flex-wrap lg:flex-nowrap items-center justify-center gap-1 lg:gap-1.5 max-w-[98vw]">
+        <span id="ow-district-label" class="px-1.5 sm:px-2 py-0.5 rounded-lg bg-sky-500/20 border border-sky-300/40 text-[9px] sm:text-[10px] font-black text-sky-100 whitespace-nowrap max-w-[122px] sm:max-w-[205px] lg:max-w-[235px] truncate">
           🏟️ LA28 OLYMPIC ARENA • GRAND VIP PLAZA
         </span>
         <button type="button" id="ow-cash-badge" onclick="openAutoCityModal('garage')" title="點擊開啟 LA28 車城與個人車庫"
-          class="px-2 py-0.5 rounded-lg bg-emerald-950/90 hover:bg-emerald-900 border border-emerald-400/70 text-[10px] font-sport font-black text-emerald-300 whitespace-nowrap shadow transition shrink-0">
+          class="px-1.5 sm:px-2 py-0.5 rounded-lg bg-emerald-950/90 hover:bg-emerald-900 border border-emerald-400/70 text-[9px] sm:text-[10px] font-sport font-black text-emerald-300 whitespace-nowrap shadow transition shrink-0">
           💰 $35,000
         </button>
-        <span id="ow-signal-badge" class="px-1.5 py-0.5 rounded-lg bg-slate-900/80 border border-white/15 text-[10px] font-black text-emerald-300 whitespace-nowrap shrink-0">
+        <span id="ow-signal-badge" class="hidden md:inline-flex px-1.5 py-0.5 rounded-lg bg-slate-900/80 border border-white/15 text-[10px] font-black text-emerald-300 whitespace-nowrap shrink-0">
           🚦 NS 🟢 | EW 🔴
         </span>
-        <div class="flex items-center gap-1 border-l border-white/15 pl-1.5 shrink-0">
-          <button type="button" id="ow-wx-noon" onclick="setOpenWorldWeather('noon')" class="px-1.5 py-0.5 rounded-lg text-[10px] font-black border border-white/15 bg-white/5 text-amber-100 hover:bg-white/15 transition">☀️ 中午</button>
-          <button type="button" id="ow-wx-golden" onclick="setOpenWorldWeather('golden')" class="px-1.5 py-0.5 rounded-lg text-[10px] font-black border-2 border-amber-400 bg-amber-500/25 text-white transition">🌇 黃昏</button>
-          <button type="button" id="ow-wx-night" onclick="setOpenWorldWeather('night')" class="px-1.5 py-0.5 rounded-lg text-[10px] font-black border border-white/15 bg-white/5 text-indigo-200 hover:bg-white/15 transition">🌙 夜景</button>
-          <button type="button" id="ow-wx-rain" onclick="setOpenWorldWeather('rain')" class="px-1.5 py-0.5 rounded-lg text-[10px] font-black border border-white/15 bg-white/5 text-cyan-200 hover:bg-white/15 transition">🌧️ 暴雨</button>
-          <button type="button" id="ow-wx-cycle" onclick="toggleOpenWorldCycle()" class="px-1.5 py-0.5 rounded-lg text-[10px] font-black border border-white/15 bg-white/5 text-slate-200 hover:bg-white/15 transition">⏱️ 24h</button>
+        <div class="flex items-center gap-1 lg:border-l border-white/15 lg:pl-1.5 shrink-0 order-3 lg:order-2">
+          <button type="button" id="ow-wx-noon" onclick="setOpenWorldWeather('noon')" class="px-1.5 py-0.5 rounded-lg text-[9px] sm:text-[10px] font-black border-2 border-amber-400 bg-amber-500/25 text-white transition">☀️ 中午</button>
+          <button type="button" id="ow-wx-golden" onclick="setOpenWorldWeather('golden')" class="px-1.5 py-0.5 rounded-lg text-[9px] sm:text-[10px] font-black border border-white/15 bg-white/5 text-amber-100 hover:bg-white/15 transition">🌇 黃昏</button>
+          <button type="button" id="ow-wx-night" onclick="setOpenWorldWeather('night')" class="px-1.5 py-0.5 rounded-lg text-[9px] sm:text-[10px] font-black border border-white/15 bg-white/5 text-indigo-200 hover:bg-white/15 transition">🌙 夜景</button>
+          <button type="button" id="ow-wx-rain" onclick="setOpenWorldWeather('rain')" class="px-1.5 py-0.5 rounded-lg text-[9px] sm:text-[10px] font-black border border-white/15 bg-white/5 text-cyan-200 hover:bg-white/15 transition">🌧️ 暴雨</button>
+          <button type="button" id="ow-wx-cycle" onclick="toggleOpenWorldCycle()" class="px-1.5 py-0.5 rounded-lg text-[9px] sm:text-[10px] font-black border border-white/15 bg-white/5 text-slate-200 hover:bg-white/15 transition">⏱️ 24h</button>
         </div>
-        <div class="hidden xl:flex items-center gap-1 border-l border-white/15 pl-1.5 shrink-0">
-          <span id="ow-clock-label" class="text-[10px] font-sport font-bold text-amber-200 w-9 text-center">18:12</span>
-          <input id="ow-hour-slider" type="range" min="0" max="24" step="0.1" value="18.2" oninput="setOpenWorldHour(parseFloat(this.value))"
+        <div class="hidden xl:flex items-center gap-1 border-l border-white/15 pl-1.5 shrink-0 order-3">
+          <span id="ow-clock-label" class="text-[10px] font-sport font-bold text-amber-200 w-9 text-center">13:12</span>
+          <input id="ow-hour-slider" type="range" min="0" max="24" step="0.1" value="13.2" oninput="setOpenWorldHour(parseFloat(this.value))"
             class="w-16 accent-amber-400 cursor-pointer" />
         </div>
-        <div class="flex items-center gap-1 border-l border-white/15 pl-1.5 shrink-0">
-          <button type="button" onclick="openAutoCityModal('garage')" class="px-2 py-0.5 rounded-xl bg-gradient-to-r from-cyan-600 to-sky-600 hover:brightness-110 border border-cyan-200/70 text-[10px] font-black text-white shadow transition whitespace-nowrap">
-            🚘 車城/車庫
+        <div class="flex items-center gap-1 border-l border-white/15 pl-1 sm:pl-1.5 shrink-0 order-2 lg:order-4">
+          <button type="button" onclick="openAutoCityModal('garage')" class="px-1.5 sm:px-2 py-0.5 rounded-xl bg-gradient-to-r from-cyan-600 to-sky-600 hover:brightness-110 border border-cyan-200/70 text-[9px] sm:text-[10px] font-black text-white shadow transition whitespace-nowrap">
+            🚘 車城<span class="hidden sm:inline">/車庫</span>
           </button>
-          <button type="button" onclick="enterArenaFromOpenWorld()" class="px-2 py-0.5 rounded-xl bg-gradient-to-r from-amber-500 to-orange-600 hover:brightness-110 border border-amber-200/70 text-[10px] font-black text-white shadow transition whitespace-nowrap">
-            🏟️ 打球賺錢
+          <button type="button" onclick="enterArenaFromOpenWorld()" class="px-1.5 sm:px-2 py-0.5 rounded-xl bg-gradient-to-r from-amber-500 to-orange-600 hover:brightness-110 border border-amber-200/70 text-[9px] sm:text-[10px] font-black text-white shadow transition whitespace-nowrap">
+            🏟️ 打球<span class="hidden sm:inline">賺錢</span>
           </button>
-          <button type="button" onclick="exitOpenWorld(false)" class="px-2 py-0.5 rounded-xl bg-rose-600/90 hover:bg-rose-500 border border-rose-300/60 text-[10px] font-black text-white shadow transition whitespace-nowrap">
-            ✕ 返回
+          <button type="button" onclick="exitOpenWorld(false)" class="px-1.5 sm:px-2 py-0.5 rounded-xl bg-rose-600/90 hover:bg-rose-500 border border-rose-300/60 text-[9px] sm:text-[10px] font-black text-white shadow transition whitespace-nowrap">
+            ✕<span class="hidden sm:inline"> 返回</span>
           </button>
         </div>
       </div>
 
-      <!-- Fast-Travel Chips & Camera/Music Bar -->
-      <div class="pointer-events-auto flex items-center gap-1 overflow-x-auto max-w-[96vw] px-2 py-1 rounded-full wtt-glass border border-white/15">
-        <button type="button" onclick="teleportOpenWorld('stadium')" class="px-2.5 py-0.5 rounded-full bg-white/10 hover:bg-white/20 text-[10px] font-black text-amber-200 whitespace-nowrap transition">🏟️ 奧運場館</button>
-        <button type="button" onclick="teleportOpenWorld('parliament')" class="px-2.5 py-0.5 rounded-full bg-rose-500/25 hover:bg-rose-500/40 border border-rose-300/45 text-[10px] font-black text-amber-100 whitespace-nowrap transition">🏛️ 國會大廈</button>
-        <button type="button" onclick="teleportOpenWorld('autocity')" class="px-2.5 py-0.5 rounded-full bg-cyan-500/25 hover:bg-cyan-500/40 border border-cyan-300/45 text-[10px] font-black text-cyan-100 whitespace-nowrap transition">🚘 車城購車</button>
-        <button type="button" onclick="teleportOpenWorld('skyline')" class="px-2.5 py-0.5 rounded-full bg-white/10 hover:bg-white/20 text-[10px] font-black text-slate-200 whitespace-nowrap transition">🏙️ 摩天大樓區</button>
-        <button type="button" onclick="teleportOpenWorld('overlook')" class="px-2.5 py-0.5 rounded-full bg-white/10 hover:bg-white/20 text-[10px] font-black text-sky-200 whitespace-nowrap transition">⛰️ 山頂觀景台</button>
-        <button type="button" onclick="teleportBackToMaybach()" class="px-2.5 py-0.5 rounded-full bg-sky-500/25 hover:bg-sky-500/40 border border-sky-300/40 text-[10px] font-black text-sky-100 whitespace-nowrap transition">🔑 回到座駕</button>
-        <button type="button" id="ow-cam-btn" onclick="cycleOpenWorldCamera()" class="px-2.5 py-0.5 rounded-full bg-purple-500/25 hover:bg-purple-500/40 border border-purple-300/40 text-[10px] font-black text-purple-100 whitespace-nowrap transition">🎥 視角 (C)</button>
-        <button type="button" id="ow-btn-music" onclick="toggleOpenWorldMusic()" class="px-2.5 py-0.5 rounded-full bg-amber-500/25 hover:bg-amber-500/40 border border-amber-300/55 text-[10px] font-black text-amber-100 whitespace-nowrap transition">🎵 Country Roads ON</button>
+      <!-- Fast-Travel Chips & Camera/Music Bar (scroll-safe on portrait phones — never clips left chip!) -->
+      <div class="pointer-events-auto flex items-center justify-start lg:justify-center gap-1 overflow-x-auto max-w-[97vw] px-2 py-1 rounded-full wtt-glass border border-white/15">
+        <button type="button" onclick="teleportOpenWorld('stadium')" class="px-2 sm:px-2.5 py-0.5 rounded-full bg-white/10 hover:bg-white/20 text-[9px] sm:text-[10px] font-black text-amber-200 whitespace-nowrap shrink-0 transition">🏟️ 奧運場館</button>
+        <button type="button" onclick="teleportOpenWorld('parliament')" class="px-2 sm:px-2.5 py-0.5 rounded-full bg-rose-500/25 hover:bg-rose-500/40 border border-rose-300/45 text-[9px] sm:text-[10px] font-black text-amber-100 whitespace-nowrap shrink-0 transition">🏛️ 國會大廈</button>
+        <button type="button" onclick="teleportOpenWorld('autocity')" class="px-2 sm:px-2.5 py-0.5 rounded-full bg-cyan-500/25 hover:bg-cyan-500/40 border border-cyan-300/45 text-[9px] sm:text-[10px] font-black text-cyan-100 whitespace-nowrap shrink-0 transition">🚘 車城購車</button>
+        <button type="button" onclick="teleportOpenWorld('skyline')" class="px-2 sm:px-2.5 py-0.5 rounded-full bg-white/10 hover:bg-white/20 text-[9px] sm:text-[10px] font-black text-slate-200 whitespace-nowrap shrink-0 transition">🏙️ 摩天大樓區</button>
+        <button type="button" onclick="teleportOpenWorld('overlook')" class="px-2 sm:px-2.5 py-0.5 rounded-full bg-white/10 hover:bg-white/20 text-[9px] sm:text-[10px] font-black text-sky-200 whitespace-nowrap shrink-0 transition">⛰️ 山頂觀景台</button>
+        <button type="button" onclick="teleportBackToMaybach()" class="px-2 sm:px-2.5 py-0.5 rounded-full bg-sky-500/25 hover:bg-sky-500/40 border border-sky-300/40 text-[9px] sm:text-[10px] font-black text-sky-100 whitespace-nowrap shrink-0 transition">🔑 回到座駕</button>
+        <button type="button" id="ow-cam-btn" onclick="cycleOpenWorldCamera()" class="px-2 sm:px-2.5 py-0.5 rounded-full bg-purple-500/25 hover:bg-purple-500/40 border border-purple-300/40 text-[9px] sm:text-[10px] font-black text-purple-100 whitespace-nowrap shrink-0 transition">🎥 視角 (C)</button>
+        <button type="button" id="ow-btn-music" onclick="toggleOpenWorldMusic()" class="px-2 sm:px-2.5 py-0.5 rounded-full bg-amber-500/25 hover:bg-amber-500/40 border border-amber-300/55 text-[9px] sm:text-[10px] font-black text-amber-100 whitespace-nowrap shrink-0 transition">🎵 Country Roads ON</button>
       </div>
     </div>
 
-    <!-- Live Circular GPS Minimap (Upper-Left cleanly clear of iPad bottom thumbs!) -->
-    <div id="ow-minimap-wrap" class="fixed left-3 top-[102px] sm:top-[94px] pointer-events-none flex flex-col items-start gap-1">
+    <!-- Live Circular GPS Minimap (Upper-Left cleanly clear of mobile wrapped header & bottom thumbs!) -->
+    <div id="ow-minimap-wrap" class="fixed left-2.5 sm:left-3 top-[116px] sm:top-[110px] lg:top-[94px] pointer-events-none flex flex-col items-start gap-1">
       <div class="rounded-full p-1 bg-slate-950/80 border border-sky-400/50 shadow-[0_0_24px_rgba(0,0,0,0.65)]">
-        <canvas id="ow-minimap" width="112" height="112" class="w-[96px] h-[96px] sm:w-[112px] sm:h-[112px] rounded-full block"></canvas>
+        <canvas id="ow-minimap" width="112" height="112" class="w-[82px] h-[82px] sm:w-[100px] sm:h-[100px] lg:w-[112px] lg:h-[112px] rounded-full block"></canvas>
       </div>
       <div id="ow-actor-badge" class="px-2 py-0.5 rounded-full wtt-glass border border-white/15 text-[9px] font-black text-slate-200 whitespace-nowrap">
         🚶 步行探索中
@@ -5551,11 +5551,12 @@
         headYawOverride = 0.15 * sideYawSign;
       }
 
-      // Upright ground-locked walking posture during Interactive Walkable Arena Mode!
+      // Upright ground-locked walking posture during Interactive Walkable Arena & Open World Mode!
       if (rig.exploreMode) {
         const wSpd = Math.hypot(rig.vel.x, rig.vel.z);
         targetPelvisYaw = rig.exploreYaw;
-        basePelY = 0.87 + PEL_Y_ADD;
+        const standPelY = ((vis.L_THIGH || 0.43) + (vis.L_SHIN || 0.42) + (vis.ankleRestY || 0.08)) * 0.945;
+        basePelY = Math.min(0.88, standPelY);
         torsoPitch = 0.03 + Math.min(0.11, wSpd * 0.025);
         torsoTwist = 0;
         chestExtraTwist = 0;
@@ -7300,7 +7301,7 @@
         const col = openWorld.resolveWorldCollision(exitPos.x, exitPos.z, 0.55);
         ow.walkX = col.x;
         ow.walkZ = col.z;
-        ow.walkY = openWorld.terrainHeight(col.x, col.z) + 0.085;
+        ow.walkY = openWorld.surfaceHeight ? openWorld.surfaceHeight(col.x, col.z) : openWorld.terrainHeight(col.x, col.z);
         ow.walkYaw = car.state.yaw + Math.PI * 0.5;
         ow.camYaw = car.state.yaw + 0.35;
         ow.camPitch = 0.14;
@@ -7329,7 +7330,7 @@
       } else {
         ow.walkX = spot.walkX;
         ow.walkZ = spot.walkZ;
-        ow.walkY = openWorld.terrainHeight(spot.walkX, spot.walkZ) + 0.085;
+        ow.walkY = openWorld.surfaceHeight ? openWorld.surfaceHeight(spot.walkX, spot.walkZ) : openWorld.terrainHeight(spot.walkX, spot.walkZ);
         ow.walkYaw = spot.yaw;
         ow.camYaw = spot.yaw;
         snapExploreRigTo(ow.walkX, ow.walkY, ow.walkZ, ow.walkYaw);
@@ -7344,7 +7345,8 @@
       ow.activePhotoSpot = null;
       if (openWorld.maybach.state.isDriving) return;
       const p = openWorld.maybach.getDriverExitPos(openWorld.terrainHeight);
-      ow.walkX = p.x; ow.walkZ = p.z; ow.walkY = p.y + 0.085;
+      ow.walkX = p.x; ow.walkZ = p.z;
+      ow.walkY = openWorld.surfaceHeight ? openWorld.surfaceHeight(p.x, p.z) : p.y;
       ow.walkYaw = openWorld.maybach.state.yaw;
       ow.camYaw = openWorld.maybach.state.yaw + 0.35;
       snapExploreRigTo(ow.walkX, ow.walkY, ow.walkZ, ow.walkYaw);
@@ -7417,7 +7419,7 @@
       openWorld.setActive(true);
       openWorld.maybach.state.isDriving = false;
       openWorld.maybach.setTransform(8.6, 62.2, -0.58, openWorld.terrainHeight);
-      openWorld.skyWeather.setPreset('golden');
+      openWorld.skyWeather.setPreset('noon');
       const sl = document.getElementById('ow-hour-slider');
       if (sl) sl.value = openWorld.skyWeather.state.hour.toFixed(1);
       syncOpenWorldWeatherButtons();
@@ -7430,7 +7432,7 @@
 
       ow.walkX = 4.9;
       ow.walkZ = 65.0;
-      ow.walkY = openWorld.terrainHeight(ow.walkX, ow.walkZ) + 0.085;
+      ow.walkY = openWorld.surfaceHeight ? openWorld.surfaceHeight(ow.walkX, ow.walkZ) : openWorld.terrainHeight(ow.walkX, ow.walkZ);
       ow.walkYaw = Math.PI - 0.14;
       ow.camYaw = Math.PI - 0.14;
       ow.camPitch = 0.09;
@@ -7663,8 +7665,8 @@
         const col = openWorld.resolveWorldCollision(nx, nz, 0.55);
         ow.walkX = col.x;
         ow.walkZ = col.z;
-        const tgtY = openWorld.terrainHeight(ow.walkX, ow.walkZ) + 0.085;
-        ow.walkY += (tgtY - ow.walkY) * Math.min(1, dt * 14);
+        const tgtY = openWorld.surfaceHeight ? openWorld.surfaceHeight(ow.walkX, ow.walkZ) : openWorld.terrainHeight(ow.walkX, ow.walkZ);
+        ow.walkY += (tgtY - ow.walkY) * Math.min(1, dt * 16);
 
         const actualVx = dt > 1e-4 ? (ow.walkX - prevX) / dt : 0;
         const actualVz = dt > 1e-4 ? (ow.walkZ - prevZ) / dt : 0;
@@ -7682,9 +7684,9 @@
           playerRig.activeVis.rootGroup.visible = true;
         }
         updateBiomechanicalRig(playerRig, dt, nowSec);
-        if (playerRig.aLFootShadow) playerRig.aLFootShadow.position.y = ow.walkY + 0.008;
-        if (playerRig.aRFootShadow) playerRig.aRFootShadow.position.y = ow.walkY + 0.008;
-        if (playerRig.torsoShadow)  playerRig.torsoShadow.position.y  = ow.walkY + 0.006;
+        if (playerRig.aLFootShadow) playerRig.aLFootShadow.position.y = ow.walkY + 0.004;
+        if (playerRig.aRFootShadow) playerRig.aRFootShadow.position.y = ow.walkY + 0.004;
+        if (playerRig.torsoShadow)  playerRig.torsoShadow.position.y  = ow.walkY + 0.003;
 
         _owActorPos.set(ow.walkX, ow.walkY, ow.walkZ);
         _owActorVel.set(actualVx, 0, actualVz);

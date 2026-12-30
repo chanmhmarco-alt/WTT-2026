@@ -19,27 +19,27 @@
 
   const ASSET_BASE = './assets/openworld_la/models/';
 
-  // Declarative 12-Tower Downtown & Capitol Skyline Plan (ONLY 2 instanced draw calls total!)
+  // Declarative 12-Tower Downtown & Capitol Skyline Plan (3 Distinct AAA Architectural Styles -> ONLY 12 instanced draw calls total!)
   const SKYSCRAPER_SLOTS = [
     // West Downtown North Block (x in [-367, -228], z in [-113, +112])
-    { id: 'sky_wd_n1', x: -298, z:  -58, rotY: 0,             sXZ: 1.00, sY: 1.18 },
-    { id: 'sky_wd_n2', x: -298, z:   42, rotY: Math.PI / 2,   sXZ: 0.94, sY: 0.96 },
-    // West Downtown South Block (x in [-367, -228], z in [+140, +347])
-    { id: 'sky_wd_s1', x: -298, z:  198, rotY: Math.PI,       sXZ: 1.02, sY: 1.24 },
-    { id: 'sky_wd_s2', x: -298, z:  292, rotY: -Math.PI / 2,  sXZ: 0.92, sY: 0.88 },
+    { id: 'sky_wd_n1', style: 'diamond', x: -298, z:  -58, rotY: 0,             sXZ: 1.00, sY: 1.04 },
+    { id: 'sky_wd_n2', style: 'terrace', x: -298, z:   42, rotY: Math.PI / 2,   sXZ: 1.02, sY: 1.00 },
+    // West Downtown South Block (directly behind Auto City — showcases Wave + Diamond together!)
+    { id: 'sky_wd_s1', style: 'wave',    x: -298, z:  198, rotY: Math.PI / 2,   sXZ: 1.02, sY: 1.02 },
+    { id: 'sky_wd_s2', style: 'diamond', x: -298, z:  292, rotY: -Math.PI / 2,  sXZ: 0.96, sY: 0.95 },
     // Far West Skyline Backdrop
-    { id: 'sky_fw_1',  x: -448, z:  196, rotY: Math.PI / 2,   sXZ: 1.04, sY: 1.12 },
-    { id: 'sky_fw_2',  x: -448, z:   44, rotY: 0,             sXZ: 0.95, sY: 0.92 },
-    // SW Figueroa Block (cleanly south of Auto City Forecourt!)
-    { id: 'sky_sw_1',  x: -118, z:  306, rotY: Math.PI,       sXZ: 0.92, sY: 0.86 },
+    { id: 'sky_fw_1',  style: 'terrace', x: -448, z:  196, rotY: Math.PI / 2,   sXZ: 1.04, sY: 1.06 },
+    { id: 'sky_fw_2',  style: 'wave',    x: -448, z:   44, rotY: 0,             sXZ: 0.98, sY: 0.94 },
+    // SW Figueroa Block (warm limestone Pacific Terrace contrasting cleanly south of Auto City!)
+    { id: 'sky_sw_1',  style: 'terrace', x: -118, z:  306, rotY: Math.PI,       sXZ: 0.96, sY: 0.96 },
     // SE Figueroa Corporate Block (x in [+15, +202], z in [+140, +347])
-    { id: 'sky_se_1',  x:  112, z:  202, rotY: -Math.PI / 2,  sXZ: 1.00, sY: 1.14 },
-    { id: 'sky_se_2',  x:  112, z:  296, rotY: 0,             sXZ: 0.94, sY: 0.92 },
+    { id: 'sky_se_1',  style: 'diamond', x:  112, z:  202, rotY: -Math.PI / 2,  sXZ: 1.00, sY: 1.02 },
+    { id: 'sky_se_2',  style: 'wave',    x:  112, z:  296, rotY: 0,             sXZ: 0.96, sY: 0.94 },
     // Southeast Capitol Skyline Block (south of Hungarian Parliament!)
-    { id: 'sky_cap_1', x:  302, z:  245, rotY: Math.PI / 2,   sXZ: 0.98, sY: 1.08 },
-    { id: 'sky_cap_2', x:  396, z:  245, rotY: Math.PI,       sXZ: 0.94, sY: 0.84 },
+    { id: 'sky_cap_1', style: 'terrace', x:  302, z:  245, rotY: Math.PI / 2,   sXZ: 1.00, sY: 1.02 },
+    { id: 'sky_cap_2', style: 'wave',    x:  396, z:  245, rotY: Math.PI,       sXZ: 0.96, sY: 0.92 },
     // South Exposition Gateway Tower
-    { id: 'sky_exp_1', x:  108, z:  438, rotY: 0,             sXZ: 1.00, sY: 1.02 },
+    { id: 'sky_exp_1', style: 'diamond', x:  108, z:  438, rotY: 0,             sXZ: 0.98, sY: 0.98 },
   ];
 
   // 10 Reserved Master-Planned Future City Parcels (1 draw call total — drop future Phase 3 buildings in 1 line!)
@@ -57,7 +57,7 @@
   ];
 
   // =========================================================================
-  // 1. TERRAIN ELEVATION FIELD (Flat Olympic Basin + Smooth North Hilltop Drive)
+  // 1. TERRAIN & EXACT SURFACE ELEVATION FIELD (Zero-Float Foot Grounding!)
   // =========================================================================
   function terrainHeight(x, z) {
     if (z >= -210) return 0.0;
@@ -68,48 +68,106 @@
     return Math.max(0.0, ramp * 36.0 * ridgeMask + undul);
   }
 
+  function surfaceHeight(x, z) {
+    const h = terrainHeight(x, z);
+    // Hilltop Overlook Turnaround & Mountain Drive
+    if (z < -462 && Math.hypot(x, z + 495) <= 30.5) return terrainHeight(0, -495) + 0.222;
+    if (z < -83 && z > -496 && Math.abs(x) < 7.8) return h + 0.142;
+    // 11 Signalized Intersection Crosswalk Pads (Y = 0.115)
+    if (
+      (Math.abs(z - 126) < 13 && (Math.abs(x) < 13 || Math.abs(x - 215) < 13 || Math.abs(x + 215) < 13 || Math.abs(x - 470) < 13 || Math.abs(x + 380) < 13)) ||
+      (Math.abs(z + 126) < 13 && (Math.abs(x) < 13 || Math.abs(x - 215) < 13 || Math.abs(x + 215) < 13)) ||
+      (Math.abs(z - 360) < 13 && (Math.abs(x) < 13 || Math.abs(x - 215) < 13 || Math.abs(x + 215) < 13))
+    ) return 0.117;
+    // Flat Asphalt Boulevards & Stadium Porte-Cochere Loop (Y = 0.085)
+    if (
+      (Math.abs(x) < 11.2 && z > 83 && z < 581) ||
+      (Math.abs(z - 126) < 10.2 && Math.abs(x) < 561) ||
+      (Math.abs(z + 126) < 9.2 && x > -461 && x < 521) ||
+      (Math.abs(z - 360) < 9.2 && x > -461 && x < 501) ||
+      ((Math.abs(x - 215) < 9.2 || Math.abs(x + 215) < 9.2 || Math.abs(x + 380) < 9.2 || Math.abs(x - 470) < 9.2) && z > -127 && z < 361) ||
+      (Math.abs(z - 61.0) < 5.9 && Math.abs(x) < 38.2) ||
+      ((Math.abs(x - 34) < 4.9 || Math.abs(x + 34) < 4.9) && z > 59.5 && z < 85.5)
+    ) return 0.087;
+    // Concrete Sidewalks (Y = 0.058)
+    if (
+      (Math.abs(x) < 15.0 && z > 83 && z < 581) ||
+      (Math.abs(z - 126) < 14.0 && Math.abs(x) < 561) ||
+      (Math.abs(z + 126) < 13.0 && x > -461 && x < 521) ||
+      (Math.abs(z - 360) < 13.0 && x > -461 && x < 501) ||
+      ((Math.abs(x - 215) < 13.0 || Math.abs(x + 215) < 13.0 || Math.abs(x + 380) < 13.0 || Math.abs(x - 470) < 13.0) && z > -127 && z < 361)
+    ) return 0.060;
+    // Civic Stone Plazas (Stadium Plaza, Capitol Esplanade, Auto City Forecourt -> Y = 0.045..0.048)
+    if (
+      (Math.abs(x) < 89.2 && z > -68.2 && z < 84.2) ||
+      (x > 227.2 && x < 457.8 && Math.abs(z) < 112.2) ||
+      (x > -158.2 && x < -13.8 && z > 140.8 && z < 267.2)
+    ) return 0.050;
+    // Skyscraper & Reserved City Lot Concrete Pads (Y = 0.042)
+    for (let i = 0; i < SKYSCRAPER_SLOTS.length; i++) {
+      const s = SKYSCRAPER_SLOTS[i];
+      if (Math.abs(x - s.x) < 33.2 * s.sXZ && Math.abs(z - s.z) < 34.2 * s.sXZ) return 0.044;
+    }
+    for (let i = 0; i < CITY_PARCELS.length; i++) {
+      const p = CITY_PARCELS[i];
+      if (Math.abs(x - p.x) < p.w * 0.5 + 0.2 && Math.abs(z - p.z) < p.d * 0.5 + 0.2) return 0.044;
+    }
+    // Natural California Grass / Hillsides -> planted flush on turf!
+    return h + 0.005;
+  }
+
   // =========================================================================
   // 2. HIGH-DPI PROCEDURAL PBR TEXTURES (Asphalt, Crosswalk, Travertine, Grass)
   // =========================================================================
+  function makeSeededRand(seedInit) {
+    let s = seedInit >>> 0;
+    return () => {
+      s = (Math.imul(1664525, s) + 1013904223) >>> 0;
+      return s / 4294967296;
+    };
+  }
+
   function createAsphaltRoadTexture(isWide4Lane) {
     const c = document.createElement('canvas');
     c.width = 512; c.height = 512;
     const ctx = c.getContext('2d');
-    ctx.fillStyle = '#565c66';
+    const rand = makeSeededRand(isWide4Lane ? 4091 : 8123);
+    ctx.fillStyle = '#474c54';
     ctx.fillRect(0, 0, 512, 512);
 
-    for (let i = 0; i < 6500; i++) {
-      const rx = (i * 197.3) % 512;
-      const ry = (i * 353.7) % 512;
-      const v = 68 + ((i * 29) % 40);
-      ctx.fillStyle = `rgb(${v},${v + 2},${v + 5})`;
+    // True organic stochastic asphalt aggregate (zero repeating dot lattice!)
+    for (let i = 0; i < 14000; i++) {
+      const rx = rand() * 512;
+      const ry = rand() * 512;
+      const v = 54 + Math.floor(rand() * 38);
+      ctx.fillStyle = `rgb(${v},${v + 2},${v + 4})`;
       ctx.fillRect(rx, ry, 2, 2);
     }
 
     const tracks = isWide4Lane ? [92, 184, 328, 420] : [132, 380];
     tracks.forEach(tx => {
       const g = ctx.createLinearGradient(tx - 34, 0, tx + 34, 0);
-      g.addColorStop(0, 'rgba(26,30,38,0)');
-      g.addColorStop(0.5, 'rgba(26,30,38,0.24)');
-      g.addColorStop(1, 'rgba(26,30,38,0)');
+      g.addColorStop(0, 'rgba(20,24,30,0)');
+      g.addColorStop(0.5, 'rgba(20,24,30,0.28)');
+      g.addColorStop(1, 'rgba(20,24,30,0)');
       ctx.fillStyle = g;
       ctx.fillRect(tx - 34, 0, 68, 512);
     });
 
-    ctx.fillStyle = '#bcbec4';
+    ctx.fillStyle = '#9ca0a8';
     ctx.fillRect(0, 0, 14, 512);
     ctx.fillRect(498, 0, 14, 512);
 
-    ctx.fillStyle = '#f8fafc';
+    ctx.fillStyle = '#f1f5f9';
     ctx.fillRect(24, 0, 6, 512);
     ctx.fillRect(482, 0, 6, 512);
 
-    ctx.fillStyle = '#facc15';
+    ctx.fillStyle = '#eab308';
     ctx.fillRect(247, 0, 7, 512);
     ctx.fillRect(258, 0, 7, 512);
 
     if (isWide4Lane) {
-      ctx.fillStyle = '#f8fafc';
+      ctx.fillStyle = '#f1f5f9';
       for (let y = 20; y < 512; y += 128) {
         ctx.fillRect(134, y, 6, 62);
         ctx.fillRect(372, y, 6, 62);
@@ -128,18 +186,19 @@
     const c = document.createElement('canvas');
     c.width = 512; c.height = 512;
     const ctx = c.getContext('2d');
-    ctx.fillStyle = '#545a64';
+    const rand = makeSeededRand(9921);
+    ctx.fillStyle = '#454a52';
     ctx.fillRect(0, 0, 512, 512);
 
-    for (let i = 0; i < 4500; i++) {
-      const rx = (i * 173.1) % 512;
-      const ry = (i * 311.9) % 512;
-      const v = 66 + ((i * 23) % 36);
+    for (let i = 0; i < 10000; i++) {
+      const rx = rand() * 512;
+      const ry = rand() * 512;
+      const v = 52 + Math.floor(rand() * 34);
       ctx.fillStyle = `rgb(${v},${v + 2},${v + 4})`;
       ctx.fillRect(rx, ry, 2, 2);
     }
 
-    ctx.fillStyle = '#f1f5f9';
+    ctx.fillStyle = '#e2e8f0';
     for (let x = 76; x <= 416; x += 34) {
       ctx.fillRect(x, 22, 18, 46);
       ctx.fillRect(x, 444, 18, 46);
@@ -168,18 +227,26 @@
     const c = document.createElement('canvas');
     c.width = 512; c.height = 512;
     const ctx = c.getContext('2d');
-    ctx.fillStyle = '#ddd3c0';
+    const rand = makeSeededRand(7741);
+    ctx.fillStyle = '#b9aa90';
     ctx.fillRect(0, 0, 512, 512);
 
     const tile = 64;
     for (let gx = 0; gx < 8; gx++) {
       for (let gy = 0; gy < 8; gy++) {
-        const shade = ((gx * 7 + gy * 13) % 5) * 4 - 8;
-        ctx.fillStyle = `rgb(${221 + shade},${211 + shade},${192 + shade})`;
+        const shade = Math.floor((rand() - 0.5) * 20);
+        ctx.fillStyle = `rgb(${186 + shade},${172 + shade},${148 + shade})`;
         ctx.fillRect(gx * tile + 2, gy * tile + 2, tile - 4, tile - 4);
       }
     }
-    ctx.strokeStyle = 'rgba(130,118,98,0.42)';
+    // Natural travertine stone speckles so sunlit plazas look rich and tactile
+    for (let i = 0; i < 4200; i++) {
+      const rx = rand() * 512, ry = rand() * 512;
+      const d = rand() > 0.5 ? 'rgba(110,98,78,0.16)' : 'rgba(225,214,195,0.15)';
+      ctx.fillStyle = d;
+      ctx.fillRect(rx, ry, 2, 2);
+    }
+    ctx.strokeStyle = 'rgba(92,82,66,0.52)';
     ctx.lineWidth = 2;
     for (let i = 0; i <= 512; i += tile) {
       ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i, 512); ctx.stroke();
@@ -198,12 +265,13 @@
     const c = document.createElement('canvas');
     c.width = 512; c.height = 512;
     const ctx = c.getContext('2d');
+    const rand = makeSeededRand(3117);
     ctx.fillStyle = '#242b38';
     ctx.fillRect(0, 0, 512, 512);
     const tile = 64;
     for (let gx = 0; gx < 8; gx++) {
       for (let gy = 0; gy < 8; gy++) {
-        const shade = ((gx * 11 + gy * 7) % 5) * 4 - 6;
+        const shade = Math.floor((rand() - 0.5) * 14);
         ctx.fillStyle = `rgb(${38 + shade},${45 + shade},${58 + shade})`;
         ctx.fillRect(gx * tile + 2, gy * tile + 2, tile - 4, tile - 4);
       }
@@ -224,29 +292,44 @@
   }
 
   function createCaliforniaGrassTexture() {
+    const sz = 256;
     const c = document.createElement('canvas');
-    c.width = 512; c.height = 512;
+    c.width = sz; c.height = sz;
     const ctx = c.getContext('2d');
-    ctx.fillStyle = '#4e7738';
-    ctx.fillRect(0, 0, 512, 512);
+    const img = ctx.createImageData(sz, sz);
+    const d = img.data;
+    const rand = makeSeededRand(5501);
+    const TAU = Math.PI * 2;
 
-    for (let i = 0; i < 480; i++) {
-      const rx = (i * 137.5) % 512;
-      const ry = (i * 293.1) % 512;
-      const r = 12 + (i % 26);
-      ctx.fillStyle = (i % 3 === 0) ? 'rgba(98,138,58,0.16)' : ((i % 3 === 1) ? 'rgba(56,92,40,0.16)' : 'rgba(132,148,66,0.12)');
-      ctx.beginPath(); ctx.arc(rx, ry, r, 0, Math.PI * 2); ctx.fill();
+    // Mathematically 100% tileable periodic California turf (zero stripes or grid bands at ANY distance!)
+    for (let y = 0; y < sz; y++) {
+      const v = (y / sz) * TAU;
+      for (let x = 0; x < sz; x++) {
+        const u = (x / sz) * TAU;
+        const p1 = Math.sin(u + 0.4) * Math.cos(v - 0.7) * 0.5
+                 + Math.sin(u * 2 - v + 1.2) * 0.30
+                 + Math.cos(u + v * 2 - 0.5) * 0.25
+                 + Math.sin(u * 3 + v * 3 + 2.1) * 0.16;
+        const grain = (rand() - 0.5) * 18.0;
+        const r = THREE.MathUtils.clamp(Math.round(64 + p1 * 14 + grain * 0.75), 34, 118);
+        const g = THREE.MathUtils.clamp(Math.round(104 + p1 * 18 + grain), 62, 152);
+        const b = THREE.MathUtils.clamp(Math.round(44 + p1 * 9 + grain * 0.55), 24, 82);
+        const idx = (y * sz + x) * 4;
+        d[idx] = r; d[idx + 1] = g; d[idx + 2] = b; d[idx + 3] = 255;
+      }
     }
-    for (let i = 0; i < 9000; i++) {
-      const rx = (i * 199.7) % 512;
-      const ry = (i * 389.3) % 512;
-      ctx.fillStyle = (i % 2 === 0) ? 'rgba(130,174,78,0.34)' : 'rgba(42,74,30,0.32)';
-      ctx.fillRect(rx, ry, 2, 4);
+    ctx.putImageData(img, 0, 0);
+    // Fine organic grass blades wrapping cleanly across edges
+    for (let i = 0; i < 3600; i++) {
+      const rx = rand() * sz;
+      const ry = rand() * sz;
+      ctx.fillStyle = (rand() > 0.48) ? 'rgba(122,162,72,0.28)' : 'rgba(38,68,26,0.28)';
+      ctx.fillRect(rx, ry, 1.5, 3);
     }
     const tex = new THREE.CanvasTexture(c);
     tex.wrapS = THREE.RepeatWrapping;
     tex.wrapT = THREE.RepeatWrapping;
-    tex.repeat.set(74, 74);
+    tex.repeat.set(42, 42);
     tex.anisotropy = 8;
     tex.encoding = THREE.sRGBEncoding;
     return tex;
@@ -256,14 +339,15 @@
     const c = document.createElement('canvas');
     c.width = 256; c.height = 256;
     const ctx = c.getContext('2d');
-    ctx.fillStyle = '#c8c6be';
+    const rand = makeSeededRand(6133);
+    ctx.fillStyle = '#a4a29a';
     ctx.fillRect(0, 0, 256, 256);
-    for (let i = 0; i < 2000; i++) {
-      const v = 188 + (i % 24);
-      ctx.fillStyle = `rgb(${v},${v - 2},${v - 8})`;
-      ctx.fillRect((i * 83) % 256, (i * 149) % 256, 2, 2);
+    for (let i = 0; i < 3500; i++) {
+      const v = 148 + Math.floor(rand() * 28);
+      ctx.fillStyle = `rgb(${v},${v - 2},${v - 6})`;
+      ctx.fillRect(rand() * 256, rand() * 256, 2, 2);
     }
-    ctx.strokeStyle = 'rgba(90,88,82,0.38)';
+    ctx.strokeStyle = 'rgba(72,70,64,0.48)';
     ctx.lineWidth = 3;
     for (let y = 0; y < 256; y += 64) {
       ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(256, y); ctx.stroke();
@@ -274,6 +358,55 @@
     tex.anisotropy = 4;
     tex.encoding = THREE.sRGBEncoding;
     return tex;
+  }
+
+  function createPaverNormalTexture(repX = 22, repY = 18) {
+    const sz = 256;
+    const c = document.createElement('canvas');
+    c.width = sz; c.height = sz;
+    const ctx = c.getContext('2d');
+    const img = ctx.createImageData(sz, sz);
+    const d = img.data;
+    const tile = 32; // 8x8 tiles matching 512px/64px diffuse layout
+    for (let y = 0; y < sz; y++) {
+      const ly = y % tile;
+      for (let x = 0; x < sz; x++) {
+        const lx = x % tile;
+        let nx = 0, ny = 0;
+        // Crisp beveled stone grout seams
+        if (lx === 1) nx = -0.58;
+        else if (lx === 2) nx = -0.22;
+        else if (lx === tile - 1) nx = 0.58;
+        else if (lx === tile - 2) nx = 0.22;
+        if (ly === 1) ny = -0.58;
+        else if (ly === 2) ny = -0.22;
+        else if (ly === tile - 1) ny = 0.58;
+        else if (ly === tile - 2) ny = 0.22;
+        // Subtle micro-stone grain
+        const h = ((x * 73 + y * 151) ^ (x * 19 - y * 37)) & 31;
+        nx += (h - 15.5) * 0.0045;
+        ny += (((h * 7) & 31) - 15.5) * 0.0045;
+        const nz = Math.sqrt(Math.max(0.05, 1.0 - nx * nx - ny * ny));
+        const idx = (y * sz + x) * 4;
+        d[idx]     = Math.round((nx * 0.5 + 0.5) * 255);
+        d[idx + 1] = Math.round((ny * 0.5 + 0.5) * 255);
+        d[idx + 2] = Math.round((nz * 0.5 + 0.5) * 255);
+        d[idx + 3] = 255;
+      }
+    }
+    ctx.putImageData(img, 0, 0);
+    const tex = new THREE.CanvasTexture(c);
+    tex.wrapS = THREE.RepeatWrapping;
+    tex.wrapT = THREE.RepeatWrapping;
+    tex.repeat.set(repX, repY);
+    tex.anisotropy = 4;
+    return tex;
+  }
+
+  function ensureMeshUV2(mesh) {
+    if (mesh && mesh.geometry && !mesh.geometry.attributes.uv2 && mesh.geometry.attributes.uv) {
+      mesh.geometry.setAttribute('uv2', mesh.geometry.attributes.uv);
+    }
   }
 
   // =========================================================================
@@ -290,6 +423,7 @@
 
     gltfScene.traverse(ch => {
       if (!ch.isMesh || !ch.geometry) return;
+      ensureMeshUV2(ch);
       localMat.multiplyMatrices(rootInv, ch.matrixWorld);
       const srcMat = Array.isArray(ch.material) ? ch.material[0] : ch.material;
       const mat = srcMat ? srcMat.clone() : new THREE.MeshStandardMaterial({ color: 0xcccccc });
@@ -345,7 +479,14 @@
     const teslaPaintTextures = {}; // colorKey -> THREE.Texture
     const displayTurntables = [];  // Outdoor Auto City Showroom rotating showcase cars!
     let autoCityRingMesh = null;
-    let capitolWaterMat = null;
+    const capitolWaterUniforms = {
+      uTime:    { value: 0.0 },
+      uSkyTop:  { value: new THREE.Color(0x1358c8) },
+      uSkyHor:  { value: new THREE.Color(0xcbe6ff) },
+      uSunDir:  { value: new THREE.Vector3(0.4, 0.7, -0.5).normalize() },
+      uSunCol:  { value: new THREE.Color(0xfff8e8) },
+      uNight:   { value: 0.0 },
+    };
 
     const owState = {
       active: false,
@@ -363,7 +504,7 @@
         { id: 'stadium',    label: '🏟️ 奧運場館',   x: 8.5,    z: 63.0,   yaw: -0.42,          walkX: 4.2,    walkZ: 65.2 },
         { id: 'parliament', label: '🏛️ 國會大廈',   x: 244.0,  z: 48.0,   yaw: -Math.PI * 0.62, walkX: 240.0,  walkZ: 56.0 },
         { id: 'autocity',   label: '🚘 車城購車',   x: -29.0,  z: 205.0,  yaw: -Math.PI / 2,    walkX: -40.0,  walkZ: 205.0 },
-        { id: 'skyline',    label: '🏙️ 摩天大樓區', x: -220.0, z: 220.0,  yaw: 0.35,            walkX: -232.0, walkZ: 215.0 },
+        { id: 'skyline',    label: '🏙️ 摩天大樓區', x: -220.0, z: 220.0,  yaw: -Math.PI * 0.62, walkX: -242.0, walkZ: 215.0 },
         { id: 'overlook',   label: '⛰️ 山頂觀景台', x: 0.0,    z: -486.0, yaw: Math.PI,         walkX: 4.5,    walkZ: -482.0 },
       ],
     };
@@ -373,21 +514,18 @@
       { cx: 0, cz: -4, rx: 56.5, rz: 43.0 }, // LA28 Olympic Stadium
     ];
     const solidAABBs = [
-      // Hungarian Parliament monumental building core (centered at (385, 0), facing West -X, scale 0.97 -> 105.8m X × 213.4m Z)
-      { minX: 332, maxX: 438, minZ: -107, maxZ: 107 },
+      // Hungarian Parliament monumental building core (centered at (385, 0), facing West -X, scale 0.97 -> 108m X × 216m Z)
+      { minX: 331, maxX: 439, minZ: -108, maxZ: 108 },
       // Shimmering Capitol Reflecting Pool right in front of Parliament Danube Facade (cars drive cleanly around it!)
       { minX: 258, maxX: 310, minZ: -56, maxZ: 56 },
-      // Auto City Futuristic Car Showroom core (centered at (-112, 205), 70m × 70m)
-      { minX: -147, maxX: -77, minZ: 170, maxZ: 240 },
+      // Auto City Futuristic Car Showroom core (centered at (-112, 205), 71m × 71m)
+      { minX: -148, maxX: -76, minZ: 169, maxZ: 241 },
     ];
-    // Register solid AABBs for all 12 GPU-Instanced Skyscraper Apartments!
+    // Register solid AABBs for all 12 GPU-Instanced AAA Skyscrapers!
     SKYSCRAPER_SLOTS.forEach(s => {
       const hx = 23.5 * s.sXZ;
-      const hz = 24.5 * s.sXZ;
-      const isRot90 = Math.abs(Math.sin(s.rotY)) > 0.5;
-      const rx = isRot90 ? hz : hx;
-      const rz = isRot90 ? hx : hz;
-      solidAABBs.push({ minX: s.x - rx, maxX: s.x + rx, minZ: s.z - rz, maxZ: s.z + rz });
+      const hz = 23.5 * s.sXZ;
+      solidAABBs.push({ minX: s.x - hx, maxX: s.x + hx, minZ: s.z - hz, maxZ: s.z + hz });
     });
 
     function resolveWorldCollision(nx, nz, radius) {
@@ -519,10 +657,12 @@
       mountainMesh.name = 'LA_SanGabriel_Mountains';
       root.add(mountainMesh);
 
-      // 5C. Civic Plazas: LA28 Stadium Plaza + East Capitol Esplanade + Auto City Forecourt!
+      // 5C. Civic Plazas with Procedural Stone-Joint Normal Maps: LA28 Stadium + East Capitol Esplanade + Auto City Forecourt!
       const plazaMat = new THREE.MeshStandardMaterial({
         map: createTravertinePlazaTexture(22, 18),
-        roughness: 0.74,
+        normalMap: createPaverNormalTexture(22, 18),
+        normalScale: new THREE.Vector2(0.45, 0.45),
+        roughness: 0.72,
         metalness: 0.05,
       });
       skyWeather.registerRoadMaterial(plazaMat);
@@ -531,10 +671,12 @@
       plaza.position.set(0, 0.045, 8);
       root.add(plaza);
 
-      // Monumental East Grand Capitol Travertine Esplanade (for the 213m Hungarian Parliament!)
+      // Monumental East Grand Capitol Travertine Esplanade (for the 216m Hungarian Parliament!)
       const capPlazaMat = new THREE.MeshStandardMaterial({
         map: createTravertinePlazaTexture(28, 26),
-        roughness: 0.70,
+        normalMap: createPaverNormalTexture(28, 26),
+        normalScale: new THREE.Vector2(0.45, 0.45),
+        roughness: 0.68,
         metalness: 0.06,
       });
       skyWeather.registerRoadMaterial(capPlazaMat);
@@ -543,32 +685,102 @@
       capPlaza.position.set(342.5, 0.046, 0);
       root.add(capPlaza);
 
-      // Shimmering Capitol Reflecting Pool right in front of the Hungarian Parliament Danube Facade!
+      // Shimmering Capitol Reflecting Pool with Custom Animated GLSL Rippling Water Shader (1 draw call!)
       const poolCoping = new THREE.Mesh(
         new THREE.BoxGeometry(53.6, 0.28, 113.6),
-        new THREE.MeshStandardMaterial({ color: 0xe6dcc8, roughness: 0.62, metalness: 0.08 })
+        new THREE.MeshStandardMaterial({ color: 0xe6dcc8, roughness: 0.58, metalness: 0.08 })
       );
       poolCoping.position.set(284, 0.14, 0);
       root.add(poolCoping);
 
-      capitolWaterMat = new THREE.MeshStandardMaterial({
-        color: 0x0e5e76,
-        emissive: 0x082a3a,
-        emissiveIntensity: 0.28,
-        roughness: 0.07,
-        metalness: 0.86,
-        envMapIntensity: 1.65,
+      const capitolWaterMat = new THREE.ShaderMaterial({
+        uniforms: capitolWaterUniforms,
+        vertexShader: `
+          varying vec3 vWorldPos;
+          varying vec2 vUv;
+          void main() {
+            vUv = uv;
+            vec4 wp = modelMatrix * vec4(position, 1.0);
+            vWorldPos = wp.xyz;
+            gl_Position = projectionMatrix * viewMatrix * wp;
+          }
+        `,
+        fragmentShader: `
+          precision highp float;
+          varying vec3 vWorldPos;
+          varying vec2 vUv;
+          uniform float uTime;
+          uniform vec3 uSkyTop;
+          uniform vec3 uSkyHor;
+          uniform vec3 uSunDir;
+          uniform vec3 uSunCol;
+          uniform float uNight;
+
+          void main() {
+            vec2 p = vWorldPos.xz;
+            // 5 non-orthogonal angled capillary wave trains (100% organic liquid glass — zero checkerboard grid!)
+            vec2 d1 = vec2( 0.84,  0.54);
+            vec2 d2 = vec2(-0.62,  0.78);
+            vec2 d3 = vec2( 0.31, -0.95);
+            vec2 d4 = vec2( 0.96, -0.28);
+            vec2 d5 = vec2(-0.88, -0.47);
+            float ph1 = dot(p, d1) * 0.43 + uTime * 1.15;
+            float ph2 = dot(p, d2) * 0.71 - uTime * 1.48;
+            float ph3 = dot(p, d3) * 1.19 + uTime * 1.92;
+            float ph4 = dot(p, d4) * 1.97 - uTime * 2.45;
+            float ph5 = dot(p, d5) * 3.21 + uTime * 3.10;
+            vec2 grad = d1 * cos(ph1) * 0.018
+                      + d2 * cos(ph2) * 0.014
+                      + d3 * cos(ph3) * 0.010
+                      + d4 * cos(ph4) * 0.007
+                      + d5 * cos(ph5) * 0.005;
+            vec3 N = normalize(vec3(grad.x, 1.0, grad.y));
+            vec3 V = normalize(cameraPosition - vWorldPos);
+            vec3 R = reflect(-V, N);
+
+            // Schlick Fresnel sky reflection over rich turquoise-sapphire basin water
+            float NdotV = max(dot(N, V), 0.0);
+            float fres = 0.14 + 0.86 * pow(1.0 - NdotV, 3.8);
+            vec3 skyRefl = mix(uSkyHor, uSkyTop, clamp(R.y * 1.6, 0.0, 1.0));
+            vec3 deepWater = mix(vec3(0.03, 0.21, 0.31), vec3(0.02, 0.07, 0.14), uNight);
+            vec3 shallowEdge = mix(vec3(0.07, 0.38, 0.48), vec3(0.04, 0.13, 0.21), uNight);
+
+            float edgeDist = min(min(vUv.x, 1.0 - vUv.x), min(vUv.y, 1.0 - vUv.y));
+            vec3 waterBase = mix(shallowEdge, deepWater, smoothstep(0.0, 0.16, edgeDist));
+            vec3 col = mix(waterBase, skyRefl, fres * 0.84);
+
+            // Crisp sparkling sunlight specular glints across fine ripples
+            vec3 sDir = normalize(uSunDir);
+            float spec = pow(max(dot(R, sDir), 0.0), 110.0) * (1.0 - uNight * 0.84);
+            float broadSpec = pow(max(dot(R, sDir), 0.0), 22.0) * 0.16 * (1.0 - uNight * 0.8);
+            col += uSunCol * (spec * 1.45 + broadSpec);
+
+            // Reflected Budapest Parliament warm ivory / golden floodlight shimmer on eastern water!
+            float eastBand = smoothstep(0.18, 0.96, vUv.x) * (1.0 - abs(vUv.y - 0.5) * 1.15);
+            float parlRipple = 0.78 + 0.22 * sin(dot(p, vec2(0.18, 0.98)) * 1.25 + uTime * 2.1 + grad.x * 16.0);
+            vec3 parlTint = mix(vec3(0.92, 0.82, 0.66) * 0.22, vec3(1.0, 0.74, 0.32) * 0.62, uNight);
+            col += parlTint * max(eastBand, 0.0) * parlRipple * (0.45 + 0.55 * fres);
+
+            // Subtle stone basin rim occlusion
+            float rimShade = smoothstep(0.0, 0.035, edgeDist);
+            col *= (0.76 + 0.24 * rimShade);
+
+            gl_FragColor = vec4(col, 1.0);
+          }
+        `,
       });
       const poolWater = new THREE.Mesh(new THREE.PlaneGeometry(50.2, 110.2), capitolWaterMat);
       poolWater.rotation.x = -Math.PI / 2;
       poolWater.position.set(284, 0.30, 0);
       root.add(poolWater);
 
-      // Auto City Futuristic Dark-Granite Forecourt Plaza (SW Figueroa & Pico!)
+      // Auto City Futuristic Dark-Granite Forecourt Plaza with Beveled Tile Normals!
       const autoPlazaMat = new THREE.MeshStandardMaterial({
         map: createAutoCityGraniteTexture(),
-        roughness: 0.42,
-        metalness: 0.24,
+        normalMap: createPaverNormalTexture(16, 14),
+        normalScale: new THREE.Vector2(0.42, 0.42),
+        roughness: 0.38,
+        metalness: 0.26,
       });
       skyWeather.registerRoadMaterial(autoPlazaMat);
       const autoPlaza = new THREE.Mesh(new THREE.PlaneGeometry(144, 126), autoPlazaMat);
@@ -608,6 +820,7 @@
       const crosswalkMat = new THREE.MeshStandardMaterial({ map: texCrosswalk, roughness: 0.82, metalness: 0.06 });
       skyWeather.registerRoadMaterial(crosswalkMat);
 
+      const sidewalkSpecs = [];
       function addFlatRoadStrip(x, z, width, length, rotY, is4Lane) {
         const g = new THREE.PlaneGeometry(width, length);
         const repT = Math.max(1, Math.round(length / 26));
@@ -618,12 +831,7 @@
         road.position.set(x, 0.085, z);
         root.add(road);
 
-        const swW = width + 7.6;
-        const sw = new THREE.Mesh(new THREE.PlaneGeometry(swW, length), sidewalkMat);
-        sw.rotation.x = -Math.PI / 2;
-        sw.rotation.z = rotY;
-        sw.position.set(x, 0.058, z);
-        root.add(sw);
+        sidewalkSpecs.push({ x, z, w: width + 7.6, l: length, rotY });
       }
 
       // 1) S. Figueroa Blvd — Grand Olympic Spine (z = +84 .. +580)
@@ -646,6 +854,25 @@
       addFlatRoadStrip(34, 72.5, 9.5, 25, 0, false);
       addFlatRoadStrip(-34, 72.5, 9.5, 25, 0, false);
       addFlatRoadStrip(0, 61.0, 11.5, 76, Math.PI / 2, false);
+
+      // GPU-Instanced Concrete Sidewalks across all 11 flat road corridors (ONLY 1 DRAW CALL!)
+      {
+        const swGeo = new THREE.PlaneGeometry(1, 1);
+        swGeo.rotateX(-Math.PI / 2);
+        const swInst = new THREE.InstancedMesh(swGeo, sidewalkMat, sidewalkSpecs.length);
+        swInst.name = 'LA28_Instanced_Sidewalks';
+        swInst.frustumCulled = false;
+        const swDum = new THREE.Object3D();
+        sidewalkSpecs.forEach((s, idx) => {
+          swDum.position.set(s.x, 0.058, s.z);
+          swDum.rotation.set(0, s.rotY, 0);
+          swDum.scale.set(s.w, 1, s.l);
+          swDum.updateMatrix();
+          swInst.setMatrixAt(idx, swDum.matrix);
+        });
+        swInst.instanceMatrix.needsUpdate = true;
+        root.add(swInst);
+      }
 
       // 9) Terrain-Conforming Northern Hilltop Overlook Drive (z = -84 -> -495 climbing to +36m!)
       {
@@ -684,7 +911,7 @@
         root.add(rail);
       }
 
-      // 5E. 11 Signalized 4-Way Intersection Pads with Crisp Zebra Crosswalks & ADA Corners!
+      // 5E. 11 Signalized 4-Way Intersection Pads with Crisp Zebra Crosswalks (GPU-Instanced -> ONLY 1 DRAW CALL!)
       const crossPositions = [
         [0, 126, 'S. Figueroa St & W. Pico Blvd'],
         [215, 126, 'W. Pico Blvd & Capitol Esplanade'],
@@ -698,14 +925,24 @@
         [470, 126, 'W. Pico Blvd & Grand Capitol East'],
         [-380, 126, 'W. Pico Blvd & West Skyline Ave'],
       ];
-      const cwGeo = new THREE.PlaneGeometry(25.5, 25.5);
-      crossPositions.forEach(([ix, iz, label]) => {
-        const pad = new THREE.Mesh(cwGeo, crosswalkMat);
-        pad.rotation.x = -Math.PI / 2;
-        pad.position.set(ix, 0.115, iz);
-        root.add(pad);
-        trafficInteract.registerIntersection(ix, iz, label);
-      });
+      {
+        const cwGeo = new THREE.PlaneGeometry(25.5, 25.5);
+        cwGeo.rotateX(-Math.PI / 2);
+        const cwInst = new THREE.InstancedMesh(cwGeo, crosswalkMat, crossPositions.length);
+        cwInst.name = 'LA28_Instanced_Crosswalks';
+        cwInst.frustumCulled = false;
+        const cwDum = new THREE.Object3D();
+        crossPositions.forEach(([ix, iz, label], idx) => {
+          cwDum.position.set(ix, 0.115, iz);
+          cwDum.rotation.set(0, 0, 0);
+          cwDum.scale.set(1, 1, 1);
+          cwDum.updateMatrix();
+          cwInst.setMatrixAt(idx, cwDum.matrix);
+          trafficInteract.registerIntersection(ix, iz, label);
+        });
+        cwInst.instanceMatrix.needsUpdate = true;
+        root.add(cwInst);
+      }
 
       // 5F. Paved Concrete Pads for Skyscraper Base Plazas + 10 Reserved Modular City Lots (ONLY 1 DRAW CALL!)
       {
@@ -898,10 +1135,12 @@
         'la_cone.glb',
         'la_hydrant.glb',
         'la_bench.glb',
-        // Phase 2 Landmarks & Multi-Vehicle Fleet
+        // Milestone 1 AAA Landmarks & 3 Distinct Downtown LA Skyscrapers + Multi-Vehicle Fleet
         'parliament_building.glb',
         'auto_city_showroom.glb',
-        'skyscraper_apartment.glb',
+        'skyscraper_wave.glb',
+        'skyscraper_diamond.glb',
+        'skyscraper_terrace.glb',
         'tesla_juniper_rigged.glb',
         'ferrari_sf90_rigged.glb',
         'sf90_la28_gt3_rigged.glb',
@@ -1067,7 +1306,7 @@
         root.add(stad);
       }
 
-      // 6E. Mount COLOSSAL HUNGARIAN PARLIAMENT (213.4m W × 105.8m D × 86.0m H — LARGEST BUILDING IN CITY!)
+      // 6E. Mount AAA HUNGARIAN PARLIAMENT (Cycles-Baked AO + Budapest Ivory Limestone + Venetian Crimson Dome + Night-Only Floodlight!)
       if (loadedMap['parliament_building.glb']) {
         const parl = loadedMap['parliament_building.glb'].scene;
         parl.name = 'LA28_Hungarian_Parliament';
@@ -1077,17 +1316,20 @@
         parl.scale.setScalar(0.97);
         parl.traverse(ch => {
           if (!ch.isMesh || !ch.material) return;
+          ensureMeshUV2(ch);
           const mat = ch.material;
-          mat.envMapIntensity = 1.05;
+          mat.envMapIntensity = 0.92;
+          if (mat.aoMap) mat.aoMapIntensity = 1.18;
           if (mat.emissiveMap) {
             mat.emissive = new THREE.Color(0xffdfa0);
-            skyWeather.registerStadiumGlowMaterial(mat);
+            // Night-only golden Danube illumination (strictly 0.0 in daylight!)
+            skyWeather.registerBuildingWindowMaterial(mat);
           }
         });
         root.add(parl);
       }
 
-      // 6F. Mount FUTURISTIC AUTO CITY CAR SHOWROOM (70m × 70m × 18.5m, Facing East onto S. Figueroa!)
+      // 6F. Mount AAA CLEAR-GLASS AUTO CITY FLAGSHIP SHOWROOM (Smoked Sapphire Curtain Wall + Visible 2-Story Calacatta Marble Interior!)
       if (loadedMap['auto_city_showroom.glb']) {
         const show = loadedMap['auto_city_showroom.glb'].scene;
         show.name = 'LA28_AutoCity_Showroom';
@@ -1096,30 +1338,59 @@
         show.rotation.y = Math.PI / 2;
         show.traverse(ch => {
           if (!ch.isMesh || !ch.material) return;
+          ensureMeshUV2(ch);
           const mat = ch.material;
-          mat.envMapIntensity = 1.25;
-          if (mat.emissiveMap || (ch.name && (ch.name.includes('LED') || ch.name.includes('Sign')))) {
+          const mn = (mat.name || ch.name || '');
+          if (mat.aoMap) mat.aoMapIntensity = 1.08;
+          if (mat.transparent || mn.includes('Glass')) {
+            mat.envMapIntensity = 1.90;
+            mat.depthWrite = false;
+            mat.side = THREE.DoubleSide;
+          } else if (mn.includes('Titanium')) {
+            mat.envMapIntensity = 1.35;
+          } else if (mn.includes('Marble')) {
+            // Subtle warm showroom interior bounce so 2-story marble mezzanine shines visibly behind smoked glass!
+            mat.envMapIntensity = 1.15;
+            mat.emissive = new THREE.Color(0xfff5e0);
+            mat.emissiveIntensity = 0.16;
+          } else {
+            mat.envMapIntensity = 1.05;
+          }
+          if (mat.emissiveMap || mn.includes('LED') || mn.includes('Marquee') || mn.includes('Sign')) {
             skyWeather.registerStadiumGlowMaterial(mat);
           }
         });
         root.add(show);
       }
 
-      // 6G. Mount 12 GPU-INSTANCED MODERN ORGANIC SKYSCRAPER APARTMENTS (ONLY 2 DRAW CALLS TOTAL!!)
-      if (loadedMap['skyscraper_apartment.glb']) {
-        const skyMats = SKYSCRAPER_SLOTS.map(s =>
+      // 6G. Mount 12 GPU-INSTANCED AAA DOWNTOWN LA SKYSCRAPERS (3 Distinct Architectural Styles -> ONLY 12 DRAW CALLS TOTAL!)
+      ['wave', 'diamond', 'terrace'].forEach(styleKey => {
+        const glb = loadedMap[`skyscraper_${styleKey}.glb`];
+        if (!glb) return;
+        const slots = SKYSCRAPER_SLOTS.filter(s => s.style === styleKey);
+        if (slots.length === 0) return;
+        const skyMats = slots.map(s =>
           makeNonUniformMatrix(s.x, 0.05, s.z, s.rotY, s.sXZ, s.sY, s.sXZ)
         );
-        const skyInst = buildInstancedFromGLB(loadedMap['skyscraper_apartment.glb'].scene, skyMats, (mat) => {
-          mat.envMapIntensity = 1.12;
-          if (mat.emissiveMap) {
+        const skyInst = buildInstancedFromGLB(glb.scene, skyMats, (mat, meshName) => {
+          const mn = (mat.name || meshName || '');
+          if (mat.aoMap) mat.aoMapIntensity = 1.10;
+          if (mat.emissiveMap || mn.includes('Glass')) {
+            // Pure reflective California sky glass in daytime (0.0 emissive), glowing apartment windows ONLY at night!
+            mat.envMapIntensity = (styleKey === 'diamond') ? 1.70 : 1.55;
             mat.emissive = new THREE.Color(0xfff4dc);
+            skyWeather.registerBuildingWindowMaterial(mat);
+          } else if (mn.includes('Crown_Glow') || mn.includes('Accent_Glow')) {
             skyWeather.registerStadiumGlowMaterial(mat);
+          } else if (mn.includes('Gold') || mn.includes('Titanium')) {
+            mat.envMapIntensity = 1.38;
+          } else {
+            mat.envMapIntensity = 0.88;
           }
         });
-        skyInst.name = 'LA28_Downtown_Skyscrapers';
+        skyInst.name = `LA28_Skyscrapers_${styleKey}`;
         root.add(skyInst);
-      }
+      });
 
       // 6H. GPU-Instanced Washingtonia Fan Palms (Stadium + Boulevards + Capitol Promenade -> ONLY 3 Draw Calls!)
       if (loadedMap['la_palm_tree.glb']) {
@@ -1414,9 +1685,10 @@
         ctx.beginPath(); ctx.moveTo(toMX(rx), toMY(-126)); ctx.lineTo(toMX(rx), toMY(360)); ctx.stroke();
       });
 
-      // 12 Downtown & Capitol Skyscraper Footprints (Slate-Blue Towers)
-      ctx.fillStyle = 'rgba(148, 163, 184, 0.65)';
+      // 12 Downtown & Capitol Skyscraper Footprints (3 Architectural Styles Color-Coded!)
+      const styleMapCols = { wave: 'rgba(56, 189, 248, 0.72)', diamond: 'rgba(250, 204, 21, 0.72)', terrace: 'rgba(214, 202, 180, 0.75)' };
       SKYSCRAPER_SLOTS.forEach(s => {
+        ctx.fillStyle = styleMapCols[s.style] || 'rgba(148, 163, 184, 0.65)';
         const sz = 44 * s.sXZ * scale;
         ctx.fillRect(toMX(s.x) - sz / 2, toMY(s.z) - sz / 2, sz, sz);
       });
@@ -1543,9 +1815,12 @@
         autoCityRingMesh.scale.set(pulse, 1, pulse);
         autoCityRingMesh.material.opacity = 0.62 + Math.sin(nowSec * 3.8) * 0.28;
       }
-      if (capitolWaterMat) {
-        capitolWaterMat.emissiveIntensity = weatherInfo.isNight ? 0.55 : 0.22;
-      }
+      capitolWaterUniforms.uTime.value = nowSec;
+      if (weatherInfo.skyTopColor) capitolWaterUniforms.uSkyTop.value.copy(weatherInfo.skyTopColor);
+      if (weatherInfo.skyHorizonColor) capitolWaterUniforms.uSkyHor.value.copy(weatherInfo.skyHorizonColor);
+      if (weatherInfo.sunDir) capitolWaterUniforms.uSunDir.value.copy(weatherInfo.sunDir);
+      if (weatherInfo.sunColor) capitolWaterUniforms.uSunCol.value.copy(weatherInfo.sunColor);
+      capitolWaterUniforms.uNight.value = weatherInfo.nightFactor || 0.0;
 
       // 3. Step Active Hero Vehicle Physics, Wheels, Lights & Traffic Collisions!
       const trafficResFn = cityTraffic ? cityTraffic.resolveTrafficCollision : null;
@@ -1583,6 +1858,7 @@
       CITY_PARCELS,
       teslaPaintTextures,
       terrainHeight,
+      surfaceHeight,
       resolveWorldCollision,
       setVehicle,
       setTeslaColor,
