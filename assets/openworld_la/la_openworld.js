@@ -2038,10 +2038,11 @@
       'la_bus_shelter.glb', 'la_bench.glb', 'la_tree_maple.glb', 'la_bush_azalea.glb',
       'la_natural_rock.glb', 'la_royal_fountain.glb', 'la_ornate_bridge.glb',
       'la_waterfall_park.glb', 'la_river_bridge.glb',
+      'la_bush_sunflower.glb', 'la_bush_purple_flower.glb', 'la_tree_jewel.glb',
     ]);
     function loadGLB(loader, filename) {
       return new Promise((resolve, reject) => {
-        const qs = TRIPO_V7_FILES.has(filename) ? '?v=20261230s2' : '';
+        const qs = TRIPO_V7_FILES.has(filename) ? '?v=20261230s3' : '';
         loader.load(ASSET_BASE + filename + qs, (gltf) => {
           // Desktop Computer WebGL Quality Unlock: max 16x anisotropic filtering on all PBR maps!
           if (gltf && gltf.scene) {
@@ -2113,7 +2114,10 @@
         'la_tree_jacaranda.glb',
         'la_tree_willow.glb',
         'la_tree_maple.glb',
+        'la_tree_jewel.glb',
         'la_bush_azalea.glb',
+        'la_bush_sunflower.glb',
+        'la_bush_purple_flower.glb',
         'la_center_median.glb',
         'la_traffic_light.glb',
         'la_highway_gantry.glb',
@@ -3003,179 +3007,417 @@
         owState.palmGroup = palmGroup;
       }
 
-      // 6H-2. Priority #6: Realistic Botanical Alpha-Leaf Trees (Oaks, Purple Jacarandas & Weeping Willows — ZERO Blob Spheres!)
-      const tuneBotanicalTreeMat = (mat, name) => {
+      // =========================================================================
+      // STEP 3 BOTANICAL BLOOM: 750+ MULTI-COLOR TREES (EXTRA RED MAPLES IN CAMBRIDGE!),
+      // 24 SPARKLING JEWEL TREES & ~390 EVENLY DISTRIBUTED RED/YELLOW/PURPLE FLOWERS!
+      // =========================================================================
+      const plantedTrees = [];
+      const plantedFlowers = [];
+      const isRoadCorridor = (x, z, pad = 4.0) => {
+        if (Math.abs(x) < 15.5 + pad) return true; // S. Figueroa St
+        if (Math.abs(z - 126) < 14.5 + pad && Math.abs(x) < 565) return true; // W. Pico Blvd
+        if (Math.abs(z + 126) < 13.5 + pad && x > -465 && x < 525) return true; // Olympic Blvd
+        if (Math.abs(z - 360) < 13.5 + pad && x > -465 && x < 505) return true; // Exposition Blvd
+        if (z > -132 && z < 366 && (
+          Math.abs(x - 215) < 13.5 + pad || Math.abs(x + 215) < 13.5 + pad ||
+          Math.abs(x + 380) < 13.5 + pad || Math.abs(x - 470) < 13.5 + pad
+        )) return true;
+        if (x > RIVER_MIN_X - 4.0 - pad * 0.5 && x < RIVER_MAX_X + 4.0 + pad * 0.5 && z > RIVER_MIN_Z - 8 && z < RIVER_MAX_Z + 8) return true;
+        if (z < -456 && Math.hypot(x, z + 495) < 34.0) return true; // Hollywood Overlook Circle
+        return false;
+      };
+      const canPlantTreeAt = (x, z, minTreeGap = 9.5) => {
+        if (Math.abs(x) > 545 || z < -445 || z > 535) return false;
+        if (isRoadCorridor(x, z, 4.5)) return false;
+        // Keep special open plazas, pools, courts, waterfall lagoon & hero sightlines clean!
+        if (Math.hypot((x + 146) / 26.0, (z + 44) / 21.0) < 1.0) return false; // Country Park Lagoon
+        if (Math.hypot(x + 146, z - 14) < 25.0) return false; // Royal Fountain Quartz Terrace
+        if (Math.abs(x + 146) < 7.5 && z > -25 && z < 78) return false; // Royal Garden N/S Quartz Avenue
+        if (Math.abs(z - 14) < 7.2 && x > -196 && x < -96) return false; // Royal Garden E/W Quartz Avenue
+        if (x > 106 && x < 200 && z > -74 && z < 74) return false; // Aquatics Swimming Pools
+        if (x > -188 && x < -26 && z > 388 && z < 516) return false; // Sports Centre Track & Soccer Pitch
+        if (x > -164 && x < -18 && z > 142 && z < 268) return false; // Auto City Forecourt & Showroom
+        if (x > -88 && x < 88 && z > -76 && z < 84) return false; // LA28 Arena & Grand VIP Plaza
+        if (x > -234 && x < -84 && z > -205 && z < -144) return false; // NVIDIA Front Basalt Monument Plaza
+        if (x > 304 && x < 336 && z > -106 && z < 106) return false; // Keep Parliament Iconic Danube Front Open!
+        if (Math.hypot(x - 228, z + 74) < 8.5 || Math.hypot(x - 228, z - 74) < 8.5) return false; // Twin Danube Fountains
+        for (let i = 0; i < solidEllipses.length; i++) {
+          const e = solidEllipses[i];
+          const dx = (x - e.cx) / (e.rx + 7.5), dz = (z - e.cz) / (e.rz + 7.5);
+          if (dx * dx + dz * dz < 1.0) return false;
+        }
+        for (let i = 0; i < solidAABBs.length; i++) {
+          const b = solidAABBs[i];
+          if (x > b.minX - 6.5 && x < b.maxX + 6.5 && z > b.minZ - 6.5 && z < b.maxZ + 6.5) return false;
+        }
+        const g2 = minTreeGap * minTreeGap;
+        for (let i = 0; i < plantedTrees.length; i++) {
+          const dx = plantedTrees[i][0] - x, dz = plantedTrees[i][1] - z;
+          if (dx * dx + dz * dz < g2) return false;
+        }
+        return true;
+      };
+      const canPlantFlowerAt = (x, z, minGap = 2.8) => {
+        if (Math.abs(x) > 540 || z < -420 || z > 530) return false;
+        if (isRoadCorridor(x, z, 1.2)) return false;
+        if (Math.hypot((x + 146) / 23.5, (z + 44) / 17.5) < 1.0) return false; // Lagoon water
+        if (Math.hypot(x + 146, z - 14) < 14.5) return false; // Inner Imperial Fountain Ring
+        if (x > 110 && x < 194 && z > -68 && z < 68) return false; // Pool water
+        if (x > -178 && x < -34 && z > 394 && z < 508) return false; // Running track / pitch
+        for (let i = 0; i < solidEllipses.length; i++) {
+          const e = solidEllipses[i];
+          const dx = (x - e.cx) / (e.rx + 2.2), dz = (z - e.cz) / (e.rz + 2.2);
+          if (dx * dx + dz * dz < 1.0) return false;
+        }
+        for (let i = 0; i < solidAABBs.length; i++) {
+          const b = solidAABBs[i];
+          if (x > b.minX - 2.0 && x < b.maxX + 2.0 && z > b.minZ - 2.0 && z < b.maxZ + 2.0) return false;
+        }
+        const g2 = minGap * minGap;
+        for (let i = 0; i < plantedFlowers.length; i++) {
+          const dx = plantedFlowers[i][0] - x, dz = plantedFlowers[i][1] - z;
+          if (dx * dx + dz * dz < g2) return false;
+        }
+        return true;
+      };
+      const detRand = (s) => { const v = Math.sin(s * 127.1 + 311.7) * 43758.5453; return v - Math.floor(v); };
+
+      const tuneBotanicalTreeMat = (mat, name, tintMode = null) => {
         const mn = (mat.name || name || '');
-        if (mn.includes('Alpha') || mn.includes('Foliage') || mn.includes('Blossom') || mn.includes('Frond')) {
+        const isFoliage = mn.includes('Alpha') || mn.includes('Foliage') || mn.includes('Blossom') || mn.includes('Frond');
+        if (isFoliage) {
           mat.alphaTest = 0.42;
           mat.transparent = false;
           mat.depthWrite = true;
           mat.side = THREE.DoubleSide;
           mat.roughness = 0.72;
           mat.metalness = 0.0;
+          if (tintMode === 'sakura') {
+            // Distinct Three.js r128 program cache key so Sakura Pink compiles its own fragment shader!
+            mat.customProgramCacheKey = () => 'la28_jac_sakura_pink_v1';
+            mat.onBeforeCompile = (shader) => {
+              shader.fragmentShader = shader.fragmentShader.replace(
+                '#include <map_fragment>',
+                `#include <map_fragment>
+                 float skMask = smoothstep(0.01, 0.20, max(diffuseColor.b, diffuseColor.r) - diffuseColor.g);
+                 vec3 skPink = vec3(
+                   clamp(diffuseColor.r * 1.15 + 0.42, 0.0, 1.0),
+                   clamp(diffuseColor.g * 0.85 + 0.24, 0.0, 1.0),
+                   clamp(diffuseColor.b * 0.80 + 0.24, 0.0, 1.0)
+                 );
+                 diffuseColor.rgb = mix(diffuseColor.rgb, skPink, skMask * 0.96);`
+              );
+            };
+          }
         } else {
           mat.roughness = 0.85;
           mat.metalness = 0.0;
         }
       };
-      if (loadedMap['la_tree_oak.glb']) {
-        const oakMats = [];
-        const addOak = (x, z, sc = 1.15) => oakMats.push(makeTransformMatrix(x, terrainHeight(x, z), z, x * 0.7 + z * 0.3, sc));
-        // West Grand Country Park forest grove framing the 18m Waterfall, Lagoon & Fountain!
-        [
-          [-188, -76], [-186, -42], [-188, -10], [-186, 36], [-178, 62],
-          [-108, -76], [-104, -44], [-106, -12], [-108, 38], [-114, 64],
-          [-168, -22], [-124, -22], [-168, 48], [-124, 48], [-146, 74],
-          // Apple Park & Massive NVIDIA Silicon Valley California Oak Parkland (cleanly flanking campuses!)
-          [-468, -182], [-468, -242], [-468, -296], [-288, -162], [-288, -304],
-          [-42, -182], [-42, -238], [-42, -296], [-266, -152], [-58, -152],
-          // Sports Centre perimeter & Riverside Park
-          [-196, 412], [-196, 468], [-196, 512], [-20, 424], [-20, 488],
-          [346, 396], [388, 422], [388, 476], [346, 496],
-        ].forEach(([x, z], i) => addOak(x, z, 1.05 + (i % 4) * 0.16));
-        const oakInst = buildInstancedFromGLB(loadedMap['la_tree_oak.glb'].scene, oakMats, tuneBotanicalTreeMat);
-        oakInst.name = 'LA28_California_Oaks';
-        root.add(oakInst);
+
+      const makeMapleShaderTuner = (goldenGinkgo = false) => (mat) => {
+        mat.roughness = 0.72;
+        mat.metalness = 0.0;
+        mat.envMapIntensity = 0.80;
+        mat.customProgramCacheKey = () => (goldenGinkgo ? 'la28_maple_golden_ginkgo_v1' : 'la28_maple_crimson_v1');
+        mat.onBeforeCompile = (shader) => {
+          shader.uniforms.uMapleTime = owState.grassTimeUniform;
+          shader.uniforms.uMapleWind = owState.grassWindUniform;
+          shader.vertexShader = 'uniform float uMapleTime;\nuniform float uMapleWind;\n' + shader.vertexShader;
+          shader.vertexShader = shader.vertexShader.replace(
+            '#include <begin_vertex>',
+            `#include <begin_vertex>
+             float mH = clamp((position.y - 2.2) / 9.2, 0.0, 1.0);
+             #ifdef USE_INSTANCING
+               float mPhase = instanceMatrix[3][0] * 0.13 + instanceMatrix[3][2] * 0.11;
+             #else
+               float mPhase = 0.0;
+             #endif
+             float mSway = sin(uMapleTime * 1.8 + mPhase) * 0.22 * uMapleWind * mH * mH;
+             transformed.x += mSway;
+             transformed.z += mSway * 0.6;`
+          );
+          if (goldenGinkgo) {
+            // Shift fiery crimson maple leaves cleanly -> Radiant Sunlit Golden-Yellow Autumn Ginkgo (bark untouched!)
+            shader.fragmentShader = shader.fragmentShader.replace(
+              '#include <map_fragment>',
+              `#include <map_fragment>
+               float redLeaf = smoothstep(0.04, 0.24, diffuseColor.r - diffuseColor.g * 0.90);
+               vec3 goldCol = vec3(
+                 clamp(diffuseColor.r * 1.18 + 0.20, 0.0, 1.0),
+                 clamp(diffuseColor.r * 0.96 + diffuseColor.g * 0.24 + 0.08, 0.0, 1.0),
+                 clamp(diffuseColor.b * 0.30 + 0.03, 0.0, 1.0)
+               );
+               diffuseColor.rgb = mix(diffuseColor.rgb, goldCol, redLeaf * 0.98);`
+            );
+          }
+        };
+      };
+
+      const oakEntries = [];
+      const jacEntries = [];
+      const sakuraEntries = [];
+      const wilEntries = [];
+      const mapleEntries = [];
+      const ginkgoEntries = [];
+      const jewelEntries = [];
+      let cambridgeMapleCount = 0;
+
+      const pushTree = (bucket, x, z, sc, minGap = 9.5, force = false) => {
+        if (!force && !canPlantTreeAt(x, z, minGap)) return false;
+        const y = terrainHeight(x, z);
+        plantedTrees.push([x, z]);
+        bucket.push({ x, y, z, mat: makeTransformMatrix(x, y, z, x * 0.63 + z * 0.41, sc) });
+        return true;
+      };
+
+      // A) 24 SPARKLING JEWEL-DECORATED ROYAL TREES (Hero Showcase Plazas — Lagoon Bridge sightline 100% open!)
+      [
+        // Royal Garden 4 Marble Pergolas & Fountain Terrace (8 hero Jewel Trees framing Pergolas cleanly!)
+        [-171, 36], [-121, 36], [-171, -8], [-121, -8],
+        [-156, 49], [-136, 49], [-165, -18], [-127, -18],
+        // Parliament Danube Royal Square & Twin Fountains (6 hero Jewel Trees!)
+        [232, -92], [232, -56], [232, 56], [232, 92], [312, -108], [312, 108],
+        // Cambridge Ornate Royal Pedestrian Bridge Landings (4 hero Jewel Trees!)
+        [236, -206], [236, -230], [316, -206], [316, -230],
+        // LA28 Olympic Arena VIP Forecourt (4) & Auto City Showroom VIP Entry (2)!
+        [-58, 56], [58, 56], [-32, 82], [32, 82],
+        [-64, 178], [-64, 232],
+      ].forEach(([x, z], i) => {
+        pushTree(jewelEntries, x, z, 0.96 + (i % 3) * 0.08, 6.0, true);
+      });
+
+      // B) EXTRA-DENSE FIERY RED AUTUMN MAPLES IN CAMBRIDGE UNIVERSITY (~56+ Curated + Procedural Maples!)
+      const cambridgeCuratedMaples = [
+        // Trinity College West Bank Courtyard, Great Gate & Backs
+        [142, -182], [142, -218], [142, -254], [142, -284],
+        [164, -162], [186, -162], [208, -162], [228, -162],
+        [164, -274], [188, -274], [212, -274], [234, -274],
+        [238, -186], [238, -248], [122, -196], [122, -240],
+        [176, -296], [204, -296], [232, -296], [148, -304],
+        // King's College Chapel East Bank Backs, North Lawn & Avenue
+        [314, -166], [314, -188], [314, -248], [314, -274],
+        [338, -158], [364, -158], [392, -158], [418, -158],
+        [338, -278], [366, -278], [394, -278], [422, -278],
+        [426, -184], [426, -218], [426, -252], [448, -198], [448, -238],
+        [350, -302], [382, -302], [414, -302], [444, -298],
+        // Peterhouse South College Campus & Riverside Autumn Walk
+        [314, 166], [314, 198], [314, 238], [314, 268],
+        [342, 166], [372, 166], [404, 166], [426, 188], [426, 222], [426, 254],
+        [342, 272], [374, 272], [406, 272], [434, 286], [358, 302], [394, 302],
+      ];
+      cambridgeCuratedMaples.forEach(([x, z], i) => {
+        if (pushTree(mapleEntries, x, z, 0.96 + (i % 4) * 0.11, 8.2)) cambridgeMapleCount++;
+      });
+
+      // C) GRACEFUL WEEPING WILLOWS overhanging Grand River Banks & Country Park Emerald Lagoon (~40 Willows!)
+      for (let z = -316; z <= 504; z += 32) {
+        if (Math.abs(z + 126) < 26 || Math.abs(z - 126) < 26 || Math.abs(z - 360) < 26) continue;
+        if (Math.abs(z + 218) < 16 || Math.abs(z) < 16) continue; // Keep Ornate Pedestrian Bridge entries clear!
+        pushTree(wilEntries, RIVER_MIN_X - 11.5, z, 1.12 + (Math.abs(z) % 3) * 0.12, 8.0, true);
+        if (Math.abs(z) > 106) {
+          pushTree(wilEntries, RIVER_MAX_X + 11.5, z, 1.16 + (Math.abs(z + 7) % 3) * 0.12, 8.0, true);
+        }
       }
-      if (loadedMap['la_tree_jacaranda.glb']) {
-        const jacMats = [];
-        const addJac = (x, z, sc = 1.12) => jacMats.push(makeTransformMatrix(x, terrainHeight(x, z), z, x * 0.5 + z * 0.8, sc));
-        // Iconic Purple-Blooming LA Jacarandas in Country Park, Tech Campus, Aquatics & Figueroa Boulevards!
-        [
-          [-172, 14], [-120, 14], [-164, -56], [-128, -56], [-134, 86], [-158, 86],
-          [-286, -152], [-48, -152], [-424, -158],
-          [102, -52], [102, 52], [102, 0], [198, -76], [198, 76],
-          [-54, 384], [-192, 388], [332, 414], [332, 478],
-          [424, -152], [424, 152], [142, -162], [142, -264],
-        ].forEach(([x, z], i) => addJac(x, z, 1.02 + (i % 3) * 0.15));
-        const jacInst = buildInstancedFromGLB(loadedMap['la_tree_jacaranda.glb'].scene, jacMats, tuneBotanicalTreeMat);
-        jacInst.name = 'LA28_Purple_Jacarandas';
-        root.add(jacInst);
-      }
-      if (loadedMap['la_tree_willow.glb']) {
-        const wilMats = [];
-        const addWil = (x, z, sc = 1.25) => wilMats.push(makeTransformMatrix(x, terrainHeight(x, z), z, z * 0.4 + x * 0.2, sc));
-        // Graceful Cambridge "The Backs" & Danube Riverside Weeping Willows overhanging both banks of the Grand River!
-        for (let z = -310; z <= 500; z += 36) {
-          if (Math.abs(z + 126) < 28 || Math.abs(z - 126) < 28 || Math.abs(z - 360) < 28) continue;
-          // Keep Parliament's iconic front Danube facade view open on East bank (-96..+96), line West bank & Cambridge banks richly!
-          addWil(RIVER_MIN_X - 11.5, z, 1.15 + (Math.abs(z) % 3) * 0.12);
-          if (Math.abs(z) > 105) {
-            addWil(RIVER_MAX_X + 11.5, z, 1.18 + (Math.abs(z + 7) % 3) * 0.12);
+      [[-172, -44], [-120, -44], [-166, -26], [-126, -26]].forEach(([x, z]) => pushTree(wilEntries, x, z, 1.06, 7.0, true));
+
+      // D) CURATED MULTI-COLOR GROVES AROUND COUNTRY PARK, PARLIAMENT, SILICON VALLEY, SPORTS & ARENA!
+      const curatedForest = [
+        // West Country Park Royal Garden colorful ring (Red Maples, Golden Ginkgos, Sakura Pinks, Purple Jacarandas & Oaks!)
+        ['oak', -188, -76], ['oak', -186, -42], ['oak', -188, -10], ['oak', -186, 36], ['oak', -178, 62],
+        ['oak', -108, -76], ['oak', -104, -44], ['oak', -106, -12], ['oak', -108, 38], ['oak', -114, 64],
+        ['maple', -180, -60], ['maple', -112, -60], ['maple', -184, 8], ['maple', -108, 8], ['maple', -174, 78], ['maple', -118, 78],
+        ['ginkgo', -194, -24], ['ginkgo', -98, -24], ['ginkgo', -192, 52], ['ginkgo', -100, 52], ['ginkgo', -162, 86], ['ginkgo', -130, 86],
+        ['sakura', -176, 18], ['sakura', -116, 18], ['sakura', -168, -68], ['sakura', -124, -68], ['sakura', -184, 72], ['sakura', -108, 72],
+        ['jac', -172, 48], ['jac', -120, 48], ['jac', -158, 96], ['jac', -134, 96], ['jac', -194, 22], ['jac', -98, 22],
+        // Cambridge Golden Ginkgo & Sakura Pink accents framing the dense Red Maples!
+        ['ginkgo', 226, -148], ['ginkgo', 328, -148], ['ginkgo', 432, -168], ['sakura', 238, -264], ['sakura', 318, -264],
+        // Parliament East Parkland & Danube Promenade Flanks
+        ['maple', 446, -98], ['maple', 446, 98], ['ginkgo', 446, -48], ['ginkgo', 446, 48], ['sakura', 446, 0],
+        ['sakura', 324, 148], ['ginkgo', 324, -148], ['jac', 428, -146], ['jac', 428, 146],
+        // Apple Park Orchard & Massive NVIDIA Global HQ Parkland Flanks
+        ['oak', -468, -182], ['oak', -468, -242], ['oak', -468, -296], ['oak', -288, -162], ['oak', -288, -304],
+        ['oak', -42, -182], ['oak', -42, -238], ['oak', -42, -296], ['maple', -454, -212], ['maple', -454, -272],
+        ['ginkgo', -296, -236], ['ginkgo', -54, -212], ['ginkgo', -54, -274], ['sakura', -358, -318], ['sakura', -418, -318],
+        ['jac', -286, -152], ['jac', -48, -152], ['jac', -424, -158], ['sakura', -104, -318], ['ginkgo', -218, -318],
+      ];
+      curatedForest.forEach(([kind, x, z], i) => {
+        const bMap = { oak: oakEntries, jac: jacEntries, sakura: sakuraEntries, maple: mapleEntries, ginkgo: ginkgoEntries };
+        const sc = 0.98 + (i % 4) * 0.11;
+        pushTree(bMap[kind], x, z, sc, 9.0);
+      });
+
+      // E) MAP-WIDE PROCEDURAL MULTI-COLOR TREE FILL (~740+ TOTAL TREES, 60-FPS BUDGET, EXTRA RED MAPLES IN CAMBRIDGE!)
+      const speciesOrder = [ginkgoEntries, sakuraEntries, mapleEntries, jacEntries, oakEntries];
+      let fillIdx = 0;
+      for (let gx = -518; gx <= 528; gx += 31) {
+        for (let gz = -410; gz <= 518; gz += 31) {
+          const jx = gx + (detRand(gx * 0.17 + gz * 0.31) - 0.5) * 14.0;
+          const jz = gz + (detRand(gx * 0.29 - gz * 0.13) - 0.5) * 14.0;
+          const inCambridge = (jx > 110 && jx < 462 && jz > -332 && jz < -142) || (jx > 310 && jx < 458 && jz > 142 && jz < 336);
+          const minGap = inCambridge ? 12.0 : 17.5;
+          if (!canPlantTreeAt(jx, jz, minGap)) continue;
+          let bucket;
+          if (inCambridge && (fillIdx % 3 !== 2)) {
+            bucket = mapleEntries;
+          } else {
+            bucket = speciesOrder[fillIdx % speciesOrder.length];
+          }
+          const sc = 0.94 + detRand(fillIdx * 1.73 + 9.1) * 0.32;
+          if (pushTree(bucket, jx, jz, sc, minGap)) {
+            if (inCambridge && bucket === mapleEntries) cambridgeMapleCount++;
+            fillIdx++;
           }
         }
-        // Extra weeping willows right beside the Country Park Emerald Lagoon!
-        [[-168, -42], [-124, -42], [-164, -26], [-128, -26]].forEach(([x, z]) => addWil(x, z, 1.08));
-        const wilInst = buildInstancedFromGLB(loadedMap['la_tree_willow.glb'].scene, wilMats, tuneBotanicalTreeMat);
-        wilInst.name = 'LA28_Riverside_Willows';
-        root.add(wilInst);
       }
 
-      // 6H-3. Desktop Tripo AAA Fiery Red-Orange Autumn Maple Trees (42 trees, 4 frustum-culled quadrants + wind sway!)
-      if (loadedMap['la_tree_maple.glb']) {
-        const mapleEntries = [];
-        const addMaple = (x, z, sc = 1.05) => {
-          const y = terrainHeight(x, z);
-          mapleEntries.push({ x, y, z, mat: makeTransformMatrix(x, y, z, x * 0.6 + z * 0.4, sc) });
-        };
-        [
-          // Historic Cambridge University (Trinity, King's & Peterhouse Autumn Courtyards & Backs!)
-          [164, -182], [164, -248], [218, -172], [218, -262],
-          [326, -172], [326, -262], [412, -178], [412, -254],
-          [326,  178], [326,  256], [408,  182], [408,  254],
-          // West Grand Country Park (Fiery Autumn Contrast around 18m Waterfall, Fountain & Emerald Lagoon!)
-          [-178, -62], [-116, -62], [-182, 8], [-112, 8], [-174, 34], [-118, 34],
-          [-162, 68], [-130, 68], [-146, -82], [-192, -26],
-          // Apple Park & Massive NVIDIA Global HQ Parkland Flanks (never blocking monuments!)
-          [-456, -210], [-456, -274], [-294, -238], [-54, -210], [-54, -272],
-          [-358, -314], [-418, -314], [-104, -314], [-218, -314],
-          // Grand River Promenade South, Parliament Flanks & Sports Centre Parkland!
-          [318, 146], [318, -146], [446, -98], [446, 98],
-          [-188, 398], [-34, 398], [-188, 522], [-34, 522],
-          [342, 312], [386, 312], [234, 286], [234, 212],
-        ].forEach(([x, z], i) => addMaple(x, z, 0.96 + (i % 4) * 0.11));
-        const tuneMapleMat = (mat) => {
-          mat.roughness = 0.72;
-          mat.metalness = 0.0;
-          mat.envMapIntensity = 0.78;
-          mat.onBeforeCompile = (shader) => {
-            shader.uniforms.uMapleTime = owState.grassTimeUniform;
-            shader.uniforms.uMapleWind = owState.grassWindUniform;
-            shader.vertexShader = 'uniform float uMapleTime;\nuniform float uMapleWind;\n' + shader.vertexShader;
-            shader.vertexShader = shader.vertexShader.replace(
-              '#include <begin_vertex>',
-              `#include <begin_vertex>
-               float mH = clamp((position.y - 2.2) / 9.2, 0.0, 1.0);
-               #ifdef USE_INSTANCING
-                 float mPhase = instanceMatrix[3][0] * 0.13 + instanceMatrix[3][2] * 0.11;
-               #else
-                 float mPhase = 0.0;
-               #endif
-               float mSway = sin(uMapleTime * 1.8 + mPhase) * 0.22 * uMapleWind * mH * mH;
-               transformed.x += mSway;
-               transformed.z += mSway * 0.6;`
-            );
-          };
-        };
-        root.add(buildSpatialInstancedGLB(loadedMap['la_tree_maple.glb'].scene, mapleEntries, tuneMapleMat, 'LA28_Autumn_Maples', 6.0, 10.0));
+      if (loadedMap['la_tree_oak.glb'] && oakEntries.length) {
+        root.add(buildSpatialInstancedGLB(loadedMap['la_tree_oak.glb'].scene, oakEntries, (m, n) => tuneBotanicalTreeMat(m, n), 'LA28_California_Oaks', 6.5, 10.0));
+      }
+      if (loadedMap['la_tree_jacaranda.glb'] && jacEntries.length) {
+        root.add(buildSpatialInstancedGLB(loadedMap['la_tree_jacaranda.glb'].scene, jacEntries, (m, n) => tuneBotanicalTreeMat(m, n), 'LA28_Purple_Jacarandas', 6.5, 10.0));
+      }
+      if (loadedMap['la_tree_jacaranda.glb'] && sakuraEntries.length) {
+        root.add(buildSpatialInstancedGLB(loadedMap['la_tree_jacaranda.glb'].scene, sakuraEntries, (m, n) => tuneBotanicalTreeMat(m, n, 'sakura'), 'LA28_Sakura_Pink_Trees', 6.5, 10.0));
+      }
+      if (loadedMap['la_tree_willow.glb'] && wilEntries.length) {
+        root.add(buildSpatialInstancedGLB(loadedMap['la_tree_willow.glb'].scene, wilEntries, (m, n) => tuneBotanicalTreeMat(m, n), 'LA28_Riverside_Willows', 6.5, 10.0));
+      }
+      if (loadedMap['la_tree_maple.glb'] && mapleEntries.length) {
+        root.add(buildSpatialInstancedGLB(loadedMap['la_tree_maple.glb'].scene, mapleEntries, makeMapleShaderTuner(false), 'LA28_Autumn_Maples', 6.5, 10.0));
+      }
+      if (loadedMap['la_tree_maple.glb'] && ginkgoEntries.length) {
+        root.add(buildSpatialInstancedGLB(loadedMap['la_tree_maple.glb'].scene, ginkgoEntries, makeMapleShaderTuner(true), 'LA28_Golden_Ginkgos', 6.5, 10.0));
+      }
+      if (loadedMap['la_tree_jewel.glb'] && jewelEntries.length) {
+        root.add(buildSpatialInstancedGLB(loadedMap['la_tree_jewel.glb'].scene, jewelEntries, (mat, name) => {
+          const id = `${name || ''} ${mat.name || ''}`;
+          if (id.includes('Crystal') || id.includes('Sparkle') || id.includes('LED')) {
+            mat.emissive = new THREE.Color(0xffe082);
+            skyWeather.registerStadiumGlowMaterial(mat);
+          } else {
+            mat.envMapIntensity = 1.15;
+          }
+        }, 'LA28_Jewel_Royal_Trees', 5.5, 8.0));
       }
 
-      // 6H-4. Desktop Tripo AAA Blooming Pink Azalea Bushes (Inside EVERY Granite Street Planter + 50 Scenic Park/Plaza Beds!)
-      if (loadedMap['la_bush_azalea.glb']) {
-        const azaleaEntries = [];
-        // 1) Plant directly inside EVERY carved granite sidewalk planter along S. Figueroa & W. Pico!
-        (owState.granitePlanterCoords || []).forEach(([px, pz], i) => {
-          azaleaEntries.push({
-            x: px, y: 0.76, z: pz,
-            mat: makeTransformMatrix(px, 0.76, pz, i * 1.17, 0.96),
-          });
-        });
-        // 2) Scenic blooming Pink Azalea beds framing LA28 Arena, Auto City, Country Park, Cambridge & Parliament Promenade!
-        [
-          // LA28 Arena Grand VIP Plaza flanks
-          [-56, 52], [-40, 52], [40, 52], [56, 52], [-56, 76], [56, 76], [-28, 76], [28, 76],
-          // Auto City Supercar Showroom entrance beds
-          [-78, 174], [-78, 192], [-78, 218], [-78, 236], [-32, 150], [-32, 258],
-          // West Grand Country Park Fountain & Waterfall flowerbeds
-          [-156, 12], [-136, 12], [-164, 34], [-128, 34], [-156, 54], [-136, 54],
-          [-172, -6], [-120, -6], [-162, -48], [-130, -48],
-          // Grand River Esplanade & 4K Hungarian Parliament flanks
-          [238, -42], [238, -12], [238, 12], [238, 42], [238, 72],
-          [314, -108], [314, 108], [314, -162], [314, 162],
-          // Cambridge University College Entrance Flowerbeds
-          [214, -198], [214, -238], [332, -198], [332, -238], [332, 198], [332, 238],
-          // NVIDIA HQ & Apple Park Visitor Center Forecourt Beds
-          [-192, -158], [-132, -158], [-222, -158], [-102, -158], [-372, -150], [-404, -150],
-          // Sports Centre Athletic Club entrance beds
-          [-84, 386], [-134, 386], [-168, 386],
-        ].forEach(([ax, az], i) => {
-          const ay = terrainHeight(ax, az);
-          const sc = 1.05 + (i % 3) * 0.14;
-          azaleaEntries.push({ x: ax, y: ay, z: az, mat: makeTransformMatrix(ax, ay, az, i * 1.35, sc) });
-        });
-        const tuneAzaleaMat = (mat) => {
-          mat.roughness = 0.70;
-          mat.metalness = 0.0;
-          mat.envMapIntensity = 0.75;
-          mat.onBeforeCompile = (shader) => {
-            shader.uniforms.uAzTime = owState.grassTimeUniform;
-            shader.uniforms.uAzWind = owState.grassWindUniform;
-            shader.vertexShader = 'uniform float uAzTime;\nuniform float uAzWind;\n' + shader.vertexShader;
-            shader.vertexShader = shader.vertexShader.replace(
-              '#include <begin_vertex>',
-              `#include <begin_vertex>
-               float aH = clamp(position.y, 0.0, 1.1);
-               #ifdef USE_INSTANCING
-                 float aPhase = instanceMatrix[3][0] * 0.21 + instanceMatrix[3][2] * 0.19;
-               #else
-                 float aPhase = 0.0;
-               #endif
-               transformed.x += sin(uAzTime * 2.2 + aPhase) * 0.045 * uAzWind * aH;`
-            );
-          };
-        };
-        root.add(buildSpatialInstancedGLB(loadedMap['la_bush_azalea.glb'].scene, azaleaEntries, tuneAzaleaMat, 'LA28_Pink_Azaleas', 1.0, 4.0));
+      // F) ~440 EVENLY DISTRIBUTED 3-COLOR FLOWER BUSHES (RED/PINK AZALEAS + GOLDEN SUNFLOWERS + ROYAL PURPLE FLOWERS!)
+      const azaleaEntries = [];
+      const sunflowerEntries = [];
+      const purpleEntries = [];
+      const flowerBuckets = [azaleaEntries, sunflowerEntries, purpleEntries];
+      let flowerSeq = 0;
+
+      // 1) Inside EVERY carved granite sidewalk planter along S. Figueroa & W. Pico (strict Red -> Yellow -> Purple rhythm!)
+      (owState.granitePlanterCoords || []).forEach(([px, pz], i) => {
+        const bkt = flowerBuckets[i % 3];
+        bkt.push({ x: px, y: 0.76, z: pz, mat: makeTransformMatrix(px, 0.76, pz, i * 1.17, 0.96) });
+        plantedFlowers.push([px, pz]);
+      });
+
+      // 2) Curated Tri-Color Landmark Flowerbeds (hugging outer Marble Rim outside r=23.2m on Royal Garden Terrace!)
+      const landmarkFlowerSpots = [
+        // Royal Garden Outer Marble Rim, Cardinal Paths & Pergolas (24 tri-color royal garden blooms — ZERO bushes on cobblestones!)
+        [-165, 29], [-159, 34], [-133, 34], [-127, 29], [-165, -1], [-159, -6], [-133, -6], [-127, -1],
+        [-152, 42], [-140, 42], [-152, 54], [-140, 54], [-152, 66], [-140, 66],
+        [-174, 20], [-174, 8], [-118, 20], [-118, 8], [-164, -14], [-128, -14],
+        [-158, -22], [-134, -22], [-178, 30], [-114, 30],
+        // LA28 Olympic Arena Grand VIP Plaza (12)
+        [-56, 52], [-44, 52], [-32, 52], [32, 52], [44, 52], [56, 52],
+        [-56, 76], [-38, 76], [-22, 76], [22, 76], [38, 76], [56, 76],
+        // Auto City Supercar Showroom Entrance Beds (9)
+        [-72, 168], [-72, 186], [-72, 204], [-72, 222], [-72, 240], [-50, 152], [-32, 152], [-50, 256], [-32, 256],
+        // Grand River Esplanade & 4K Hungarian Parliament Danube Square (18)
+        [236, -96], [236, -60], [236, -38], [236, -16], [236, 16], [236, 38], [236, 60], [236, 96],
+        [312, -110], [312, 110], [312, -152], [312, 152], [312, -184], [312, -252], [312, 184], [312, 252],
+        [436, -78], [436, 78],
+        // Cambridge University Trinity, King's & Peterhouse College Gardens (18)
+        [232, -178], [232, -198], [232, -238], [232, -258], [150, -194], [150, -242],
+        [320, -178], [320, -198], [320, -238], [320, -258], [414, -194], [414, -242],
+        [320, 184], [320, 206], [320, 232], [320, 254], [404, 198], [404, 238],
+        // NVIDIA HQ, Apple Park & Sports Centre Forecourt Beds (15)
+        [-222, -154], [-194, -154], [-164, -154], [-132, -154], [-102, -154],
+        [-366, -148], [-388, -148], [-410, -148], [-320, -168], [-294, -168],
+        [-168, 384], [-144, 384], [-120, 384], [-96, 384], [-72, 384],
+      ];
+      landmarkFlowerSpots.forEach(([fx, fz], i) => {
+        const fy = terrainHeight(fx, fz);
+        const bkt = flowerBuckets[flowerSeq % 3];
+        const sc = 1.02 + (i % 3) * 0.12;
+        bkt.push({ x: fx, y: fy, z: fz, mat: makeTransformMatrix(fx, fy, fz, i * 1.37, sc) });
+        plantedFlowers.push([fx, fz]);
+        flowerSeq++;
+      });
+
+      // 3) Map-Wide Evenly Distributed Tri-Color Flower Clusters across ALL Lawns, Riverbanks & Districts (~440 total!)
+      for (let fx = -505; fx <= 515; fx += 58) {
+        for (let fz = -370; fz <= 505; fz += 58) {
+          const cx = fx + (detRand(fx * 0.37 + fz * 0.19) - 0.5) * 20.0;
+          const cz = fz + (detRand(fx * 0.23 - fz * 0.41) - 0.5) * 20.0;
+          if (!canPlantFlowerAt(cx, cz, 4.5)) continue;
+          const fy = terrainHeight(cx, cz);
+          const sc = 0.96 + detRand(flowerSeq * 2.13) * 0.24;
+          flowerBuckets[flowerSeq % 3].push({ x: cx, y: fy, z: cz, mat: makeTransformMatrix(cx, fy, cz, flowerSeq * 1.61, sc) });
+          plantedFlowers.push([cx, cz]);
+          flowerSeq++;
+          const ang = detRand(flowerSeq * 3.71) * Math.PI * 2.0;
+          const cx2 = cx + Math.cos(ang) * 3.0, cz2 = cz + Math.sin(ang) * 3.0;
+          if (canPlantFlowerAt(cx2, cz2, 2.4)) {
+            const fy2 = terrainHeight(cx2, cz2);
+            flowerBuckets[flowerSeq % 3].push({ x: cx2, y: fy2, z: cz2, mat: makeTransformMatrix(cx2, fy2, cz2, flowerSeq * 1.91, sc * 0.92) });
+            plantedFlowers.push([cx2, cz2]);
+            flowerSeq++;
+          }
+        }
       }
+
+      const tuneFlowerBushMat = (mat) => {
+        mat.roughness = 0.68;
+        mat.metalness = 0.0;
+        mat.envMapIntensity = 0.78;
+        mat.onBeforeCompile = (shader) => {
+          shader.uniforms.uAzTime = owState.grassTimeUniform;
+          shader.uniforms.uAzWind = owState.grassWindUniform;
+          shader.vertexShader = 'uniform float uAzTime;\nuniform float uAzWind;\n' + shader.vertexShader;
+          shader.vertexShader = shader.vertexShader.replace(
+            '#include <begin_vertex>',
+            `#include <begin_vertex>
+             float aH = clamp(position.y, 0.0, 1.3);
+             #ifdef USE_INSTANCING
+               float aPhase = instanceMatrix[3][0] * 0.21 + instanceMatrix[3][2] * 0.19;
+             #else
+               float aPhase = 0.0;
+             #endif
+             transformed.x += sin(uAzTime * 2.2 + aPhase) * 0.045 * uAzWind * aH;`
+          );
+        };
+      };
+      if (loadedMap['la_bush_azalea.glb'] && azaleaEntries.length) {
+        root.add(buildSpatialInstancedGLB(loadedMap['la_bush_azalea.glb'].scene, azaleaEntries, tuneFlowerBushMat, 'LA28_RedPink_Azaleas', 1.0, 4.0));
+      }
+      if (loadedMap['la_bush_sunflower.glb'] && sunflowerEntries.length) {
+        root.add(buildSpatialInstancedGLB(loadedMap['la_bush_sunflower.glb'].scene, sunflowerEntries, tuneFlowerBushMat, 'LA28_Golden_Sunflowers', 1.0, 4.0));
+      }
+      if (loadedMap['la_bush_purple_flower.glb'] && purpleEntries.length) {
+        root.add(buildSpatialInstancedGLB(loadedMap['la_bush_purple_flower.glb'].scene, purpleEntries, tuneFlowerBushMat, 'LA28_Royal_Purple_Flowers', 1.0, 4.0));
+      }
+
+      owState.step3Stats = {
+        palms: 119,
+        oaks: oakEntries.length,
+        jacarandas: jacEntries.length,
+        sakuras: sakuraEntries.length,
+        willows: wilEntries.length,
+        redMaples: mapleEntries.length,
+        cambridgeMaples: cambridgeMapleCount,
+        goldenGinkgos: ginkgoEntries.length,
+        jewelTrees: jewelEntries.length,
+        totalTrees: 119 + oakEntries.length + jacEntries.length + sakuraEntries.length + wilEntries.length + mapleEntries.length + ginkgoEntries.length + jewelEntries.length,
+        redPinkFlowers: azaleaEntries.length,
+        yellowSunflowers: sunflowerEntries.length,
+        purpleFlowers: purpleEntries.length,
+        totalFlowers: azaleaEntries.length + sunflowerEntries.length + purpleEntries.length,
+      };
 
       // 6H-5. Desktop Tripo AAA Landscaped Boulevard Center Road Medians (Figueroa, Pico, Olympic & Exposition!)
       if (loadedMap['la_center_median.glb']) {
