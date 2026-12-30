@@ -685,11 +685,13 @@
     // Grand River keeping 3 Bridges 100% drivable, Waterfall Cliff, 4× 7-Eleven, 14 Skyscrapers & 10 Mid-Rises!)
     const solidEllipses = [
       { cx: 0, cz: -4, rx: 56.5, rz: 43.0 },        // LA28 Olympic Stadium
-      { cx: -388, cz: -242, rx: 63.0, rz: 63.0 },   // Apple Park Spaceship Ring
-      { cx: -310, cz: -242, rx: 14.0, rz: 14.0 },   // Steve Jobs Theater
+      { cx: -388, cz: -242, rx: 73.5, rz: 73.5 },   // Apple Park 145m Spaceship Ring
+      { cx: -306, cz: -184, rx: 16.5, rz: 16.5 },   // Steve Jobs Theater (East Forecourt)
       { cx: -146, cz: 14, rx: 9.6, rz: 9.6 },       // Country Park Classical Marble Fountain Basin
     ];
     const solidAABBs = [
+      // Apple Park Street-Facing Visitor Center on Olympic Blvd
+      { minX: -410, maxX: -366, minZ: -168, maxZ: -146 },
       // Hungarian Parliament monumental building core (East Grand Riverbank: x in [315, 421], z in [-107, +107])
       { minX: 315, maxX: 421, minZ: -107, maxZ: 107 },
       // Grand Metropolis River water channel (split cleanly around the 3 drivable bridges at z = -126, +126, +360!)
@@ -2078,14 +2080,20 @@
           const n = ch.name || '';
           const mat = ch.material;
           if (n.includes('Glass')) {
-            mat.envMapIntensity = 2.05;
+            mat.envMapIntensity = 2.25;
             mat.depthWrite = false;
             mat.side = THREE.DoubleSide;
+          } else if (n.includes('PondWater')) {
+            mat.envMapIntensity = 2.35;
+          } else if (n.includes('BrushedChrome')) {
+            mat.envMapIntensity = 2.15;
+          } else if (n.includes('WarmHalo_LED') || n.includes('Signage_LED')) {
+            skyWeather.registerStadiumGlowMaterial(mat);
           } else if (n.includes('WhiteCanopy') || n.includes('Solar')) {
             mat.envMapIntensity = 1.38;
           } else if (n.includes('Interior')) {
             mat.emissive = new THREE.Color(0xfff6e0);
-            mat.emissiveIntensity = 0.14;
+            mat.emissiveIntensity = 0.20;
           }
         });
         root.add(apple);
