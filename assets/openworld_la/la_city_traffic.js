@@ -267,7 +267,7 @@
 
         car.x += -Math.sin(car.yaw) * car.speed * clampedDt;
         car.z += -Math.cos(car.yaw) * car.speed * clampedDt;
-        car.y = (terrainHeightFn ? terrainHeightFn(car.x, car.z) : 0) + 0.085;
+        car.y = (terrainHeightFn ? terrainHeightFn(car.x, car.z) : 0.087) + 0.008;
       }
 
       // Upload all 6 color batches cleanly in 1 tight pass (6 draw calls total!)

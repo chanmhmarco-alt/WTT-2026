@@ -14,11 +14,11 @@
     onerror="var s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js';document.head.appendChild(s);"></script>
   <script src="./assets/arena_la28/la28_arena.js?v=20261228la4"></script>
   <script src="./assets/gameplay_pro.js?v=20261228gp1"></script>
-  <script src="./assets/openworld_la/la_sky_weather.js?v=20261230m1"></script>
-  <script src="./assets/openworld_la/la_traffic_interact.js?v=20261230m1"></script>
-  <script src="./assets/openworld_la/la_city_traffic.js?v=20261230m1"></script>
-  <script src="./assets/openworld_la/maybach_controller.js?v=20261230m1"></script>
-  <script src="./assets/openworld_la/la_openworld.js?v=20261230m1"></script>
+  <script src="./assets/openworld_la/la_sky_weather.js?v=20261230m2"></script>
+  <script src="./assets/openworld_la/la_traffic_interact.js?v=20261230m2"></script>
+  <script src="./assets/openworld_la/la_city_traffic.js?v=20261230m2"></script>
+  <script src="./assets/openworld_la/maybach_controller.js?v=20261230m2"></script>
+  <script src="./assets/openworld_la/la_openworld.js?v=20261230m2"></script>
   <style>
     @import url('https://fonts.googleapis.com/css2?family=Inter:wght@500;700;900&family=Noto+Sans+TC:wght@500;700;900&family=Orbitron:wght@600;800;900&display=swap');
     * { box-sizing: border-box; user-select: none; -webkit-user-select: none; }
@@ -309,8 +309,8 @@
   </div>
 
   <div id="openworld-hud" class="fixed inset-0 z-40 pointer-events-none hidden">
-    <!-- Top Header Strip: District GPS, Live Cash, Weather Presets, 24h Time Slider & Portal/Exit -->
-    <div class="fixed inset-x-0 top-1.5 sm:top-2 px-1.5 sm:px-2 flex flex-col items-center gap-1 sm:gap-1.5 pointer-events-none">
+    <!-- Top Header Strip: District GPS, Live Cash, Weather Presets, 24h Time Slider & Portal/Exit (iPadOS safe-area aware!) -->
+    <div class="fixed inset-x-0 top-7 xl:top-2.5 px-1.5 sm:px-2 flex flex-col items-center gap-1 sm:gap-1.5 pointer-events-none" style="padding-top: env(safe-area-inset-top, 0px);">
       <div class="wtt-glass rounded-2xl px-2 py-1 border border-sky-400/45 shadow-2xl pointer-events-auto flex flex-wrap lg:flex-nowrap items-center justify-center gap-1 lg:gap-1.5 max-w-[98vw]">
         <span id="ow-district-label" class="px-1.5 sm:px-2 py-0.5 rounded-lg bg-sky-500/20 border border-sky-300/40 text-[9px] sm:text-[10px] font-black text-sky-100 whitespace-nowrap max-w-[122px] sm:max-w-[205px] lg:max-w-[235px] truncate">
           🏟️ LA28 OLYMPIC ARENA • GRAND VIP PLAZA
@@ -347,21 +347,25 @@
         </div>
       </div>
 
-      <!-- Fast-Travel Chips & Camera/Music Bar (scroll-safe on portrait phones — never clips left chip!) -->
-      <div class="pointer-events-auto flex items-center justify-start lg:justify-center gap-1 overflow-x-auto max-w-[97vw] px-2 py-1 rounded-full wtt-glass border border-white/15">
-        <button type="button" onclick="teleportOpenWorld('stadium')" class="px-2 sm:px-2.5 py-0.5 rounded-full bg-white/10 hover:bg-white/20 text-[9px] sm:text-[10px] font-black text-amber-200 whitespace-nowrap shrink-0 transition">🏟️ 奧運場館</button>
-        <button type="button" onclick="teleportOpenWorld('parliament')" class="px-2 sm:px-2.5 py-0.5 rounded-full bg-rose-500/25 hover:bg-rose-500/40 border border-rose-300/45 text-[9px] sm:text-[10px] font-black text-amber-100 whitespace-nowrap shrink-0 transition">🏛️ 國會大廈</button>
-        <button type="button" onclick="teleportOpenWorld('autocity')" class="px-2 sm:px-2.5 py-0.5 rounded-full bg-cyan-500/25 hover:bg-cyan-500/40 border border-cyan-300/45 text-[9px] sm:text-[10px] font-black text-cyan-100 whitespace-nowrap shrink-0 transition">🚘 車城購車</button>
-        <button type="button" onclick="teleportOpenWorld('skyline')" class="px-2 sm:px-2.5 py-0.5 rounded-full bg-white/10 hover:bg-white/20 text-[9px] sm:text-[10px] font-black text-slate-200 whitespace-nowrap shrink-0 transition">🏙️ 摩天大樓區</button>
-        <button type="button" onclick="teleportOpenWorld('overlook')" class="px-2 sm:px-2.5 py-0.5 rounded-full bg-white/10 hover:bg-white/20 text-[9px] sm:text-[10px] font-black text-sky-200 whitespace-nowrap shrink-0 transition">⛰️ 山頂觀景台</button>
-        <button type="button" onclick="teleportBackToMaybach()" class="px-2 sm:px-2.5 py-0.5 rounded-full bg-sky-500/25 hover:bg-sky-500/40 border border-sky-300/40 text-[9px] sm:text-[10px] font-black text-sky-100 whitespace-nowrap shrink-0 transition">🔑 回到座駕</button>
-        <button type="button" id="ow-cam-btn" onclick="cycleOpenWorldCamera()" class="px-2 sm:px-2.5 py-0.5 rounded-full bg-purple-500/25 hover:bg-purple-500/40 border border-purple-300/40 text-[9px] sm:text-[10px] font-black text-purple-100 whitespace-nowrap shrink-0 transition">🎥 視角 (C)</button>
-        <button type="button" id="ow-btn-music" onclick="toggleOpenWorldMusic()" class="px-2 sm:px-2.5 py-0.5 rounded-full bg-amber-500/25 hover:bg-amber-500/40 border border-amber-300/55 text-[9px] sm:text-[10px] font-black text-amber-100 whitespace-nowrap shrink-0 transition">🎵 Country Roads ON</button>
+      <!-- Fast-Travel Chips & Camera/Music Bar (zero clipping on 1024px iPad & scroll-safe on portrait phones!) -->
+      <div class="pointer-events-auto flex items-center justify-start xl:justify-center gap-1 overflow-x-auto max-w-[97vw] px-2 py-1 rounded-full wtt-glass border border-white/15">
+        <button type="button" onclick="teleportOpenWorld('stadium')" class="px-1.5 sm:px-2 py-0.5 rounded-full bg-white/10 hover:bg-white/20 text-[9px] sm:text-[10px] font-black text-amber-200 whitespace-nowrap shrink-0 transition">🏟️ 場館</button>
+        <button type="button" onclick="teleportOpenWorld('parliament')" class="px-1.5 sm:px-2 py-0.5 rounded-full bg-rose-500/25 hover:bg-rose-500/40 border border-rose-300/45 text-[9px] sm:text-[10px] font-black text-amber-100 whitespace-nowrap shrink-0 transition">🏛️ 河畔國會</button>
+        <button type="button" onclick="teleportOpenWorld('cambridge')" class="px-1.5 sm:px-2 py-0.5 rounded-full bg-amber-600/25 hover:bg-amber-600/40 border border-amber-300/45 text-[9px] sm:text-[10px] font-black text-amber-100 whitespace-nowrap shrink-0 transition">🎓 劍橋大學</button>
+        <button type="button" onclick="teleportOpenWorld('tech')" class="px-1.5 sm:px-2 py-0.5 rounded-full bg-emerald-500/25 hover:bg-emerald-500/40 border border-emerald-300/45 text-[9px] sm:text-[10px] font-black text-emerald-100 whitespace-nowrap shrink-0 transition">💻 科技園區</button>
+        <button type="button" onclick="teleportOpenWorld('pools')" class="px-1.5 sm:px-2 py-0.5 rounded-full bg-sky-500/25 hover:bg-sky-500/40 border border-sky-300/45 text-[9px] sm:text-[10px] font-black text-sky-100 whitespace-nowrap shrink-0 transition">🏊 奧運泳池</button>
+        <button type="button" onclick="teleportOpenWorld('park')" class="px-1.5 sm:px-2 py-0.5 rounded-full bg-lime-500/25 hover:bg-lime-500/40 border border-lime-300/45 text-[9px] sm:text-[10px] font-black text-lime-100 whitespace-nowrap shrink-0 transition">🏞️ 瀑布公園</button>
+        <button type="button" onclick="teleportOpenWorld('sports')" class="px-1.5 sm:px-2 py-0.5 rounded-full bg-orange-500/25 hover:bg-orange-500/40 border border-orange-300/45 text-[9px] sm:text-[10px] font-black text-orange-100 whitespace-nowrap shrink-0 transition">🏃 運動中心</button>
+        <button type="button" onclick="teleportOpenWorld('autocity')" class="px-1.5 sm:px-2 py-0.5 rounded-full bg-cyan-500/25 hover:bg-cyan-500/40 border border-cyan-300/45 text-[9px] sm:text-[10px] font-black text-cyan-100 whitespace-nowrap shrink-0 transition">🚘 車城/7-11</button>
+        <button type="button" onclick="teleportOpenWorld('overlook')" class="px-1.5 sm:px-2 py-0.5 rounded-full bg-white/10 hover:bg-white/20 text-[9px] sm:text-[10px] font-black text-sky-200 whitespace-nowrap shrink-0 transition">⛰️ 山頂</button>
+        <button type="button" onclick="teleportBackToMaybach()" class="px-1.5 sm:px-2 py-0.5 rounded-full bg-sky-500/25 hover:bg-sky-500/40 border border-sky-300/40 text-[9px] sm:text-[10px] font-black text-sky-100 whitespace-nowrap shrink-0 transition">🔑 座駕</button>
+        <button type="button" id="ow-cam-btn" onclick="cycleOpenWorldCamera()" class="px-1.5 sm:px-2 py-0.5 rounded-full bg-purple-500/25 hover:bg-purple-500/40 border border-purple-300/40 text-[9px] sm:text-[10px] font-black text-purple-100 whitespace-nowrap shrink-0 transition">🎥 視角</button>
+        <button type="button" id="ow-btn-music" onclick="toggleOpenWorldMusic()" class="px-1.5 sm:px-2 py-0.5 rounded-full bg-amber-500/25 hover:bg-amber-500/40 border border-amber-300/55 text-[9px] sm:text-[10px] font-black text-amber-100 whitespace-nowrap shrink-0 transition">🎵 BGM</button>
       </div>
     </div>
 
-    <!-- Live Circular GPS Minimap (Upper-Left cleanly clear of mobile wrapped header & bottom thumbs!) -->
-    <div id="ow-minimap-wrap" class="fixed left-2.5 sm:left-3 top-[116px] sm:top-[110px] lg:top-[94px] pointer-events-none flex flex-col items-start gap-1">
+    <!-- Live Circular GPS Minimap (Upper-Left cleanly clear of iPad safe-area wrapped header!) -->
+    <div id="ow-minimap-wrap" class="fixed left-2.5 sm:left-3 top-[134px] sm:top-[128px] lg:top-[116px] xl:top-[96px] pointer-events-none flex flex-col items-start gap-1">
       <div class="rounded-full p-1 bg-slate-950/80 border border-sky-400/50 shadow-[0_0_24px_rgba(0,0,0,0.65)]">
         <canvas id="ow-minimap" width="112" height="112" class="w-[82px] h-[82px] sm:w-[100px] sm:h-[100px] lg:w-[112px] lg:h-[112px] rounded-full block"></canvas>
       </div>
@@ -7151,13 +7155,14 @@
         // Spawn vehicle crisply on Auto City VIP delivery driveway if near showroom, else right beside player!
         const ow = state.openWorld;
         const nearShowroom = openWorld.isNearAutoCity(ow.walkX, ow.walkZ) || (openWorld.maybach.state.isDriving && openWorld.isNearAutoCity(openWorld.maybach.state.pos.x, openWorld.maybach.state.pos.z));
+        const _groundFn = openWorld.surfaceHeight || openWorld.terrainHeight;
         if (nearShowroom) {
-          openWorld.maybach.setTransform(-29.0, 205.0, -Math.PI / 2, openWorld.terrainHeight);
+          openWorld.maybach.setTransform(-29.0, 205.0, -Math.PI / 2, _groundFn);
         } else if (!openWorld.maybach.state.isDriving) {
           const sx = ow.walkX + Math.sin(ow.walkYaw) * 4.2;
           const sz = ow.walkZ + Math.cos(ow.walkYaw) * 4.2;
           const col = openWorld.resolveWorldCollision(sx, sz, 2.4);
-          openWorld.maybach.setTransform(col.x, col.z, ow.walkYaw + Math.PI, openWorld.terrainHeight);
+          openWorld.maybach.setTransform(col.x, col.z, ow.walkYaw + Math.PI, _groundFn);
         }
       }
       saveProgress();
@@ -7297,18 +7302,19 @@
 
       if (car.state.isDriving) {
         car.state.isDriving = false;
-        const exitPos = car.getDriverExitPos(openWorld.terrainHeight);
+        const _groundFn = openWorld.surfaceHeight || openWorld.terrainHeight;
+        const exitPos = car.getDriverExitPos(_groundFn);
         const col = openWorld.resolveWorldCollision(exitPos.x, exitPos.z, 0.55);
         ow.walkX = col.x;
         ow.walkZ = col.z;
-        ow.walkY = openWorld.surfaceHeight ? openWorld.surfaceHeight(col.x, col.z) : openWorld.terrainHeight(col.x, col.z);
+        ow.walkY = _groundFn(col.x, col.z);
         ow.walkYaw = car.state.yaw + Math.PI * 0.5;
         ow.camYaw = car.state.yaw + 0.35;
         ow.camPitch = 0.14;
         snapExploreRigTo(ow.walkX, ow.walkY, ow.walkZ, ow.walkYaw);
         playerRig.exploreMode = true;
         syncOpenWorldHUDMode();
-        showBanner('🚶 已下車步行', '可漫步國會大廈、進入車城買車或走進 LA28 奧運場館！', 1.4);
+        showBanner('🚶 已下車步行', '可漫步大河畔國會大廈、劍橋大學、車城或走進 LA28 奧運場館！', 1.4);
       } else {
         car.state.isDriving = true;
         car.state.chaseYaw = car.state.yaw;
@@ -7324,17 +7330,18 @@
       const spot = openWorld.state.fastTravelSpots.find(s => s.id === spotId);
       if (!spot) return;
       const ow = state.openWorld;
+      const _groundFn = openWorld.surfaceHeight || openWorld.terrainHeight;
       ow.activePhotoSpot = null;
       if (openWorld.maybach.state.isDriving) {
-        openWorld.maybach.setTransform(spot.x, spot.z, spot.yaw, openWorld.terrainHeight);
+        openWorld.maybach.setTransform(spot.x, spot.z, spot.yaw, _groundFn);
       } else {
         ow.walkX = spot.walkX;
         ow.walkZ = spot.walkZ;
-        ow.walkY = openWorld.surfaceHeight ? openWorld.surfaceHeight(spot.walkX, spot.walkZ) : openWorld.terrainHeight(spot.walkX, spot.walkZ);
+        ow.walkY = _groundFn(spot.walkX, spot.walkZ);
         ow.walkYaw = spot.yaw;
         ow.camYaw = spot.yaw;
         snapExploreRigTo(ow.walkX, ow.walkY, ow.walkZ, ow.walkYaw);
-        openWorld.maybach.setTransform(spot.x, spot.z, spot.yaw, openWorld.terrainHeight);
+        openWorld.maybach.setTransform(spot.x, spot.z, spot.yaw, _groundFn);
       }
       showBanner('📍 快速傳送完成', spot.label, 1.3);
     }
@@ -7344,9 +7351,10 @@
       const ow = state.openWorld;
       ow.activePhotoSpot = null;
       if (openWorld.maybach.state.isDriving) return;
-      const p = openWorld.maybach.getDriverExitPos(openWorld.terrainHeight);
+      const _groundFn = openWorld.surfaceHeight || openWorld.terrainHeight;
+      const p = openWorld.maybach.getDriverExitPos(_groundFn);
       ow.walkX = p.x; ow.walkZ = p.z;
-      ow.walkY = openWorld.surfaceHeight ? openWorld.surfaceHeight(p.x, p.z) : p.y;
+      ow.walkY = _groundFn(p.x, p.z);
       ow.walkYaw = openWorld.maybach.state.yaw;
       ow.camYaw = openWorld.maybach.state.yaw + 0.35;
       snapExploreRigTo(ow.walkX, ow.walkY, ow.walkZ, ow.walkYaw);
@@ -7418,7 +7426,7 @@
       ow.active = true;
       openWorld.setActive(true);
       openWorld.maybach.state.isDriving = false;
-      openWorld.maybach.setTransform(8.6, 62.2, -0.58, openWorld.terrainHeight);
+      openWorld.maybach.setTransform(8.6, 62.2, -0.58, openWorld.surfaceHeight || openWorld.terrainHeight);
       openWorld.skyWeather.setPreset('noon');
       const sl = document.getElementById('ow-hour-slider');
       if (sl) sl.value = openWorld.skyWeather.state.hour.toFixed(1);
@@ -7458,7 +7466,7 @@
         openStarterCarModal();
       } else {
         const vSpec = getActiveVehicleSpec();
-        showBanner('🏛️ LA28 自由城 Free City Phase 2', `🎵 Country Roads 伴您駕駛 ${vSpec.shortName} 探索國會大廈與未來車城！`, 2.2);
+        showBanner('🌉 LA28 大河大都會 • Grand River Metropolis', `🎵 Country Roads 伴您探索河畔國會、劍橋大學、Apple/NVIDIA、7-11、泳池與瀑布公園！`, 2.2);
       }
     }
 

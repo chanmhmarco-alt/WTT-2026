@@ -605,7 +605,8 @@
     }
 
     function setTransform(x, z, yaw, terrainHeightFn) {
-      const y = terrainHeightFn ? terrainHeightFn(x, z) : 0.05;
+      const tireLift = (st.activeVehicleId === 'ferrari' || st.activeVehicleId === 'gt3') ? 0.028 : 0.012;
+      const y = (terrainHeightFn ? terrainHeightFn(x, z) : 0.087) + tireLift;
       st.pos.set(x, y, z);
       st.yaw = yaw;
       st.chaseYaw = yaw;
@@ -771,7 +772,8 @@
         }
       }
 
-      const groundY = terrainHeightFn ? terrainHeightFn(nx, nz) : 0.04;
+      const tireLift = (st.activeVehicleId === 'ferrari' || st.activeVehicleId === 'gt3') ? 0.028 : 0.012;
+      const groundY = (terrainHeightFn ? terrainHeightFn(nx, nz) : 0.087) + tireLift;
       st.pos.set(nx, groundY, nz);
       st.kmh = Math.round(Math.abs(st.speed) * 3.6);
       if (!st.isDriving && st.kmh === 0) st.gear = 'P';
