@@ -729,7 +729,7 @@
   // =========================================================================
   // 3. GLB -> GPU-INSTANCED MESH BUILDER
   // =========================================================================
-  function buildInstancedFromGLB(gltfScene, matrices, onMaterial, sharedMats) {
+  function buildInstancedFromGLB(gltfScene, matrices, onMaterial) {
     const outGroup = new THREE.Group();
     if (!matrices || matrices.length === 0) return outGroup;
 
@@ -738,34 +738,13 @@
     const localMat = new THREE.Matrix4();
     const finalMat = new THREE.Matrix4();
 
-    let meshIdx = 0;
     gltfScene.traverse(ch => {
       if (!ch.isMesh || !ch.geometry) return;
       ensureMeshUV2(ch);
       localMat.multiplyMatrices(rootInv, ch.matrixWorld);
       const srcMat = Array.isArray(ch.material) ? ch.material[0] : ch.material;
-      let mat = null;
-      if (sharedMats) {
-        const keyName = (srcMat && srcMat.name) ? srcMat.name : '';
-        if (sharedMats.byName && keyName && sharedMats.byName[keyName]) {
-          mat = sharedMats.byName[keyName];
-        } else if (sharedMats.list && sharedMats.list[meshIdx]) {
-          mat = sharedMats.list[meshIdx];
-        } else if (sharedMats.frozen && sharedMats.list && sharedMats.list.length) {
-          mat = sharedMats.list[0];
-        }
-      }
-      if (!mat) {
-        mat = srcMat ? srcMat.clone() : new THREE.MeshStandardMaterial({ color: 0xcccccc });
-        if (onMaterial) onMaterial(mat, ch.name || '');
-        if (sharedMats) {
-          if (!sharedMats.list) sharedMats.list = [];
-          if (!sharedMats.byName) sharedMats.byName = {};
-          sharedMats.list[meshIdx] = mat;
-          if (mat.name) sharedMats.byName[mat.name] = mat;
-          if (srcMat && srcMat.name) sharedMats.byName[srcMat.name] = mat;
-        }
-      }
+      const mat = srcMat ? srcMat.clone() : new THREE.MeshStandardMaterial({ color: 0xcccccc });
+      if (onMaterial) onMaterial(mat, ch.name || '');
 
       const im = new THREE.InstancedMesh(ch.geometry, mat, matrices.length);
       im.name = ch.name || '';
@@ -776,52 +755,26 @@
       }
       im.instanceMatrix.needsUpdate = true;
       outGroup.add(im);
-      meshIdx++;
     });
     return outGroup;
   }
 
-  // Desktop Computer WebGL Tight Spatial-Grid Frustum-Culled + 2-Tier Distance LOD Instancer
-  // - 120m tight cells (4x finer frustum culling!)
-  // - ONE shared material array across all cells + far-LOD (zero duplicate shaders, 0.0 MB extra VRAM!)
-  // - Seamless 2-tier distance LOD + sub-pixel far culling for smooth 60 FPS!
-  function buildSpatialInstancedGLB(gltfScene, entries, onMaterial, groupName, yPad = 6.0, rPad = 10.0, lodOpts = null) {
+  // Desktop Computer WebGL Tight Spatial-Grid Frustum-Culled Instancer (240m cells, zero-copy GPU buffers!)
+  function buildSpatialInstancedGLB(gltfScene, entries, onMaterial, groupName, yPad = 6.0, rPad = 10.0) {
     const outGroup = new THREE.Group();
     outGroup.name = groupName || 'LA28_Spatial_Instanced';
     if (!entries || !entries.length) return outGroup;
     const buckets = {};
-    const CELL = (lodOpts && lodOpts.cellSize) ? lodOpts.cellSize : 200;
+    const CELL = 240;
     entries.forEach(e => {
       const qk = `${Math.floor(e.x / CELL)}_${Math.floor(e.z / CELL)}`;
       if (!buckets[qk]) buckets[qk] = [];
       buckets[qk].push(e);
     });
-
-    const sharedMats = { list: [], byName: {}, frozen: false };
-    const lodScene = lodOpts && lodOpts.lodScene ? lodOpts.lodScene : null;
-    const lodDist = lodOpts && typeof lodOpts.lodDist === 'number' ? lodOpts.lodDist : 99999;
-    const maxDist = lodOpts && typeof lodOpts.maxDist === 'number' ? lodOpts.maxDist : 99999;
-    const registry = lodOpts && Array.isArray(lodOpts.registry) ? lodOpts.registry : null;
-
-    const applyBounds = (grp, cx, cy, cz, rad) => {
-      grp.traverse(ch => {
-        if (!ch.isInstancedMesh || !ch.geometry) return;
-        const gWrap = new THREE.BufferGeometry();
-        gWrap.index = ch.geometry.index;
-        gWrap.attributes = ch.geometry.attributes;
-        gWrap.boundingSphere = new THREE.Sphere(new THREE.Vector3(cx, cy, cz), rad);
-        ch.geometry = gWrap;
-        ch.frustumCulled = true;
-      });
-    };
-
     Object.entries(buckets).forEach(([qk, list]) => {
       if (!list.length) return;
-      const matsArr = list.map(e => e.mat);
-      const qInst = buildInstancedFromGLB(gltfScene, matsArr, onMaterial, sharedMats);
-      sharedMats.frozen = true;
+      const qInst = buildInstancedFromGLB(gltfScene, list.map(e => e.mat), onMaterial);
       qInst.name = `${groupName || 'Inst'}_${qk}`;
-
       let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity, minZ = Infinity, maxZ = -Infinity;
       list.forEach(e => {
         if (e.x < minX) minX = e.x; if (e.x > maxX) maxX = e.x;
@@ -830,21 +783,16 @@
       });
       const cx = (minX + maxX) * 0.5, cy = (minY + maxY) * 0.5 + yPad, cz = (minZ + maxZ) * 0.5;
       const rad = Math.hypot((maxX - minX) * 0.5 + rPad, (maxY - minY) * 0.5 + yPad + rPad, (maxZ - minZ) * 0.5 + rPad);
-      applyBounds(qInst, cx, cy, cz, rad);
+      qInst.traverse(ch => {
+        if (!ch.isInstancedMesh || !ch.geometry) return;
+        const gWrap = new THREE.BufferGeometry();
+        gWrap.index = ch.geometry.index;
+        gWrap.attributes = ch.geometry.attributes;
+        gWrap.boundingSphere = new THREE.Sphere(new THREE.Vector3(cx, cy, cz), rad);
+        ch.geometry = gWrap;
+        ch.frustumCulled = true;
+      });
       outGroup.add(qInst);
-
-      let farInst = null;
-      if (lodScene) {
-        farInst = buildInstancedFromGLB(lodScene, matsArr, null, sharedMats);
-        farInst.name = `${groupName || 'Inst'}_LOD_${qk}`;
-        applyBounds(farInst, cx, cy, cz, rad);
-        farInst.visible = false;
-        outGroup.add(farInst);
-      }
-
-      if (registry && (farInst || maxDist < 90000)) {
-        registry.push({ cx, cz, rad, near: qInst, far: farInst, lodDist, maxDist });
-      }
     });
     return outGroup;
   }
@@ -929,7 +877,6 @@
       portalGlowMesh: null,
       fxParticles: null,
       racingGhostMode: false,
-      lodCells: [],
       grassTimeUniform: { value: 0 },
       grassWindUniform: { value: 0.35 },
       palmGroup: null,
@@ -947,18 +894,6 @@
         { id: 'overlook',   label: '⛰️ 山頂觀景台',          x: 0.0,     z: -486.0,  yaw: Math.PI,         walkX: 4.5,     walkZ: -482.0 },
       ],
     };
-
-    let _sharedKtx2Loader = null;
-    function getKTX2Loader() {
-      if (_sharedKtx2Loader) return _sharedKtx2Loader;
-      if (typeof THREE !== 'undefined' && THREE.KTX2Loader) {
-        _sharedKtx2Loader = new THREE.KTX2Loader();
-        _sharedKtx2Loader.setTranscoderPath('./assets/openworld_la/vendor/basis/');
-        _sharedKtx2Loader.setWorkerLimit(4);
-        if (renderer) _sharedKtx2Loader.detectSupport(renderer);
-      }
-      return _sharedKtx2Loader;
-    }
 
     // Static collision shapes (Stadium, Parliament, 3 Cambridge Colleges, Apple Park, Massive NVIDIA HQ, Auto City,
     // Grand River keeping 3 Bridges 100% drivable, Waterfall Cliff, 4× 7-Eleven, 14 Skyscrapers & 10 Mid-Rises!)
@@ -1071,7 +1006,7 @@
     // =========================================================================
     let baseWorldBuilt = false;
 
-    function buildProceduralLandscape(preloadedQuartz) {
+    function buildProceduralLandscape() {
       if (baseWorldBuilt) return;
       baseWorldBuilt = true;
 
@@ -1220,9 +1155,9 @@
         root.add(hwSign);
       }
 
-      // 5C. Step 1: Cycles-Baked 2K Seamless Quartz Stone PBR Plazas, River Promenades & Map-Wide Walkways (GPU-Compressed KTX2!)
+      // 5C. Step 1: Cycles-Baked 2K Seamless Quartz Stone PBR Plazas, River Promenades & Map-Wide Walkways!
       const qTexLoader = new THREE.TextureLoader();
-      const loadQuartzTexFallback = (file, isSRGB) => {
+      const loadQuartzTex = (file, isSRGB) => {
         const tex = qTexLoader.load('./assets/openworld_la/textures/' + file + '?v=20261230s1');
         tex.wrapS = THREE.RepeatWrapping;
         tex.wrapT = THREE.RepeatWrapping;
@@ -1230,9 +1165,9 @@
         tex.anisotropy = Math.min(16, (renderer && renderer.capabilities ? renderer.capabilities.getMaxAnisotropy() : 16));
         return tex;
       };
-      const quartzAlbTex = (preloadedQuartz && preloadedQuartz.alb) || loadQuartzTexFallback('quartz_walkway_albedo_2k.jpg', true);
-      const quartzNrmTex = (preloadedQuartz && preloadedQuartz.nrm) || loadQuartzTexFallback('quartz_walkway_normal_1k.jpg', false);
-      const quartzRouTex = (preloadedQuartz && preloadedQuartz.rou) || loadQuartzTexFallback('quartz_walkway_roughness_1k.jpg', false);
+      const quartzAlbTex = loadQuartzTex('quartz_walkway_albedo_2k.jpg', true);
+      const quartzNrmTex = loadQuartzTex('quartz_walkway_normal_1k.jpg', false);
+      const quartzRouTex = loadQuartzTex('quartz_walkway_roughness_1k.jpg', false);
       owState.quartzPBR = { alb: quartzAlbTex, nrm: quartzNrmTex, rou: quartzRouTex };
 
       const plazaMat = applyWorldSpaceQuartzUV(new THREE.MeshStandardMaterial({
@@ -2098,23 +2033,30 @@
     }
 
     // =========================================================================
-    // 6. LAZY-LOAD ALL GRAND RIVER METROPOLIS KTX2+MESHOPT AAA GLBs & LOD PACK!
+    // 6. LAZY-LOAD ALL GRAND RIVER METROPOLIS BLENDER AAA GLBs & TESLA PAINT PACK!
     // =========================================================================
-    const MAX_ANISO = (renderer && renderer.capabilities ? renderer.capabilities.getMaxAnisotropy() : 16);
-    const ROAD_ANISO = Math.min(16, MAX_ANISO);
-    const PROP_ANISO = Math.min(4, MAX_ANISO);
-    const ASSET_QS = '?v=20261231opt';
-
+    const DESKTOP_ANISO = Math.min(16, (renderer && renderer.capabilities ? renderer.capabilities.getMaxAnisotropy() : 16));
+    const TRIPO_V7_FILES = new Set([
+      'la_palm_tree.glb', 'la_center_median.glb', 'la_lamp_double.glb', 'la_lamp_cobra.glb',
+      'la_bus_shelter.glb', 'la_bench.glb', 'la_tree_maple.glb', 'la_bush_azalea.glb',
+      'la_natural_rock.glb', 'la_royal_fountain.glb', 'la_ornate_bridge.glb',
+      'la_waterfall_park.glb', 'la_river_bridge.glb',
+      'la_bush_sunflower.glb', 'la_bush_purple_flower.glb', 'la_tree_jewel.glb',
+      'rolls_royce_spectre_rigged.glb', 'porsche_911_gt3rs_rigged.glb',
+      'lamborghini_revuelto_rigged.glb', 'bugatti_chiron_rigged.glb',
+    ]);
     function loadGLB(loader, filename) {
       return new Promise((resolve, reject) => {
-        loader.load(ASSET_BASE + filename + ASSET_QS, (gltf) => {
+        const qs = TRIPO_V7_FILES.has(filename) ? '?v=20261230s5' : '';
+        loader.load(ASSET_BASE + filename + qs, (gltf) => {
+          // Desktop Computer WebGL Quality Unlock: max 16x anisotropic filtering on all PBR maps!
           if (gltf && gltf.scene) {
             gltf.scene.traverse(ch => {
               if (!ch.isMesh || !ch.material) return;
               const mats = Array.isArray(ch.material) ? ch.material : [ch.material];
               mats.forEach(m => {
                 ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'emissiveMap'].forEach(k => {
-                  if (m[k]) { m[k].anisotropy = PROP_ANISO; }
+                  if (m[k]) { m[k].anisotropy = DESKTOP_ANISO; m[k].needsUpdate = true; }
                 });
               });
             });
@@ -2124,39 +2066,14 @@
       });
     }
 
-    function loadKTX2Tex(ktx2, url, { isSRGB = true, repeat = false, flipY = false, aniso = PROP_ANISO } = {}) {
-      return new Promise((resolve) => {
-        if (!ktx2) { resolve(null); return; }
-        ktx2.load(
-          url + ASSET_QS,
-          (tex) => {
-            if (repeat) { tex.wrapS = THREE.RepeatWrapping; tex.wrapT = THREE.RepeatWrapping; }
-            tex.flipY = flipY;
-            tex.encoding = isSRGB ? THREE.sRGBEncoding : THREE.LinearEncoding;
-            tex.anisotropy = aniso;
-            resolve(tex);
-          },
-          undefined,
-          () => resolve(null)
-        );
-      });
-    }
-
-    async function loadTeslaPaintTexture(ktx2, texLoader, colorKey) {
-      const ktxTex = await loadKTX2Tex(ktx2, ASSET_BASE + `tesla_paint_${colorKey}.ktx2`, {
-        isSRGB: true, repeat: false, flipY: false, aniso: PROP_ANISO,
-      });
-      if (ktxTex) {
-        teslaPaintTextures[colorKey] = ktxTex;
-        return ktxTex;
-      }
+    function loadTeslaPaintTexture(texLoader, colorKey) {
       return new Promise((resolve) => {
         texLoader.load(
           ASSET_BASE + `tesla_paint_${colorKey}.jpg`,
           (tex) => {
             tex.flipY = false;
             tex.encoding = THREE.sRGBEncoding;
-            tex.anisotropy = PROP_ANISO;
+            tex.anisotropy = DESKTOP_ANISO;
             teslaPaintTextures[colorKey] = tex;
             resolve(tex);
           },
@@ -2173,33 +2090,19 @@
         return;
       }
       owState.loading = true;
-
-      const ktx2 = getKTX2Loader();
-      if (typeof MeshoptDecoder !== 'undefined' && MeshoptDecoder.ready) {
-        await MeshoptDecoder.ready;
-      }
-
-      // Preload GPU-compressed KTX2 Quartz PBR walkways BEFORE building procedural ground (0 flash, 4x-8x less VRAM!)
-      const [qAlb, qNrm, qRou] = await Promise.all([
-        loadKTX2Tex(ktx2, './assets/openworld_la/textures/quartz_walkway_albedo_2k.ktx2',    { isSRGB: true,  repeat: true, aniso: ROAD_ANISO }),
-        loadKTX2Tex(ktx2, './assets/openworld_la/textures/quartz_walkway_normal_1k.ktx2',    { isSRGB: false, repeat: true, aniso: ROAD_ANISO }),
-        loadKTX2Tex(ktx2, './assets/openworld_la/textures/quartz_walkway_roughness_1k.ktx2', { isSRGB: false, repeat: true, aniso: ROAD_ANISO }),
-      ]);
-      buildProceduralLandscape({ alb: qAlb, nrm: qNrm, rou: qRou });
-      // Keep 16x anisotropy ONLY on grazing-angle procedural roads & quartz walkways!
+      buildProceduralLandscape();
+      // Desktop Computer WebGL Quality Unlock: boost procedural road/sidewalk/terrain anisotropy to 16x!
       root.traverse(ch => {
         if (!ch.isMesh || !ch.material) return;
         const mats = Array.isArray(ch.material) ? ch.material : [ch.material];
         mats.forEach(m => {
           ['map', 'normalMap', 'roughnessMap', 'bumpMap'].forEach(k => {
-            if (m[k] && m[k].anisotropy < ROAD_ANISO) { m[k].anisotropy = ROAD_ANISO; }
+            if (m[k] && m[k].anisotropy < DESKTOP_ANISO) { m[k].anisotropy = DESKTOP_ANISO; m[k].needsUpdate = true; }
           });
         });
       });
 
       const loader = new THREE.GLTFLoader();
-      if (ktx2) loader.setKTX2Loader(ktx2);
-      if (typeof MeshoptDecoder !== 'undefined') loader.setMeshoptDecoder(MeshoptDecoder);
       const texLoader = new THREE.TextureLoader();
 
       const manifest = [
@@ -2264,23 +2167,8 @@
         'la_natural_rock.glb',
         'la_sports_centre.glb',
       ];
-      // Pure-geometry Meshopt far-LOD meshes (193.8 KB total, 0.0 MB extra VRAM — shares hero KTX2 materials!)
-      const lodManifest = [
-        'la_palm_tree_lod.glb',
-        'la_tree_maple_lod.glb',
-        'la_tree_jewel_lod.glb',
-        'la_natural_rock_lod.glb',
-        'la_lamp_cobra_lod.glb',
-        'la_lamp_double_lod.glb',
-        'la_bus_shelter_lod.glb',
-        'la_bench_lod.glb',
-        'la_bush_azalea_lod.glb',
-        'la_bush_sunflower_lod.glb',
-        'la_bush_purple_flower_lod.glb',
-        'la_center_median_lod.glb',
-      ];
       const paintKeys = ['white', 'red', 'yellow', 'black', 'green', 'blue'];
-      const totalItems = manifest.length + lodManifest.length + paintKeys.length;
+      const totalItems = manifest.length + paintKeys.length;
       const loadedMap = {};
       let doneCount = 0;
 
@@ -2299,24 +2187,11 @@
           }
           bumpProgress(file);
         }),
-        ...lodManifest.map(async (file) => {
-          try {
-            loadedMap[file] = await loadGLB(loader, file);
-          } catch (err) {
-            console.warn('[LA28 FreeCity] Optional LOD skip:', file, err);
-          }
-          bumpProgress(file);
-        }),
         ...paintKeys.map(async (ck) => {
-          await loadTeslaPaintTexture(ktx2, texLoader, ck);
-          bumpProgress(`tesla_paint_${ck}.ktx2`);
+          await loadTeslaPaintTexture(texLoader, ck);
+          bumpProgress(`tesla_paint_${ck}.jpg`);
         }),
       ]);
-
-      // Release Basis transcoder worker threads immediately after all KTX2 assets finish decoding!
-      if (ktx2 && typeof ktx2.dispose === 'function') {
-        try { ktx2.dispose(); _sharedKtx2Loader = null; } catch (e) {}
-      }
 
       // 6A. Clone Auto City Showroom 7-Turntable Hypercar Showcase & Step 6 Racing Ghost Rival Templates BEFORE registering hero fleet!
       owState.carTemplates = {};
@@ -2836,8 +2711,7 @@
           (mat) => { mat.envMapIntensity = 0.85; },
           'LA28_Natural_Cliff_Rocks',
           6.0,
-          14.0,
-          { lodScene: loadedMap['la_natural_rock_lod.glb']?.scene, lodDist: 185, maxDist: 1050, registry: owState.lodCells }
+          14.0
         );
         root.add(rockGroup);
       }
@@ -2932,9 +2806,7 @@
             mat.emissive = new THREE.Color(0xfff2d2);
             skyWeather.registerStadiumGlowMaterial(mat);
           }
-        }, 'LA28_Metro_Bus_Shelters', 2.0, 5.0, {
-          lodScene: loadedMap['la_bus_shelter_lod.glb']?.scene, lodDist: 160, maxDist: 560, registry: owState.lodCells,
-        });
+        }, 'LA28_Metro_Bus_Shelters', 2.0, 5.0);
         root.add(busInst);
       }
 
@@ -3181,9 +3053,7 @@
             );
           };
         };
-        const palmGroup = buildSpatialInstancedGLB(loadedMap['la_palm_tree.glb'].scene, palmEntries, tuneCoconutPalmMat, 'LA_Instanced_Palms', 7.5, 8.0, {
-          lodScene: loadedMap['la_palm_tree_lod.glb']?.scene, lodDist: 175, maxDist: 980, registry: owState.lodCells,
-        });
+        const palmGroup = buildSpatialInstancedGLB(loadedMap['la_palm_tree.glb'].scene, palmEntries, tuneCoconutPalmMat, 'LA_Instanced_Palms', 7.5, 8.0);
         root.add(palmGroup);
         owState.palmGroup = palmGroup;
       }
@@ -3453,26 +3323,22 @@
       }
 
       if (loadedMap['la_tree_oak.glb'] && oakEntries.length) {
-        root.add(buildSpatialInstancedGLB(loadedMap['la_tree_oak.glb'].scene, oakEntries, (m, n) => tuneBotanicalTreeMat(m, n), 'LA28_California_Oaks', 6.5, 10.0, { maxDist: 950, registry: owState.lodCells }));
+        root.add(buildSpatialInstancedGLB(loadedMap['la_tree_oak.glb'].scene, oakEntries, (m, n) => tuneBotanicalTreeMat(m, n), 'LA28_California_Oaks', 6.5, 10.0));
       }
       if (loadedMap['la_tree_jacaranda.glb'] && jacEntries.length) {
-        root.add(buildSpatialInstancedGLB(loadedMap['la_tree_jacaranda.glb'].scene, jacEntries, (m, n) => tuneBotanicalTreeMat(m, n), 'LA28_Purple_Jacarandas', 6.5, 10.0, { maxDist: 950, registry: owState.lodCells }));
+        root.add(buildSpatialInstancedGLB(loadedMap['la_tree_jacaranda.glb'].scene, jacEntries, (m, n) => tuneBotanicalTreeMat(m, n), 'LA28_Purple_Jacarandas', 6.5, 10.0));
       }
       if (loadedMap['la_tree_jacaranda.glb'] && sakuraEntries.length) {
-        root.add(buildSpatialInstancedGLB(loadedMap['la_tree_jacaranda.glb'].scene, sakuraEntries, (m, n) => tuneBotanicalTreeMat(m, n, 'sakura'), 'LA28_Sakura_Pink_Trees', 6.5, 10.0, { maxDist: 950, registry: owState.lodCells }));
+        root.add(buildSpatialInstancedGLB(loadedMap['la_tree_jacaranda.glb'].scene, sakuraEntries, (m, n) => tuneBotanicalTreeMat(m, n, 'sakura'), 'LA28_Sakura_Pink_Trees', 6.5, 10.0));
       }
       if (loadedMap['la_tree_willow.glb'] && wilEntries.length) {
-        root.add(buildSpatialInstancedGLB(loadedMap['la_tree_willow.glb'].scene, wilEntries, (m, n) => tuneBotanicalTreeMat(m, n), 'LA28_Riverside_Willows', 6.5, 10.0, { maxDist: 950, registry: owState.lodCells }));
+        root.add(buildSpatialInstancedGLB(loadedMap['la_tree_willow.glb'].scene, wilEntries, (m, n) => tuneBotanicalTreeMat(m, n), 'LA28_Riverside_Willows', 6.5, 10.0));
       }
       if (loadedMap['la_tree_maple.glb'] && mapleEntries.length) {
-        root.add(buildSpatialInstancedGLB(loadedMap['la_tree_maple.glb'].scene, mapleEntries, makeMapleShaderTuner(false), 'LA28_Autumn_Maples', 6.5, 10.0, {
-          lodScene: loadedMap['la_tree_maple_lod.glb']?.scene, lodDist: 175, maxDist: 980, registry: owState.lodCells,
-        }));
+        root.add(buildSpatialInstancedGLB(loadedMap['la_tree_maple.glb'].scene, mapleEntries, makeMapleShaderTuner(false), 'LA28_Autumn_Maples', 6.5, 10.0));
       }
       if (loadedMap['la_tree_maple.glb'] && ginkgoEntries.length) {
-        root.add(buildSpatialInstancedGLB(loadedMap['la_tree_maple.glb'].scene, ginkgoEntries, makeMapleShaderTuner(true), 'LA28_Golden_Ginkgos', 6.5, 10.0, {
-          lodScene: loadedMap['la_tree_maple_lod.glb']?.scene, lodDist: 175, maxDist: 980, registry: owState.lodCells,
-        }));
+        root.add(buildSpatialInstancedGLB(loadedMap['la_tree_maple.glb'].scene, ginkgoEntries, makeMapleShaderTuner(true), 'LA28_Golden_Ginkgos', 6.5, 10.0));
       }
       if (loadedMap['la_tree_jewel.glb'] && jewelEntries.length) {
         root.add(buildSpatialInstancedGLB(loadedMap['la_tree_jewel.glb'].scene, jewelEntries, (mat, name) => {
@@ -3483,9 +3349,7 @@
           } else {
             mat.envMapIntensity = 1.15;
           }
-        }, 'LA28_Jewel_Royal_Trees', 5.5, 8.0, {
-          lodScene: loadedMap['la_tree_jewel_lod.glb']?.scene, lodDist: 175, maxDist: 950, registry: owState.lodCells,
-        }));
+        }, 'LA28_Jewel_Royal_Trees', 5.5, 8.0));
       }
 
       // F) ~440 EVENLY DISTRIBUTED 3-COLOR FLOWER BUSHES (RED/PINK AZALEAS + GOLDEN SUNFLOWERS + ROYAL PURPLE FLOWERS!)
@@ -3580,19 +3444,13 @@
         };
       };
       if (loadedMap['la_bush_azalea.glb'] && azaleaEntries.length) {
-        root.add(buildSpatialInstancedGLB(loadedMap['la_bush_azalea.glb'].scene, azaleaEntries, tuneFlowerBushMat, 'LA28_RedPink_Azaleas', 1.0, 4.0, {
-          lodScene: loadedMap['la_bush_azalea_lod.glb']?.scene, lodDist: 105, maxDist: 260, registry: owState.lodCells,
-        }));
+        root.add(buildSpatialInstancedGLB(loadedMap['la_bush_azalea.glb'].scene, azaleaEntries, tuneFlowerBushMat, 'LA28_RedPink_Azaleas', 1.0, 4.0));
       }
       if (loadedMap['la_bush_sunflower.glb'] && sunflowerEntries.length) {
-        root.add(buildSpatialInstancedGLB(loadedMap['la_bush_sunflower.glb'].scene, sunflowerEntries, tuneFlowerBushMat, 'LA28_Golden_Sunflowers', 1.0, 4.0, {
-          lodScene: loadedMap['la_bush_sunflower_lod.glb']?.scene, lodDist: 105, maxDist: 260, registry: owState.lodCells,
-        }));
+        root.add(buildSpatialInstancedGLB(loadedMap['la_bush_sunflower.glb'].scene, sunflowerEntries, tuneFlowerBushMat, 'LA28_Golden_Sunflowers', 1.0, 4.0));
       }
       if (loadedMap['la_bush_purple_flower.glb'] && purpleEntries.length) {
-        root.add(buildSpatialInstancedGLB(loadedMap['la_bush_purple_flower.glb'].scene, purpleEntries, tuneFlowerBushMat, 'LA28_Royal_Purple_Flowers', 1.0, 4.0, {
-          lodScene: loadedMap['la_bush_purple_flower_lod.glb']?.scene, lodDist: 105, maxDist: 260, registry: owState.lodCells,
-        }));
+        root.add(buildSpatialInstancedGLB(loadedMap['la_bush_purple_flower.glb'].scene, purpleEntries, tuneFlowerBushMat, 'LA28_Royal_Purple_Flowers', 1.0, 4.0));
       }
 
       owState.step3Stats = {
@@ -3646,9 +3504,7 @@
         root.add(buildSpatialInstancedGLB(loadedMap['la_center_median.glb'].scene, medEntries, (mat) => {
           mat.roughness = 0.76;
           mat.metalness = 0.06;
-        }, 'LA28_3D_Boulevard_Medians', 0.8, 6.0, {
-          lodScene: loadedMap['la_center_median_lod.glb']?.scene, lodDist: 110, maxDist: 290, registry: owState.lodCells,
-        }));
+        }, 'LA28_3D_Boulevard_Medians', 0.8, 6.0));
       }
 
       // 6I. GPU-Instanced Synchronized 4-Way LADOT Traffic Lights
@@ -3715,9 +3571,7 @@
           cobraEntries.push({ x: -9.2, y, z, mat: makeTransformMatrix(-9.2, y, z, 0, 0.95) });
           cobraEntries.push({ x:  9.2, y, z, mat: makeTransformMatrix( 9.2, y, z, Math.PI, 0.95) });
         }
-        root.add(buildSpatialInstancedGLB(loadedMap['la_lamp_cobra.glb'].scene, cobraEntries, tuneEuropeanLampMat, 'LA28_Boulevard_StreetLamps', 4.0, 6.0, {
-          lodScene: loadedMap['la_lamp_cobra_lod.glb']?.scene, lodDist: 165, maxDist: 650, registry: owState.lodCells,
-        }));
+        root.add(buildSpatialInstancedGLB(loadedMap['la_lamp_cobra.glb'].scene, cobraEntries, tuneEuropeanLampMat, 'LA28_Boulevard_StreetLamps', 4.0, 6.0));
       }
 
       // 6L. GPU-Instanced Heritage European Double-Lantern Promenade Lamps (5.8m — Arena, Grand River, Cambridge, Country Park & Overlook!)
@@ -3744,9 +3598,7 @@
           const lx = Math.cos(a) * 26.5, lz = -495 + Math.sin(a) * 26.5;
           addDbl(lx, terrainHeight(lx, lz) + 0.18, lz, a, 1.0);
         }
-        root.add(buildSpatialInstancedGLB(loadedMap['la_lamp_double.glb'].scene, dblEntries, tuneEuropeanLampMat, 'LA28_Heritage_European_Lamps', 3.5, 6.0, {
-          lodScene: loadedMap['la_lamp_double_lod.glb']?.scene, lodDist: 165, maxDist: 650, registry: owState.lodCells,
-        }));
+        root.add(buildSpatialInstancedGLB(loadedMap['la_lamp_double.glb'].scene, dblEntries, tuneEuropeanLampMat, 'LA28_Heritage_European_Lamps', 3.5, 6.0));
       }
 
       // 6M. Automated Stadium VIP Barrier Gate
@@ -3808,9 +3660,7 @@
         root.add(buildSpatialInstancedGLB(loadedMap['la_bench.glb'].scene, benchEntries, (mat) => {
           mat.roughness = 0.58;
           mat.metalness = 0.18;
-        }, 'LA28_CastIron_Park_Benches', 1.0, 4.0, {
-          lodScene: loadedMap['la_bench_lod.glb']?.scene, lodDist: 110, maxDist: 280, registry: owState.lodCells,
-        }));
+        }, 'LA28_CastIron_Park_Benches', 1.0, 4.0));
 
         trafficInteract.registerPhotoSpot(
           0, topY + 0.22, -469.5,
@@ -3849,35 +3699,6 @@
         fxParticles = window.WTTLAFXParticles.createFXParticles(root);
         owState.fxParticles = fxParticles;
       }
-
-      // Freeze static world matrices once placed so Three.js skips thousands of redundant per-frame matrix updates!
-      root.updateMatrixWorld(true);
-      const dynamicNodes = new Set([
-        root,
-        maybach && maybach.root,
-        cityTraffic && cityTraffic.group,
-        trafficInteract && trafficInteract.group,
-        owState.cauldronFlame,
-        autoCityRingMesh,
-        owState.portalGlowMesh,
-        ...displayTurntables,
-      ].filter(Boolean));
-      const isUnderDynamic = (obj) => {
-        let cur = obj;
-        while (cur && cur !== root) {
-          if (dynamicNodes.has(cur) || (cur.name && (
-            cur.name.includes('Maybach') || cur.name.includes('Traffic') ||
-            cur.name.includes('Interact') || cur.name.includes('FXParticles') ||
-            cur.name.includes('Racing') || cur.name.includes('Sky')
-          ))) return true;
-          cur = cur.parent;
-        }
-        return false;
-      };
-      root.traverse(obj => {
-        if (obj === root || isUnderDynamic(obj)) return;
-        obj.matrixAutoUpdate = false;
-      });
 
       owState.loaded = true;
       owState.loading = false;
@@ -3928,46 +3749,49 @@
     }
 
     // =========================================================================
-    // 8. PRE-BAKED CIRCULAR GPS MINIMAP RENDERER (Static city baked ONCE -> 1 fast blit/frame!)
+    // 8. LIVE CIRCULAR GPS MINIMAP RENDERER (Shows Grand River, Parliament,
+    //    3 Cambridge Colleges, Apple Park, NVIDIA, Pools, Waterfall Park, Track, 7-11!)
     // =========================================================================
-    let _bakedMinimap = null;
-    const MINIMAP_SCALE = 1 / 4.6;
-    const MINIMAP_HALF = 280; // 560x560 offscreen canvas covers ±1,288m cleanly!
+    function drawMinimap(canvas, actorX, actorZ, headingYaw, isDriving) {
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      const w = canvas.width, h = canvas.height;
+      const cx = w / 2, cy = h / 2, r = Math.min(w, h) / 2 - 3;
 
-    function ensureMinimapBake() {
-      if (_bakedMinimap) return _bakedMinimap;
-      const cvs = document.createElement('canvas');
-      cvs.width = MINIMAP_HALF * 2;
-      cvs.height = MINIMAP_HALF * 2;
-      const ctx = cvs.getContext('2d');
-      const scale = MINIMAP_SCALE;
-      const toBX = (wx) => MINIMAP_HALF + wx * scale;
-      const toBY = (wz) => MINIMAP_HALF + wz * scale;
+      ctx.clearRect(0, 0, w, h);
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(cx, cy, r, 0, Math.PI * 2);
+      ctx.clip();
 
       ctx.fillStyle = '#0f172a';
-      ctx.fillRect(0, 0, cvs.width, cvs.height);
+      ctx.fillRect(0, 0, w, h);
+
+      const scale = 1 / 4.6;
+      const toMX = (wx) => cx + (wx - actorX) * scale;
+      const toMY = (wz) => cy + (wz - actorZ) * scale;
 
       // West Country Park & Olympic Green Belt
       ctx.fillStyle = 'rgba(34, 118, 68, 0.48)';
       ctx.beginPath();
-      ctx.arc(toBX(-146), toBY(-10), 92 * scale, 0, Math.PI * 2);
+      ctx.arc(toMX(-146), toMY(-10), 92 * scale, 0, Math.PI * 2);
       ctx.fill();
 
       // GRAND METROPOLIS RIVER (Deep Sparkling Aqua Ribbon!)
       ctx.fillStyle = 'rgba(14, 165, 233, 0.82)';
-      ctx.fillRect(toBX(RIVER_MIN_X), toBY(RIVER_MIN_Z), RIVER_W * scale, (RIVER_MAX_Z - RIVER_MIN_Z) * scale);
+      ctx.fillRect(toMX(RIVER_MIN_X), toMY(RIVER_MIN_Z), RIVER_W * scale, (RIVER_MAX_Z - RIVER_MIN_Z) * scale);
 
       // Expanded Boulevard Network & 3 River Bridges
       ctx.strokeStyle = '#64748b';
       ctx.lineWidth = 4.6;
       ctx.lineCap = 'round';
-      ctx.beginPath(); ctx.moveTo(toBX(0), toBY(580)); ctx.lineTo(toBX(0), toBY(-495)); ctx.stroke();
-      ctx.beginPath(); ctx.moveTo(toBX(-560), toBY(126)); ctx.lineTo(toBX(560), toBY(126)); ctx.stroke();
-      ctx.beginPath(); ctx.moveTo(toBX(-460), toBY(-126)); ctx.lineTo(toBX(520), toBY(-126)); ctx.stroke();
-      ctx.beginPath(); ctx.moveTo(toBX(-460), toBY(360)); ctx.lineTo(toBX(500), toBY(360)); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(toMX(0), toMY(580)); ctx.lineTo(toMX(0), toMY(-495)); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(toMX(-560), toMY(126)); ctx.lineTo(toMX(560), toMY(126)); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(toMX(-460), toMY(-126)); ctx.lineTo(toMX(520), toMY(-126)); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(toMX(-460), toMY(360)); ctx.lineTo(toMX(500), toMY(360)); ctx.stroke();
       ctx.lineWidth = 3.8;
       [-380, -215, 215, 470].forEach(rx => {
-        ctx.beginPath(); ctx.moveTo(toBX(rx), toBY(-126)); ctx.lineTo(toBX(rx), toBY(360)); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(toMX(rx), toMY(-126)); ctx.lineTo(toMX(rx), toMY(360)); ctx.stroke();
       });
 
       // 14 Zero-Clone Skyscrapers
@@ -3981,82 +3805,82 @@
       SKYSCRAPER_SLOTS.forEach(s => {
         ctx.fillStyle = styleMapCols[s.style] || 'rgba(148, 163, 184, 0.65)';
         const sz = 40 * s.sXZ * scale;
-        ctx.fillRect(toBX(s.x) - sz / 2, toBY(s.z) - sz / 2, sz, sz);
+        ctx.fillRect(toMX(s.x) - sz / 2, toMY(s.z) - sz / 2, sz, sz);
       });
 
-      // Apple Park Spaceship Ring
+      // Apple Park Spaceship Ring (White Ring!)
       ctx.strokeStyle = '#f8fafc';
       ctx.lineWidth = 3.0;
-      ctx.beginPath(); ctx.arc(toBX(-388), toBY(-242), 54 * scale, 0, Math.PI * 2); ctx.stroke();
-      // COLOSSAL Parliament-Scale NVIDIA Global HQ
+      ctx.beginPath(); ctx.arc(toMX(-388), toMY(-242), 54 * scale, 0, Math.PI * 2); ctx.stroke();
+      // COLOSSAL Parliament-Scale NVIDIA Global HQ (Neon #76B900 Green Monument Badge!)
       ctx.fillStyle = 'rgba(118, 185, 0, 0.90)';
       ctx.strokeStyle = '#ecfccb';
       ctx.lineWidth = 1.4;
-      ctx.fillRect(toBX(-268), toBY(-308), 212 * scale, 140 * scale);
-      ctx.strokeRect(toBX(-268), toBY(-308), 212 * scale, 140 * scale);
-      // AI Data Centres, Autonomous Robotics Labs & Olympic Tech Skybridges
+      ctx.fillRect(toMX(-268), toMY(-308), 212 * scale, 140 * scale);
+      ctx.strokeRect(toMX(-268), toMY(-308), 212 * scale, 140 * scale);
+      // Priority #3: Concentrated AI Data Centres, Autonomous Robotics Labs & Olympic Tech Skybridges!
       ctx.fillStyle = 'rgba(132, 204, 22, 0.85)';
       ctx.strokeStyle = '#22d3ee';
       ctx.lineWidth = 1.1;
       TECH_DATACENTRE_SLOTS.forEach(d => {
-        ctx.fillRect(toBX(d.x - 26), toBY(d.z - 18), 52 * scale, 36 * scale);
-        ctx.strokeRect(toBX(d.x - 26), toBY(d.z - 18), 52 * scale, 36 * scale);
+        ctx.fillRect(toMX(d.x - 26), toMY(d.z - 18), 52 * scale, 36 * scale);
+        ctx.strokeRect(toMX(d.x - 26), toMY(d.z - 18), 52 * scale, 36 * scale);
       });
       ctx.fillStyle = 'rgba(6, 182, 212, 0.88)';
       ctx.strokeStyle = '#e0f2fe';
       TECH_ROBOTICS_SLOTS.forEach(r => {
-        ctx.fillRect(toBX(r.x - 25), toBY(r.z - 18), 50 * scale, 36 * scale);
-        ctx.strokeRect(toBX(r.x - 25), toBY(r.z - 18), 50 * scale, 36 * scale);
+        ctx.fillRect(toMX(r.x - 25), toMY(r.z - 18), 50 * scale, 36 * scale);
+        ctx.strokeRect(toMX(r.x - 25), toMY(r.z - 18), 50 * scale, 36 * scale);
       });
       ctx.strokeStyle = '#38bdf8';
       ctx.lineWidth = 2.6;
       TECH_SKYBRIDGE_SLOTS.forEach(b => {
         ctx.beginPath();
-        ctx.moveTo(toBX(b.x), toBY(b.z - 36));
-        ctx.lineTo(toBX(b.x), toBY(b.z + 36));
+        ctx.moveTo(toMX(b.x), toMY(b.z - 36));
+        ctx.lineTo(toMX(b.x), toMY(b.z + 36));
         ctx.stroke();
       });
 
-      // 3 Cambridge University Riverside Colleges
+      // 3 Cambridge University Riverside Colleges (Heritage Amber-Gold Quads!)
       ctx.fillStyle = 'rgba(217, 119, 6, 0.85)';
       ctx.strokeStyle = '#fef3c7';
       ctx.lineWidth = 1.2;
       [[324, -260, 84, 84], [154, -256, 76, 76], [324, 184, 72, 72]].forEach(([x, z, rw, rd]) => {
-        ctx.fillRect(toBX(x), toBY(z), rw * scale, rd * scale);
-        ctx.strokeRect(toBX(x), toBY(z), rw * scale, rd * scale);
+        ctx.fillRect(toMX(x), toMY(z), rw * scale, rd * scale);
+        ctx.strokeRect(toMX(x), toMY(z), rw * scale, rd * scale);
       });
 
-      // COLOSSAL Riverside Hungarian Parliament
+      // COLOSSAL Riverside Hungarian Parliament (Crimson-Gold Grand Landmark!)
       ctx.fillStyle = 'rgba(220, 38, 38, 0.88)';
       ctx.strokeStyle = '#fde047';
       ctx.lineWidth = 1.5;
-      ctx.fillRect(toBX(315), toBY(-107), 106 * scale, 214 * scale);
-      ctx.strokeRect(toBX(315), toBY(-107), 106 * scale, 214 * scale);
+      ctx.fillRect(toMX(315), toMY(-107), 106 * scale, 214 * scale);
+      ctx.strokeRect(toMX(315), toMY(-107), 106 * scale, 214 * scale);
 
-      // Aquatics Swimming Pools
+      // Aquatics Swimming Pools (Bright Turquoise!)
       ctx.fillStyle = 'rgba(34, 211, 238, 0.88)';
-      ctx.fillRect(toBX(116), toBY(-68), 72 * scale, 136 * scale);
+      ctx.fillRect(toMX(116), toMY(-68), 72 * scale, 136 * scale);
 
-      // 400m Red Running Track & Sports Centre
+      // 400m Red Running Track & Sports Centre!
       ctx.fillStyle = 'rgba(220, 82, 62, 0.82)';
       ctx.beginPath();
-      ctx.ellipse(toBX(-108), toBY(464), 68 * scale, 42 * scale, 0, 0, Math.PI * 2);
+      ctx.ellipse(toMX(-108), toMY(464), 68 * scale, 42 * scale, 0, 0, Math.PI * 2);
       ctx.fill();
 
       // Auto City Futuristic Car Showroom
       ctx.fillStyle = 'rgba(6, 182, 212, 0.88)';
-      ctx.fillRect(toBX(-147), toBY(170), 70 * scale, 70 * scale);
+      ctx.fillRect(toMX(-147), toMY(170), 70 * scale, 70 * scale);
 
-      // 4 Ultra-HD 7-Eleven Corner Dots
+      // 4 Ultra-HD 7-Eleven Corner Dots (Green/Orange!)
       ctx.fillStyle = '#fb923c';
       SHOP711_SLOTS.forEach(s => {
-        ctx.fillRect(toBX(s.x) - 2.2, toBY(s.z) - 2.2, 4.4, 4.4);
+        ctx.fillRect(toMX(s.x) - 2.2, toMY(s.z) - 2.2, 4.4, 4.4);
       });
 
-      // LA28 Stadium Footprint
+      // LA28 Stadium Footprint (Champagne Gold Ellipse)
       ctx.fillStyle = 'rgba(251, 191, 36, 0.88)';
       ctx.beginPath();
-      ctx.ellipse(toBX(0), toBY(-4), 56 * scale, 43 * scale, 0, 0, Math.PI * 2);
+      ctx.ellipse(toMX(0), toMY(-4), 56 * scale, 43 * scale, 0, 0, Math.PI * 2);
       ctx.fill();
       ctx.strokeStyle = '#ffffff';
       ctx.lineWidth = 1.4;
@@ -4064,52 +3888,24 @@
 
       // Hilltop Overlook Star Marker
       ctx.fillStyle = '#38bdf8';
-      ctx.beginPath(); ctx.arc(toBX(0), toBY(-495), 4.0, 0, Math.PI * 2); ctx.fill();
-
-      _bakedMinimap = cvs;
-      return cvs;
-    }
-
-    const _MINIMAP_DOT_COLS = { white: '#f1f5f9', red: '#f87171', yellow: '#fde047', black: '#94a3b8', green: '#4ade80', blue: '#60a5fa' };
-    const _MINIMAP_SIGS = [[0, 126], [215, 126], [-215, 126], [0, -126], [0, 360]];
-
-    function drawMinimap(canvas, actorX, actorZ, headingYaw, isDriving) {
-      if (!canvas) return;
-      const ctx = canvas.getContext('2d');
-      const w = canvas.width, h = canvas.height;
-      const cx = w / 2, cy = h / 2, r = Math.min(w, h) / 2 - 3;
-
-      ctx.clearRect(0, 0, w, h);
-      ctx.save();
-      ctx.beginPath();
-      ctx.arc(cx, cy, r, 0, Math.PI * 2);
-      ctx.clip();
-
-      const scale = MINIMAP_SCALE;
-      const toMX = (wx) => cx + (wx - actorX) * scale;
-      const toMY = (wz) => cy + (wz - actorZ) * scale;
-
-      // Single fast blit of the pre-baked static LA28 metropolis map!
-      const baked = ensureMinimapBake();
-      ctx.drawImage(baked, cx - (MINIMAP_HALF + actorX * scale), cy - (MINIMAP_HALF + actorZ * scale));
+      ctx.beginPath(); ctx.arc(toMX(0), toMY(-495), 4.0, 0, Math.PI * 2); ctx.fill();
 
       // Live Multi-Color AI Traffic Tesla Dots!
-      if (cityTraffic && cityTraffic.cars && !owState.racingGhostMode) {
-        const cars = cityTraffic.cars;
-        for (let i = 0; i < cars.length; i++) {
-          const tc = cars[i];
-          ctx.fillStyle = _MINIMAP_DOT_COLS[tc.colorKey] || '#e2e8f0';
+      if (cityTraffic && cityTraffic.cars) {
+        const dotCols = { white: '#f1f5f9', red: '#f87171', yellow: '#fde047', black: '#94a3b8', green: '#4ade80', blue: '#60a5fa' };
+        for (let i = 0; i < cityTraffic.cars.length; i++) {
+          const tc = cityTraffic.cars[i];
+          ctx.fillStyle = dotCols[tc.colorKey] || '#e2e8f0';
           ctx.fillRect(toMX(tc.x) - 1.5, toMY(tc.z) - 1.5, 3, 3);
         }
       }
 
       // Live Signalized Intersections
       const nsCol = trafficInteract.sigState.nsPhase === 'GREEN' ? '#22c55e' : (trafficInteract.sigState.nsPhase === 'YELLOW' ? '#facc15' : '#ef4444');
-      ctx.fillStyle = nsCol;
-      for (let i = 0; i < _MINIMAP_SIGS.length; i++) {
-        const s = _MINIMAP_SIGS[i];
-        ctx.beginPath(); ctx.arc(toMX(s[0]), toMY(s[1]), 2.5, 0, Math.PI * 2); ctx.fill();
-      }
+      [[0, 126], [215, 126], [-215, 126], [0, -126], [0, 360]].forEach(([ix, iz]) => {
+        ctx.fillStyle = nsCol;
+        ctx.beginPath(); ctx.arc(toMX(ix), toMY(iz), 2.5, 0, Math.PI * 2); ctx.fill();
+      });
 
       // Parked Player Vehicle Marker
       if (!isDriving) {
@@ -4149,50 +3945,19 @@
     }
 
     // =========================================================================
-    // 9. PER-FRAME OPEN WORLD UPDATE LOOP (WITH 2-TIER DISTANCE LOD & CULLING!)
+    // 9. PER-FRAME OPEN WORLD UPDATE LOOP
     // =========================================================================
-    let _lastLodX = Infinity, _lastLodZ = Infinity;
-
-    function updateSpatialLOD(camX, camZ, force) {
-      const cells = owState.lodCells;
-      if (!cells || !cells.length) return;
-      if (!force && Math.hypot(camX - _lastLodX, camZ - _lastLodZ) < 4.0) return;
-      _lastLodX = camX;
-      _lastLodZ = camZ;
-
-      for (let i = 0; i < cells.length; i++) {
-        const c = cells[i];
-        const edgeDist = Math.hypot(c.cx - camX, c.cz - camZ) - c.rad * 0.65;
-        if (edgeDist > c.maxDist) {
-          c.near.visible = false;
-          if (c.far) c.far.visible = false;
-        } else if (c.far && edgeDist > c.lodDist) {
-          c.near.visible = false;
-          c.far.visible = true;
-        } else {
-          c.near.visible = true;
-          if (c.far) c.far.visible = false;
-        }
-      }
-    }
-
     function setActive(active) {
       owState.active = !!active;
       root.visible = owState.active;
       skyWeather.setActive(owState.active);
-      if (owState.active) {
-        _lastLodX = Infinity;
-      } else {
+      if (!owState.active) {
         maybach.stopAudio();
       }
     }
 
-    function update(dt, nowSec, actorPos, actorVel, carInput, camPos) {
+    function update(dt, nowSec, actorPos, actorVel, carInput) {
       if (!owState.active) return null;
-
-      // 0. Update 2-Tier Spatial Distance LOD & Sub-Pixel Far Culling (<0.04ms CPU!)
-      const refPos = camPos || actorPos;
-      if (refPos) updateSpatialLOD(refPos.x, refPos.z, false);
 
       // 1. Update Sky, Sun/Moon, Clouds, Searchlights, Rain & Wet Asphalt!
       const weatherInfo = skyWeather.update(dt, nowSec, actorPos);
@@ -4203,17 +3968,15 @@
       if (owState.stadiumLedTex) {
         owState.stadiumLedTex.offset.x = (nowSec * 0.032) % 1.0;
       }
-      if (owState.cauldronFlame && (!refPos || Math.hypot(refPos.x, refPos.z + 4) < 320)) {
+      if (owState.cauldronFlame) {
         const fl = 0.94 + Math.sin(nowSec * 11.0) * 0.10 + Math.cos(nowSec * 17.3) * 0.06;
         owState.cauldronFlame.scale.set(fl, 0.92 + Math.sin(nowSec * 14.0) * 0.16, fl);
         owState.cauldronFlame.rotation.y = nowSec * 1.4;
       }
-      if (!refPos || Math.hypot(refPos.x + 56, refPos.z - 205) < 260) {
-        for (let i = 0; i < displayTurntables.length; i++) {
-          displayTurntables[i].rotation.y += dt * 0.42;
-        }
+      for (let i = 0; i < displayTurntables.length; i++) {
+        displayTurntables[i].rotation.y += dt * 0.42;
       }
-      if (autoCityRingMesh && (!refPos || Math.hypot(refPos.x + 56, refPos.z - 205) < 220)) {
+      if (autoCityRingMesh) {
         const pulse = 1.0 + Math.sin(nowSec * 3.8) * 0.06;
         autoCityRingMesh.scale.set(pulse, 1, pulse);
         autoCityRingMesh.material.opacity = 0.62 + Math.sin(nowSec * 3.8) * 0.28;
