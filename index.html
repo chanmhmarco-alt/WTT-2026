@@ -12,15 +12,17 @@
     onerror="var s=document.createElement('script');s.src='https://unpkg.com/three@0.128.0/build/three.min.js';document.head.appendChild(s);"></script>
   <script src="https://unpkg.com/three@0.128.0/examples/js/loaders/GLTFLoader.js"
     onerror="var s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js';document.head.appendChild(s);"></script>
+  <script src="./assets/openworld_la/vendor/KTX2Loader.js?v=20261231opt"></script>
+  <script src="./assets/openworld_la/vendor/meshopt_decoder.js?v=20261231opt"></script>
   <script src="./assets/arena_la28/la28_arena.js?v=20261228la4"></script>
   <script src="./assets/gameplay_pro.js?v=20261228gp1"></script>
   <script src="./assets/openworld_la/la_sky_weather.js?v=20261230s1"></script>
   <script src="./assets/openworld_la/la_traffic_interact.js?v=20261230s1"></script>
   <script src="./assets/openworld_la/la_city_traffic.js?v=20261230s1"></script>
   <script src="./assets/openworld_la/maybach_controller.js?v=20261230s5"></script>
-  <script src="./assets/openworld_la/la_post_fx.js?v=20261230s4"></script>
+  <script src="./assets/openworld_la/la_post_fx.js?v=20261231opt"></script>
   <script src="./assets/openworld_la/la_fx_particles.js?v=20261230s4"></script>
-  <script src="./assets/openworld_la/la_openworld.js?v=20261230s5"></script>
+  <script src="./assets/openworld_la/la_openworld.js?v=20261231opt"></script>
   <script src="./assets/openworld_la/la_racing_mode.js?v=20261230s6"></script>
   <style>
     @import url('https://fonts.googleapis.com/css2?family=Inter:wght@500;700;900&family=Noto+Sans+TC:wght@500;700;900&family=Orbitron:wght@600;800;900&display=swap');
@@ -7961,6 +7963,7 @@
       openWorld.setTeslaColor(state.city.teslaColor || 'white');
 
       setInteriorSceneVisible(false);
+      renderer.shadowMap.enabled = false;
       ow.active = true;
       openWorld.setActive(true);
       openWorld.maybach.state.isDriving = false;
@@ -8024,6 +8027,7 @@
       if (sm) { sm.classList.add('hidden'); sm.classList.remove('flex'); }
 
       owBgm.exit();
+      renderer.shadowMap.enabled = true;
       if (openWorld) {
         openWorld.maybach.state.isDriving = false;
         openWorld.setActive(false);
@@ -8261,8 +8265,8 @@
         _owActorVel.copy(car.state.vel);
       }
 
-      // 2. Step Open World Engine (Sky/Weather, Multi-Vehicle Fleet, 36 Tesla AI Traffic, LADOT Signals, Gate, Cones, Hydrants!)
-      const res = openWorld.update(dt, nowSec, _owActorPos, _owActorVel, carInput);
+      // 2. Step Open World Engine (Sky/Weather, Multi-Vehicle Fleet, 36 Tesla AI Traffic, LADOT Signals, Gate, Cones, Hydrants, Distance LOD!)
+      const res = openWorld.update(dt, nowSec, _owActorPos, _owActorVel, carInput, camera.position);
       ow.lastInteract = res;
       ow.photoSpot = res ? res.nearestPhotoSpot : null;
 

@@ -13,6 +13,7 @@
     let enabled = true;
     let initialized = false;
     let rtW = 0, rtH = 0;
+    let lastSceneCalls = 0, lastSceneTris = 0;
     let sceneRT = null, brightRT = null, blurRTA = null, blurRTB = null;
     let fsScene = null, fsCam = null, fsQuad = null;
     let brightMat = null, blurMat = null, compMat = null;
@@ -134,15 +135,42 @@
       }
     `;
 
-    function ensureTargets() {
-      const sz = renderer.getSize(new THREE.Vector2());
-      const pr = Math.min(renderer.getPixelRatio(), 1.35);
-      const w = Math.max(320, Math.round(sz.x * pr));
-      const h = Math.max(200, Math.round(sz.y * pr));
+    const _sizeVec = new THREE.Vector2();
+    let adaptiveScale = 1.0;
+    let emaFrameMs = 16.6;
+    let lastNowMs = 0;
+    let lastResizeMs = 0;
+
+    function ensureTargets(speedKmh) {
+      const now = performance.now();
+      if (lastNowMs > 0) {
+        const dtMs = Math.min(100, Math.max(4, now - lastNowMs));
+        emaFrameMs = emaFrameMs * 0.92 + dtMs * 0.08;
+      }
+      lastNowMs = now;
+
+      // Smooth adaptive DPR with hysteresis (zero reallocation thrashing, 100% crisp when smooth!)
+      let targetScale = adaptiveScale;
+      if (emaFrameMs > 26.0 || (speedKmh > 250 && emaFrameMs > 19.0)) {
+        targetScale = Math.max(0.85, adaptiveScale - 0.12);
+      } else if (emaFrameMs < 17.5 && speedKmh < 220) {
+        targetScale = Math.min(1.0, adaptiveScale + 0.10);
+      }
+      if (Math.abs(targetScale - adaptiveScale) >= 0.09 && (now - lastResizeMs > 1400 || !initialized)) {
+        adaptiveScale = targetScale;
+        lastResizeMs = now;
+      }
+
+      renderer.getSize(_sizeVec);
+      const basePr = Math.min(renderer.getPixelRatio(), 1.25);
+      const pr = Math.max(0.75, basePr * adaptiveScale);
+      const w = Math.max(320, Math.round(_sizeVec.x * pr));
+      const h = Math.max(200, Math.round(_sizeVec.y * pr));
       if (initialized && w === rtW && h === rtH) return;
       rtW = w; rtH = h;
-      const bw = Math.max(160, Math.round(w * 0.5));
-      const bh = Math.max(100, Math.round(h * 0.5));
+      // 0.25x Bloom Pyramid cuts bloom GPU fill-rate by 75% while making halos wider & smoother!
+      const bw = Math.max(128, Math.round(w * 0.25));
+      const bh = Math.max(80, Math.round(h * 0.25));
 
       if (sceneRT) sceneRT.dispose();
       if (brightRT) brightRT.dispose();
@@ -212,17 +240,17 @@
         renderer.render(scene, camera);
         return;
       }
+      const o = opts || {};
+      const kmh = Math.max(0, o.speedKmh || 0);
       try {
-        ensureTargets();
+        ensureTargets(kmh);
       } catch (e) {
         enabled = false;
         renderer.render(scene, camera);
         return;
       }
 
-      const o = opts || {};
       const night = Math.max(0, Math.min(1, o.nightFactor || 0));
-      const kmh = Math.max(0, o.speedKmh || 0);
       const shockwave = Math.max(0, Math.min(1, o.shockwave || 0));
       const nitroTier = o.nitroTier || 0; // 0=none, 1=yellow, 2=cyan, 3=orange, 4=purple shockwave
 
@@ -243,8 +271,10 @@
       // Pass 1: Render live 3D Open World into sceneRT (Linear RGB)
       renderer.setRenderTarget(sceneRT);
       renderer.render(scene, camera);
+      lastSceneCalls = renderer.info.render.calls;
+      lastSceneTris = renderer.info.render.triangles;
 
-      // Pass 2: Extract luminous highlights into brightRT (0.5x res)
+      // Pass 2: Extract luminous highlights into brightRT (0.25x res)
       brightMat.uniforms.tDiffuse.value = sceneRT.texture;
       brightMat.uniforms.uThreshold.value = threshold;
       fsQuad.material = brightMat;
@@ -257,23 +287,23 @@
       // Pass 3a/3b: Tight Separable Blur (Horizontal -> Vertical)
       fsQuad.material = blurMat;
       blurMat.uniforms.tDiffuse.value = brightRT.texture;
-      blurMat.uniforms.uStep.value.set(invBW * 1.15, 0);
+      blurMat.uniforms.uStep.value.set(invBW * 1.0, 0);
       renderer.setRenderTarget(blurRTA);
       renderer.render(fsScene, fsCam);
 
       blurMat.uniforms.tDiffuse.value = blurRTA.texture;
-      blurMat.uniforms.uStep.value.set(0, invBH * 1.15);
+      blurMat.uniforms.uStep.value.set(0, invBH * 1.0);
       renderer.setRenderTarget(blurRTB);
       renderer.render(fsScene, fsCam);
 
       // Pass 4a/4b: Wide Halo Blur Pass (Horizontal -> Vertical)
       blurMat.uniforms.tDiffuse.value = blurRTB.texture;
-      blurMat.uniforms.uStep.value.set(invBW * 2.4, 0);
+      blurMat.uniforms.uStep.value.set(invBW * 1.85, 0);
       renderer.setRenderTarget(blurRTA);
       renderer.render(fsScene, fsCam);
 
       blurMat.uniforms.tDiffuse.value = blurRTA.texture;
-      blurMat.uniforms.uStep.value.set(0, invBH * 2.4);
+      blurMat.uniforms.uStep.value.set(0, invBH * 1.85);
       renderer.setRenderTarget(blurRTB);
       renderer.render(fsScene, fsCam);
 
@@ -317,6 +347,7 @@
       render,
       setEnabled,
       isEnabled,
+      getLastSceneStats: () => ({ calls: lastSceneCalls, triangles: lastSceneTris, rtW, rtH, adaptiveScale: +adaptiveScale.toFixed(2) }),
       dispose,
     };
   }
