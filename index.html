@@ -107,11 +107,12 @@
   <script src="./assets/openworld_la/la_sky_weather.js?v=20261230s1"></script>
   <script src="./assets/openworld_la/la_traffic_interact.js?v=20261230s1"></script>
   <script src="./assets/openworld_la/la_city_traffic.js?v=20261230s1"></script>
-  <script src="./assets/openworld_la/maybach_controller.js?v=race3"></script>
+  <script src="./assets/openworld_la/maybach_controller.js?v=valley1"></script>
   <script src="./assets/openworld_la/la_post_fx.js?v=20261230s4"></script>
   <script src="./assets/openworld_la/la_fx_particles.js?v=20261230s4"></script>
-  <script src="./assets/openworld_la/la_openworld.js?v=20270101p1"></script>
-  <script src="./assets/openworld_la/la_racing_mode.js?v=race2"></script>
+  <script src="./assets/openworld_la/ai_valley.js?v=1"></script>
+  <script src="./assets/openworld_la/la_openworld.js?v=valley1"></script>
+  <script src="./assets/openworld_la/la_racing_mode.js?v=valley1"></script>
   <style>
     @import url('https://fonts.googleapis.com/css2?family=Inter:wght@500;700;900&family=Noto+Sans+TC:wght@500;700;900&family=Orbitron:wght@600;800;900&display=swap');
     * { box-sizing: border-box; user-select: none; -webkit-user-select: none; }
@@ -456,6 +457,7 @@
             class="w-16 accent-amber-400 cursor-pointer" />
         </div>
         <div class="flex items-center gap-1 border-l border-white/15 pl-1 sm:pl-1.5 shrink-0 order-2 lg:order-4">
+          <button id="valleyGo" type="button" style="border:1px solid #6be6c5;background:#103b42;border-radius:14px;padding:5px 10px;font:bold 11px sans-serif;color:#a7ffe4;white-space:nowrap">AI VALLEY ↗</button>
           <button type="button" id="ow-btn-racing-lobby" onclick="openAutoCityModal('racing')" class="px-1.5 sm:px-2 py-0.5 rounded-xl bg-gradient-to-r from-fuchsia-600 via-purple-600 to-indigo-600 hover:brightness-115 border border-fuchsia-300/80 text-[9px] sm:text-[10px] font-black text-white shadow-[0_0_12px_rgba(217,70,239,0.5)] transition whitespace-nowrap">
             🏁 極速賽車
           </button>
@@ -2503,13 +2505,17 @@
         if (data.matchPoints && [5, 7, 11].includes(data.matchPoints)) state.matchPoints = data.matchPoints;
         if (data.city && typeof data.city === 'object') {
           if (typeof data.city.cash === 'number' && data.city.cash >= 0) state.city.cash = Math.floor(data.city.cash);
-          if (Array.isArray(data.city.ownedCars)) state.city.ownedCars = data.city.ownedCars.filter(c => ['tesla', 'maybach', 'ferrari', 'gt3'].includes(c));
-          if (['tesla', 'maybach', 'ferrari', 'gt3'].includes(data.city.activeCar)) state.city.activeCar = data.city.activeCar;
+          const validCars = window.WTTMaybachController?.VEHICLE_ORDER || ['tesla','maybach','ferrari','gt3','spectre','porsche911','revuelto','chiron'];
+          const savedCars = new Set(Array.isArray(data.city.ownedCars) ? data.city.ownedCars.filter(c=>validCars.includes(c)) : []);
+          if (data.city.starterChosen && validCars.includes(data.city.activeCar)) savedCars.add(data.city.activeCar);
+          state.city.ownedCars = [...savedCars];
+          state.city.activeCar = savedCars.has(data.city.activeCar) ? data.city.activeCar : state.city.ownedCars[0] || 'maybach';
+          state.city.valley = Array.isArray(data.city.valley) ? [...new Set(data.city.valley.filter(v=>typeof v==='string'))] : [];
           if (['white', 'red', 'yellow', 'black', 'green', 'blue'].includes(data.city.teslaColor)) state.city.teslaColor = data.city.teslaColor;
           if (Array.isArray(data.city.ownedTeslaColors) && data.city.ownedTeslaColors.length) {
             state.city.ownedTeslaColors = Array.from(new Set(['white', ...data.city.ownedTeslaColors]));
           }
-          state.city.starterChosen = !!data.city.starterChosen;
+          state.city.starterChosen = savedCars.size > 0;
         }
       } catch (e) {}
     }
@@ -3987,6 +3993,7 @@
       ? window.WTTLAPostFX.createPostFX(renderer, scene, camera)
       : null;
 
+    if (openWorld && window.AIValley) window.AIValley.install(openWorld,window.WTTLAAsphaltRacing);
     const asphaltRace = (openWorld && window.WTTLAAsphaltRacing)
       ? window.WTTLAAsphaltRacing.create(openWorld, sfx, {
           onBanner: (t, s, d) => { if (typeof showBanner === 'function') showBanner(t, s, d); },
@@ -7593,7 +7600,14 @@
       m.classList.add('flex');
     }
 
+    function garageQuote(base) {
+      const count = new Set(state.city.ownedCars).size;
+      const off = [0,90,80,50][count] || 0;
+      return {off,price:Math.round(base*(100-off)/100),number:count+1};
+    }
+
     function selectStarterCar(vehicleId) {
+      if (state.city.starterChosen || !window.WTTMaybachController?.STARTER_ORDER.includes(vehicleId)) return;
       if (!window.WTTMaybachController || !window.WTTMaybachController.VEHICLE_SPECS[vehicleId]) return;
       sfx.init();
       state.city.starterChosen = true;
@@ -7625,14 +7639,15 @@
       grid.innerHTML = VEHICLE_ORDER.map(vid => {
         const s = VEHICLE_SPECS[vid];
         const owned = state.city.ownedCars.includes(vid);
-        const active = state.city.activeCar === vid;
-        const canAfford = state.city.cash >= s.price;
+        const active = owned && state.city.activeCar === vid;
+        const quote = garageQuote(s.price);
+        const canAfford = state.city.cash >= quote.price;
         const topKmh = Math.round(s.maxSpeed * 3.6);
         const badge = active
           ? `<span class="px-2 py-0.5 rounded-full text-[9px] font-black bg-emerald-500/25 border border-emerald-400 text-emerald-200">🔥 當前座駕</span>`
           : owned
             ? `<span class="px-2 py-0.5 rounded-full text-[9px] font-black bg-sky-500/25 border border-sky-400 text-sky-200">✅ 車庫已擁有</span>`
-            : `<span class="px-2 py-0.5 rounded-full text-[9px] font-black bg-amber-500/20 border border-amber-400/60 text-amber-200 font-sport">${formatCash(s.price)}</span>`;
+            : `<span class="px-2 py-0.5 rounded-full text-[9px] font-black bg-amber-500/20 border border-amber-400/60 text-amber-200 font-sport">${formatCash(quote.price)}</span>`;
         const btnCls = active
           ? 'bg-emerald-600/85 hover:bg-emerald-500 border-emerald-300/70 text-white'
           : owned
@@ -7645,8 +7660,8 @@
           : owned
             ? '🔑 從車庫切換駕駛'
             : canAfford
-              ? `💳 購買並立即提車 (${formatCash(s.price)})`
-              : `🔒 現金不足（尚差 ${formatCash(s.price - state.city.cash)}）`;
+              ? `💳 購買並立即提車 (${formatCash(quote.price)})`
+              : `🔒 現金不足（尚差 ${formatCash(quote.price - state.city.cash)}）`;
         return `
           <div class="rounded-2xl p-3 bg-slate-900/90 border ${active ? 'border-emerald-400 shadow-[0_0_20px_rgba(16,185,129,0.28)]' : 'border-white/15'} flex flex-col justify-between gap-2">
             <div>
@@ -7659,6 +7674,7 @@
                 <span class="font-sport text-xs font-black text-sky-300">${topKmh} KM/H</span>
               </div>
               <p class="text-[10px] text-slate-300 mt-0.5 leading-snug">${s.desc}</p>
+              ${!owned && quote.off ? '<div style="color:#ffd58a;font-weight:800;font-size:12px">第 '+quote.number+' 輛 · '+quote.off+'% OFF　<s>'+formatCash(s.price)+'</s>　省 '+formatCash(s.price-quote.price)+'</div>' : ''}
               <div class="mt-2 space-y-1">
                 ${renderCarStatBar('極速', s.stats.speed, 'bg-gradient-to-r from-sky-400 to-cyan-300')}
                 ${renderCarStatBar('加速', s.stats.accel, 'bg-gradient-to-r from-amber-400 to-orange-400')}
@@ -7814,6 +7830,7 @@
     }
 
     function startAsphaltRace(levelId) {
+      window.AIValley?.ground();valleyView=false;skyline=null;
       if (!asphaltRace || !openWorld) return;
       _lastAsphaltLevelId = levelId || 'lv1_river_sprint';
       closeAutoCityModal();
@@ -7978,17 +7995,28 @@
     }
 
     function buyOrEquipCar(vehicleId) {
+      if(window.AIValley?.above){closeAutoCityModal();showBanner('請先返回大堂','AI VALLEY → 返回大堂',2);return}
       if (!window.WTTMaybachController || !window.WTTMaybachController.VEHICLE_SPECS[vehicleId]) return;
       sfx.init();
       const spec = window.WTTMaybachController.VEHICLE_SPECS[vehicleId];
       const alreadyOwned = state.city.ownedCars.includes(vehicleId);
       if (!alreadyOwned) {
-        if (state.city.cash < spec.price) {
-          showBanner('💰 自由城現金不足', `尚差 ${formatCash(spec.price - state.city.cash)} • 打桌球比賽贏取高額獎金即可購買！`, 2.0);
+        const {price} = garageQuote(spec.price);
+        if (state.city.cash < price) {
+          showBanner('💰 自由城現金不足', `尚差 ${formatCash(price - state.city.cash)} • 打桌球比賽贏取高額獎金即可購買！`, 2.0);
           return;
         }
-        state.city.cash -= spec.price;
+        state.city.cash -= price;
         state.city.ownedCars.push(vehicleId);
+        if(!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches&&document.body?.animate){
+          for(let j=0;j<42;j++){
+            const conf=document.createElement('i');
+            conf.style.cssText='position:fixed;pointer-events:none;z-index:99;top:20%;width:6px;height:12px;left:'+(25+Math.random()*50)+'%;background:'+['#5dfacf','#ffdf62','#fb8197'][j%3];
+            document.body.appendChild(conf);
+            const fx=conf.animate([{transform:'translate(0,0)'},{transform:'translate('+(Math.random()*70-35)+'vw,74vh) rotate(540deg)',opacity:0}],1000+Math.random()*1000);
+            fx.onfinish=fx.oncancel=()=>conf.remove();
+          }
+        }
         sfx.playChime(true);
       }
       state.city.activeCar = vehicleId;
@@ -8013,7 +8041,7 @@
       closeAutoCityModal();
       state.openWorld.prevPromptKey = '';
       syncOpenWorldHUDMode();
-      showBanner(alreadyOwned ? `🔑 已切換座駕：${spec.name}` : `🎉 恭喜購入新車：${spec.name}！`, '車城已完成交車，立即上車體驗極速快感！', 2.2);
+      showBanner(alreadyOwned ? `🔑 已切換座駕：${spec.name}` : `🎉 恭喜購入新車：${spec.name}！`, garageQuote(0).off ? '下輛新車優惠 '+garageQuote(0).off+'% OFF' : '車城已完成交車，立即上車體驗極速快感！', 2.2);
     }
 
     function buyOrApplyTeslaPaint(colorKey) {
@@ -8137,6 +8165,7 @@
     }
 
     function toggleMaybachDriving() {
+      if(window.AIValley?.above){showBanner('請先返回大堂','AI VALLEY → 返回大堂',2);return}
       if (!openWorld || !state.openWorld.active) return;
       sfx.init();
       const ow = state.openWorld;
@@ -8168,8 +8197,104 @@
       }
     }
 
+        // Valley atlas and local activities. The native dialog blocks gameplay input.
+    const atlas=document.createElement('dialog');
+    atlas.id='valley-atlas';
+    atlas.style.cssText='margin:auto;width:min(590px,93vw);max-height:85dvh;overflow:auto;background:#081827f7;color:white;border:1px solid #54928f;border-radius:22px;padding:19px;box-shadow:0 22px 90px #000b;font:14px system-ui';
+    document.body.appendChild(atlas);
+    let valleyView=false,skyline=null;
+    function closeValley(){atlas.close();state.openWorld.modalOpen=false}
+    atlas.addEventListener('cancel',e=>{e.preventDefault();closeValley()});
+    function valleyMenu(){
+      if(!window.AIValley||!state.openWorld.active||asphaltRace?.state.active||state.openWorld.modalOpen&&!atlas.open)return;
+      const v=window.AIValley,ow=state.openWorld,car=openWorld.maybach.state,driving=car.isDriving;
+      const x=driving?car.pos.x:ow.walkX,z=driving?car.pos.z:ow.walkZ;
+      const log=state.city.valley ||= [];
+      ow.modalOpen=true;
+      atlas.innerHTML='<div style="color:#7de3c8;font-weight:bold;letter-spacing:.18em">WEST LA　 /　 AI VALLEY</div><h2 style="font-size:24px;font-weight:800;margin:5px 0">探索科技谷</h2><div style="color:#a3bad1;margin-bottom:12px">10 districts　·　50 venues　·　'+formatCash(state.city.cash)+'</div>';
+      function row(){const grid=document.createElement('div');grid.style.cssText='display:grid;grid-template-columns:1fr 1fr;gap:7px;margin:9px 0';atlas.append(grid);return grid}
+      function btn(parent,title,fn,accent='#aadbe6'){
+        const el=document.createElement('button');el.textContent=title;el.type='button';
+        el.style.cssText='background:#112d40;border:1px solid #37566a;border-left:3px solid '+accent+';color:'+accent+';border-radius:10px;padding:11px 9px;font-weight:700;cursor:pointer;text-align:left';
+        el.onclick=fn;parent.append(el);
+      }
+      function visit(i){
+        closeValley();valleyView=false;skyline=null;v.ground();teleportOpenWorld('av'+i);
+        if(!driving){ow.camPitch=-.13;ow.camDist=7.2}
+      }
+      const top=row();
+      const near=v.zones.find(d=>Math.abs(x-d.x)<300&&Math.abs(z-d.z)<271);
+      if(near){
+        btn(top,skyline?'返回地面視角':'全景航拍　/　'+near.name,()=>{
+          closeValley();valleyView=false;skyline=skyline?null:near;
+        },'#9ad4ff');
+        const photoKey='photo'+near.i;
+        if(skyline&&!log.includes(photoKey))btn(top,'收藏全景　+$12,000',()=>{
+          if(log.includes(photoKey))return;
+          log.push(photoKey);state.city.cash+=12000;saveProgress();updateCityCashUI();closeValley();
+          showBanner('已收藏全景',near.name+'　+$12,000',1.8);
+        },'#9cf2cd');
+      }
+      btn(top,'✦  21:00　煙花匯演',()=>{
+        sfx.init();v.unlock(sfx);visit(9);setOpenWorldHour(21);v.startShow();valleyView=true;
+      },'#ffcf8d');
+      btn(top,valleyView||skyline?'返回自由視角':'關閉　×',()=>{valleyView=false;skyline=null;closeValley()});
+      const grid=row();
+      for(const d of v.zones)btn(grid,String(d.i+1).padStart(2,'0')+'　'+d.name,()=>visit(d.i),'#'+d.color.toString(16).padStart(6,'0'));
+      const local=row();
+      btn(local,'返回 Apple / NVIDIA',()=>{skyline=null;v.ground();closeValley();valleyView=false;teleportOpenWorld('tech')});
+      btn(local,'🏁　五條新賽道',()=>{closeValley();valleyView=false;openAutoCityModal('racing')});
+      if(!driving&&!skyline&&!valleyView){
+        const d=v.zones.find(a=>Math.abs(x-a.x)<47&&Math.abs(z-a.z-74)<24);
+        if(d){
+          btn(local,v.above?'↕　返回大堂':'↑　空中觀景台',()=>{
+            const y=v.elevator(d);ow.walkY=y;ow.walkX=d.x;ow.walkZ=d.z+74;
+            snapExploreRigTo(ow.walkX,y,ow.walkZ,ow.walkYaw);closeValley();
+          },'#ffeeaa');
+          if(d.i<6&&!v.above)btn(local,'B1　地下停車場',()=>{
+            const y=v.parking(d);ow.walkY=y;ow.walkX=d.x;ow.walkZ=d.z+74;ow.camPitch=.07;
+            snapExploreRigTo(ow.walkX,y,ow.walkZ,ow.walkYaw);closeValley();
+          });
+        }
+        if(x<-650&&ow.fromTitle){
+          btn(local,'AI Valley 邀請賽　勝出 +$100,000',async()=>{
+            closeValley();await exitOpenWorld(false);launchMatch(false);
+            state.match.valleyCup=true;showBanner('AI VALLEY OPEN','企業邀請賽 · 冠軍獎金 $100,000',2.5);
+          },'#ffcd8a');
+        }
+        const seen=log.filter(k=>k.startsWith('s:')).length;
+        atlas.insertAdjacentHTML('beforeend','<p style="margin-top:12px;color:#b2c9da">探索護照　'+seen+'/50　·　走進建築物後開啟本頁打卡。集齊所有地點可獲 $150,000。</p>');
+        const n=v.landmarks.findIndex(([a,b])=>Math.abs(x-a)<12&&z<b-6&&z>b-37);
+        if(n>=0&&!log.includes('s:'+n)){
+          btn(atlas,'打卡　'+v.landmarks[n][2]+'　+$3,000',()=>{
+            if(log.includes('s:'+n))return;
+            log.push('s:'+n);state.city.cash+=3000+(seen===49?150000:0);saveProgress();updateCityCashUI();valleyMenu();
+          },'#83ebac');
+        }
+        if(Math.abs(x+2800)<300&&z<50){
+          const p=row();
+          v.homes.forEach((name,i)=>{
+            const key='home'+i,owned=log.includes(key);
+            btn(p,name+' · '+(owned?'回家':formatCash(v.prices[i])),()=>{
+              if(!owned){
+                if(state.city.cash<v.prices[i]){showBanner('餘額不足',formatCash(v.prices[i]-state.city.cash),2);closeValley();return}
+                if(!confirm(name+'  '+formatCash(v.prices[i])+'　確定購買？'))return;
+                log.push(key);state.city.cash-=v.prices[i];saveProgress();updateCityCashUI();
+              }
+              const d=v.zones[3],o=d.lots[(i+1)%5];skyline=null;v.ground();closeValley();
+              ow.walkX=d.x+o.x;ow.walkZ=d.z+o.z+7;ow.walkY=v.floor(ow.walkX,ow.walkZ);ow.walkYaw=ow.camYaw=Math.PI;
+              snapExploreRigTo(ow.walkX,ow.walkY,ow.walkZ,ow.walkYaw);
+            },owned?'#8fe9c1':'#ffcd8a');
+          });
+        }
+      }
+      if(!atlas.open)atlas.showModal();
+    }
+    document.getElementById('valleyGo').onclick=valleyMenu;
+
     function teleportOpenWorld(spotId) {
       if (!openWorld || !state.openWorld.active) return;
+      window.AIValley?.ground();skyline=null;valleyView=false;
       const spot = openWorld.state.fastTravelSpots.find(s => s.id === spotId);
       if (!spot) return;
       const ow = state.openWorld;
@@ -8190,6 +8315,7 @@
     }
 
     function teleportBackToMaybach() {
+      window.AIValley?.ground();
       if (!openWorld || !state.openWorld.active) return;
       const ow = state.openWorld;
       ow.activePhotoSpot = null;
@@ -8406,6 +8532,8 @@
       if (openWorld) {
         openWorld.maybach.state.isDriving = false;
         openWorld.setActive(false);
+        if (window.AIValley) window.AIValley.leave();
+        valleyView=false;skyline=null;if(atlas.open)closeValley();
       }
 
       const owHud = document.getElementById('openworld-hud');
@@ -8465,6 +8593,9 @@
     }
 
     function handleOpenWorldKeyDown(e) {
+      if(atlas.open){if(e.code==='Escape'){e.preventDefault();closeValley()}return}
+      if((valleyView||skyline) && state.openWorld.active){valleyView=false;skyline=null;if(e.code==='Escape')return}
+      if(e.code==='KeyV' && state.openWorld.active){valleyMenu();return}
       if (!openWorld || !state.openWorld.active) return;
       const acModal = document.getElementById('ow-autocity-modal');
       const acOpen = acModal && !acModal.classList.contains('hidden');
@@ -8587,7 +8718,8 @@
       const ti = ow.touchInput;
       const car = openWorld.maybach;
       const isDrv = car.state.isDriving;
-      const pausedByModal = !!ow.modalOpen;
+      if((valleyView||skyline) && (k.KeyW||k.KeyA||k.KeyS||k.KeyD||ti.gas||Math.abs(state.input.joyY)>.1||Math.abs(state.input.joyX)>.1||asphaltRace?.state.active)){valleyView=false;skyline=null}
+      const pausedByModal = !!ow.modalOpen || valleyView || !!skyline;
 
       const isRacing = !!(asphaltRace && asphaltRace.state.active);
       // 1. Gather Driving or Walking Inputs (During Racing: SHIFT = Drift-to-Charge, SPACE = 4-Tier Nitro!)
@@ -8626,7 +8758,7 @@
         const vz = (fwdZ * inFwd + rgtZ * inRight) * speed;
 
         const prevX = ow.walkX, prevZ = ow.walkZ;
-        let nx = THREE.MathUtils.clamp(prevX + vx * dt, -650, 650);
+        let nx = THREE.MathUtils.clamp(prevX + vx * dt, window.AIValley ? -3730 : -650, 650);
         let nz = THREE.MathUtils.clamp(prevZ + vz * dt, -535, 635);
         const col = openWorld.resolveWorldCollision(nx, nz, 0.55);
         ow.walkX = col.x;
@@ -8663,12 +8795,21 @@
       }
 
       // 2. Step Open World Engine (Sky/Weather, Multi-Vehicle Fleet, 36 Tesla AI Traffic, LADOT Signals, Gate, Cones, Hydrants!)
+      if(valleyView&&!window.AIValley?.activeShow)valleyView=false;
       const res = openWorld.update(dt, nowSec, _owActorPos, _owActorVel, carInput);
+      if (window.AIValley) window.AIValley.update(_owActorPos,dt,nowSec,res?.weatherInfo || {},isRacing,camera);
       ow.lastInteract = res;
       ow.photoSpot = res ? res.nearestPhotoSpot : null;
 
       // 3. Update Camera (Photo Postcard Cam -> Driving 4-Cam -> Walk 360° Smooth Cam)
-      if (ow.activePhotoSpot) {
+      if (skyline) {
+        const h=window.AIValley.height(skyline.x);
+        camera.position.set(skyline.x+123*Math.sin(nowSec*.095),h+149,skyline.z+365);
+        camera.lookAt(skyline.x,h+[128,85,53,28,24,88,124,32,76,54][skyline.i],skyline.z-31);
+      } else if (valleyView && window.AIValley?.activeShow) {
+        camera.position.set(-3400+Math.sin(nowSec*.061)*68,64,553);
+        camera.lookAt(-3400,98,189);
+      } else if (ow.activePhotoSpot) {
         camera.position.lerp(ow.activePhotoSpot.camOffset, Math.min(1, dt * 5.0));
         camera.lookAt(ow.activePhotoSpot.lookTarget);
       } else if (isDrv) {
@@ -8678,7 +8819,7 @@
         const cx = ow.walkX - Math.sin(ow.camYaw) * cp * ow.camDist;
         const cz = ow.walkZ - Math.cos(ow.camYaw) * cp * ow.camDist;
         const groundAtCam = openWorld.terrainHeight(cx, cz);
-        const cy = Math.max(groundAtCam + 0.65, ow.walkY + 1.65 + sp * ow.camDist);
+        const cy = window.AIValley?.below ? ow.walkY+2.05 : Math.max(groundAtCam + 0.65, ow.walkY + 1.65 + sp * ow.camDist);
         camera.position.lerp(new THREE.Vector3(cx, cy, cz), Math.min(1, dt * 11));
         camera.lookAt(ow.walkX + Math.sin(ow.camYaw) * 2.2, ow.walkY + 1.48, ow.walkZ + Math.cos(ow.camYaw) * 2.2);
         if (Math.abs(camera.fov - 56) > 0.1) { camera.fov = 56; camera.updateProjectionMatrix(); }
@@ -9007,6 +9148,7 @@
 
       const m = state.match;
       m.isWarmup = isWarmup;
+      m.valleyCup = false;
       m.targetPts = isWarmup ? 5 : state.matchPoints;
       m.setsToWin = isWarmup ? 1 : 3; // Best of 5 Sets (五局三勝)
       state.celebrateCine.active = false;
@@ -10065,7 +10207,8 @@
       const m = state.match;
       const rep = gameplayPro.computeMatchReport(won);
       const gain = (won ? (m.isWarmup ? 60 : 200) : 50) + rep.bonusSP;
-      const cashGain = computeMatchCashReward(won, rep, m);
+      const cashGain = computeMatchCashReward(won, rep, m)+(won&&m.valleyCup?100000:0);
+      m.valleyCup=false;
       state.sp += gain;
       state.city.cash += cashGain;
       saveProgress(); updateStatsUI();
