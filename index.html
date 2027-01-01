@@ -4350,20 +4350,37 @@
     }
 
     // Critically-damped spring interpolation for natural human weight & inertia
-    function springStep(cur, vel, target, stiffness, dt) {
+    // Bound the integration interval, never the duration of a move. The old
+    // single 33 ms step amplifies errors at swing stiffness (860-920).
+    function springStep(cur, vel, target, stiffness, dt, limit = 1.65, yaw = false) {
+      if (!Number.isFinite(target)) target = 0;
+      if (!Number.isFinite(cur) || !Number.isFinite(vel) || Math.abs(vel)>150 ||
+          (!yaw && Math.abs(cur)>limit)) {
+        cur = target;
+        vel = 0;
+      }
       const damping = 2 * Math.sqrt(stiffness);
-      const acc = (target - cur) * stiffness - vel * damping;
-      const nextVel = vel + acc * dt;
-      return { val: cur + nextVel * dt, vel: nextVel };
+      const steps = Math.max(1, Math.ceil(dt / .017));
+      const h = dt / steps;
+      for (let i=0; i<steps; i++) {
+        let diff = target-cur;
+        if (yaw) {
+          diff %= 2*Math.PI;
+          if (diff > Math.PI) diff -= 2*Math.PI;
+          if (diff < -Math.PI) diff += 2*Math.PI;
+        }
+        vel += (diff*stiffness - vel*damping)*h;
+        cur += vel*h;
+        if (!yaw && Math.abs(cur)>limit) {
+          cur = Math.sign(cur)*limit;
+          vel = 0;
+        }
+      }
+      return {val:cur,vel};
     }
     function springAngleStep(cur, vel, target, stiffness, dt) {
-      let diff = target - cur;
-      while (diff > Math.PI) diff -= Math.PI * 2;
-      while (diff < -Math.PI) diff += Math.PI * 2;
-      const damping = 2 * Math.sqrt(stiffness);
-      const acc = diff * stiffness - vel * damping;
-      const nextVel = vel + acc * dt;
-      return { val: cur + nextVel * dt, vel: nextVel };
+      if (Math.abs(cur-target)>8*Math.PI) { cur=target; vel=0; }
+      return springStep(cur,vel,target,stiffness,dt,Infinity,true);
     }
 
     // C1-Continuous Hermite Keyframe Pose Track Evaluator (AAA Motion-Capture Curves)
@@ -6084,10 +6101,10 @@
       const kineticRoll = THREE.MathUtils.clamp(-accX * fz * 0.009, -0.11, 0.11);
       const kineticPitch = THREE.MathUtils.clamp(accZ * fz * 0.007, -0.08, 0.10);
       const spineStiff = inSwing ? 860 : 620;
-      const rollR   = springStep(rig.pelvisRoll, sp.rollV, pelRollLocalZ + torsoSideLean + kineticRoll, spineStiff, safeDt);
+      const rollR   = springStep(rig.pelvisRoll, sp.rollV, pelRollLocalZ + torsoSideLean + kineticRoll, spineStiff, safeDt, 1.40);
       const pitchR  = springStep(rig.spinePitch, sp.pitchV, torsoPitch + kineticPitch, spineStiff, safeDt);
       const lTwistR = springStep(rig.spineTwist, sp.lTwistV, torsoTwist, spineStiff * 0.92, safeDt);
-      const cTwistR = springStep(rig.chestTwist, sp.cTwistV, chestExtraTwist, spineStiff * 0.88, safeDt);
+      const cTwistR = springStep(rig.chestTwist, sp.cTwistV, chestExtraTwist, spineStiff * 0.88, safeDt, 1.35);
 
       rig.pelvisRoll = rollR.val;   sp.rollV = rollR.vel;
       rig.spinePitch = pitchR.val;  sp.pitchV = pitchR.vel;
