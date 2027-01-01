@@ -107,11 +107,11 @@
   <script src="./assets/openworld_la/la_sky_weather.js?v=20261230s1"></script>
   <script src="./assets/openworld_la/la_traffic_interact.js?v=20261230s1"></script>
   <script src="./assets/openworld_la/la_city_traffic.js?v=20261230s1"></script>
-  <script src="./assets/openworld_la/maybach_controller.js?v=20261230s5"></script>
+  <script src="./assets/openworld_la/maybach_controller.js?v=race2"></script>
   <script src="./assets/openworld_la/la_post_fx.js?v=20261230s4"></script>
   <script src="./assets/openworld_la/la_fx_particles.js?v=20261230s4"></script>
   <script src="./assets/openworld_la/la_openworld.js?v=20270101p1"></script>
-  <script src="./assets/openworld_la/la_racing_mode.js?v=20261230s6"></script>
+  <script src="./assets/openworld_la/la_racing_mode.js?v=race2"></script>
   <style>
     @import url('https://fonts.googleapis.com/css2?family=Inter:wght@500;700;900&family=Noto+Sans+TC:wght@500;700;900&family=Orbitron:wght@600;800;900&display=swap');
     * { box-sizing: border-box; user-select: none; -webkit-user-select: none; }
@@ -634,6 +634,12 @@
             <div id="racing-active-car-label" class="text-xs sm:text-sm font-black text-white">Mercedes-Maybach S 680</div>
           </div>
         </div>
+              <div class="flex flex-wrap items-center gap-3 rounded-xl bg-black/30 px-3 py-2 text-xs text-white">
+                <label for="race-sensitivity">轉向靈敏度</label>
+                <input id="race-sensitivity" type="range" min="50" max="150" step="5" value="100" class="flex-1 accent-cyan-400" style="min-width:90px">
+                <output id="race-gain" for="race-sensitivity">100%</output>
+                <label class="flex items-center gap-1"><input id="race-assist" type="checkbox" checked> 彎道及邊界輔助</label>
+              </div>
         <div id="autocity-racing-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2.5"></div>
       </div>
     </div>
@@ -8427,6 +8433,26 @@
     let _owPrevGear = '';
     let _owPrevClock = '';
 
+    const raceSensitivity = document.getElementById('race-sensitivity');
+    const raceAssist = document.getElementById('race-assist');
+    const raceGain = document.getElementById('race-gain');
+    try {
+      const saved = JSON.parse(localStorage.getItem('wtt.raceHandling.v1'));
+      if (Number.isFinite(saved?.gain)) raceSensitivity.value = saved.gain;
+      if (typeof saved?.assist === 'boolean') raceAssist.checked = saved.assist;
+    } catch {}
+    raceGain.textContent = raceSensitivity.value + '%';
+    function saveHandling() {
+      raceGain.textContent = raceSensitivity.value + '%';
+      try {
+        localStorage.setItem('wtt.raceHandling.v1',JSON.stringify({
+          gain: Number(raceSensitivity.value), assist: raceAssist.checked
+        }));
+      } catch {}
+    }
+    raceSensitivity.addEventListener('input',saveHandling);
+    raceAssist.addEventListener('change',saveHandling);
+
     function updateOpenWorldFrame(dt, nowSec) {
       if (!openWorld || !state.openWorld.active) return;
       const ow = state.openWorld;
@@ -8448,6 +8474,8 @@
           };
       let raceSnap = null;
       if (isRacing) {
+        carInput.raceGain = Number(raceSensitivity.value)/100;
+        carInput.assist = raceAssist.checked && !pausedByModal;
         raceSnap = asphaltRace.update(dt, nowSec, carInput);
       }
 
@@ -8517,7 +8545,7 @@
         camera.position.lerp(ow.activePhotoSpot.camOffset, Math.min(1, dt * 5.0));
         camera.lookAt(ow.activePhotoSpot.lookTarget);
       } else if (isDrv) {
-        car.updateDrivingCamera(camera, dt);
+        car.updateDrivingCamera(camera, dt, isRacing);
       } else {
         const cp = Math.cos(ow.camPitch), sp = Math.sin(ow.camPitch);
         const cx = ow.walkX - Math.sin(ow.camYaw) * cp * ow.camDist;

@@ -787,6 +787,41 @@
     const _camGoal = new THREE.Vector3();
     const _camLook = new THREE.Vector3();
 
+    // Race only. Short presses make small corrections. Hold to reach cornering lock.
+    function raceSteering(car, spec, input, steer, drift, dt) {
+      const speed = Math.abs(car.speed);
+      const kmh = speed*3.6;
+      const clamp = THREE.MathUtils.clamp;
+      const sign = Math.sign(steer);
+      if (!sign || sign !== car.turnSign) car.turnHeld = 0;
+      car.turnSign = sign;
+      const sensitivity = 1 - .2*clamp((kmh-50)/50,0,1)
+        - .25*clamp((kmh-100)/80,0,1) - .2*clamp((kmh-180)/70,0,1)
+        - .1*clamp((kmh-250)/80,0,1);
+      const lock = THREE.MathUtils.lerp(.58,.20,clamp(speed/(spec.maxSpeed*.85),0,1));
+      const chassis = clamp(2.8/spec.wheelBase,.9,1.1);
+      const boost = input.nitroMult>1 ? .88 : 1;
+      const gain = clamp(input.raceGain,.5,1.5);
+      const maxRate = (drift ? 2.35 : 1.65)*chassis;
+      const fullRate = Math.min(maxRate,speed*Math.tan(lock)/spec.wheelBase*sensitivity*(drift?1.45:1))*boost;
+      const guide = drift ? 0 : (input.guideRate || 0)*(sign ? .28 : 1);
+      const count = Math.max(1,Math.ceil(dt*120));
+      const h = dt/count;
+      let yawDelta = 0;
+      for (let i=0; i<count; i++) {
+        const t = clamp((car.turnHeld+h*.5)/.32,0,1);
+        const ramp = drift ? 1 : .22+.78*t*t*(3-2*t);
+        const rate = steer*fullRate*ramp*gain+guide;
+        const target = clamp(Math.atan(rate*spec.wheelBase/Math.max(speed,.1)),-lock,lock);
+        const response = !sign ? 24 : target*car.steerAngle<0 ? 29 : drift ? 17 : 13;
+        const prev = car.steerAngle;
+        car.steerAngle += (target-prev)*(1-Math.exp(-response*h));
+        yawDelta += Math.tan((prev+car.steerAngle)*.5)*h*car.speed/spec.wheelBase;
+        if (sign) car.turnHeld = Math.min(.32,car.turnHeld+h);
+      }
+      return yawDelta;
+    }
+
     function update(dt, nowSec, input, terrainHeightFn, resolveColliderFn, weatherInfo, activeOpenWorld, trafficResolveFn) {
       if (st.hornTimer > 0) st.hornTimer = Math.max(0, st.hornTimer - dt);
       const spec = getActiveSpec();
@@ -851,8 +886,14 @@
 
       // Smooth front wheel steering angle (speed-sensitive for high-speed supercar stability!)
       const maxSteer = THREE.MathUtils.lerp(0.58, 0.20, THREE.MathUtils.clamp(Math.abs(st.speed) / (MAX_FWD_SPEED * 0.85), 0, 1));
-      const targetSteer = steerIn * maxSteer;
-      st.steerAngle += (targetSteer - st.steerAngle) * Math.min(1, dt * 11.5);
+      const racing = st.isDriving && Number.isFinite(input?.raceGain);
+      let raceYaw = 0;
+      if (racing) {
+        raceYaw = raceSteering(st,spec,input,steerIn,handbrake,dt);
+      } else {
+        const targetSteer = steerIn * maxSteer;
+        st.steerAngle += (targetSteer - st.steerAngle) * Math.min(1, dt * 11.5);
+      }
 
       const wheelBase = spec.wheelBase;
       const moveSign = st.speed >= -0.05 ? 1 : -1;
@@ -860,7 +901,7 @@
       const driftBoost = (handbrake && absSpd > 8.0) ? 1.52 : (weatherInfo && weatherInfo.wetness > 0.5 && absSpd > 18 ? 1.14 : 1.0);
       if (absSpd > 0.12) {
         const yawRate = (st.speed / wheelBase) * Math.tan(st.steerAngle) * driftBoost * THREE.MathUtils.clamp(absSpd / 2.2, 0.25, 1.0);
-        st.yaw += yawRate * dt;
+        st.yaw += racing ? raceYaw : yawRate * dt;
         if (handbrake && absSpd > 7.5 && Math.abs(steerIn) > 0.15) {
           st.lateralSlip += -steerIn * absSpd * 0.34 * dt;
           st.drifting = true;
@@ -1009,13 +1050,14 @@
       ensureEngineAudio(!!activeOpenWorld && st.isDriving);
     }
 
-    function updateDrivingCamera(camera, dt) {
+    function updateDrivingCamera(camera, dt, racing = false) {
       if (!st.isDriving) return;
       const spec = getActiveSpec();
       let dYaw = st.yaw - st.chaseYaw;
       while (dYaw > Math.PI) dYaw -= Math.PI * 2;
       while (dYaw < -Math.PI) dYaw += Math.PI * 2;
-      st.chaseYaw += dYaw * Math.min(1, dt * (st.speed < -0.5 ? 2.0 : 5.4));
+      const chaseRate = st.speed < -.5 ? 2 : 5.4;
+      st.chaseYaw += dYaw * (racing ? 1-Math.exp(-dt*chaseRate) : Math.min(1,dt*chaseRate));
 
       const fwdX = -Math.sin(st.chaseYaw), fwdZ = -Math.cos(st.chaseYaw);
       const speedNorm = THREE.MathUtils.clamp(Math.abs(st.speed) / spec.maxSpeed, 0, 1);
@@ -1062,7 +1104,7 @@
           st.pos.y + 1.15 + Math.sin(st.slopePitch) * 8.5,
           st.pos.z + fwdZ * 8.5
         );
-        camera.position.lerp(_camGoal, Math.min(1, dt * 9.5));
+        camera.position.lerp(_camGoal, racing ? 1-Math.exp(-dt*10) : Math.min(1,dt*9.5));
         camera.lookAt(_camLook);
         const tgtFov = (isClose ? 58 : 56) + speedNorm * 13;
         if (Math.abs(camera.fov - tgtFov) > 0.1) { camera.fov = tgtFov; camera.updateProjectionMatrix(); }

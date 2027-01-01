@@ -279,13 +279,18 @@
     }
     totalLen += samples[0].distanceTo(samples[N - 1]);
 
-    function sampleAtDist(dist) {
-      let d = ((dist % totalLen) + totalLen) % totalLen;
+    function segmentAt(d) {
       let lo = 0, hi = N - 1;
       while (lo < hi) {
         const mid = (lo + hi + 1) >> 1;
         if (cumLen[mid] <= d) lo = mid; else hi = mid - 1;
       }
+      return lo;
+    }
+
+    function sampleAtDist(dist) {
+      const d = ((dist % totalLen) + totalLen) % totalLen;
+      const lo = segmentAt(d);
       const nextIdx = (lo + 1) % N;
       const segLen = (nextIdx === 0 ? totalLen - cumLen[lo] : cumLen[nextIdx] - cumLen[lo]) || 1;
       const frac = Math.max(0, Math.min(1, (d - cumLen[lo]) / segLen));
@@ -302,30 +307,29 @@
     }
 
     function projectPoint(x, z, hintDist) {
-      // Search around hintDist first for fast, loop-safe progress tracking!
-      const step = totalLen / N;
-      let bestI = 0, bestD2 = Infinity;
-      if (typeof hintDist === 'number') {
-        const centerIdx = Math.floor((((hintDist % totalLen) + totalLen) % totalLen) / step);
-        for (let k = -35; k <= 48; k++) {
-          const idx = (centerIdx + k + N) % N;
-          const dx = samples[idx].x - x, dz = samples[idx].z - z;
-          const d2 = dx * dx + dz * dz;
-          if (d2 < bestD2) { bestD2 = d2; bestI = idx; }
-        }
-      } else {
-        for (let i = 0; i < N; i++) {
-          const dx = samples[i].x - x, dz = samples[i].z - z;
-          const d2 = dx * dx + dz * dz;
-          if (d2 < bestD2) { bestD2 = d2; bestI = i; }
+      // Curve parameters are not distances. Project onto segments so turns
+      // and the finish-line seam use the same coordinates as the track.
+      const hinted = Number.isFinite(hintDist);
+      const center = hinted ? segmentAt(((hintDist%totalLen)+totalLen)%totalLen) : 0;
+      let bestD2 = Infinity, bestDistance = 0;
+      for (let k = hinted ? -35 : 0; k < (hinted ? 49 : N); ++k) {
+        const i = (center+k+N)%N;
+        const a=samples[i], b=samples[(i+1)%N];
+        const vx=b.x-a.x, vz=b.z-a.z;
+        const length2=vx*vx+vz*vz;
+        if (!length2) continue;
+        const dx=x-a.x, dz=z-a.z;
+        const u=Math.max(0,Math.min(1,(dx*vx+dz*vz)/length2));
+        const d2=(dx-u*vx)**2+(dz-u*vz)**2;
+        if (d2<bestD2) {
+          bestD2=d2;
+          bestDistance=cumLen[i]+u*Math.sqrt(length2);
         }
       }
-      const s = sampleAtDist(cumLen[bestI]);
-      const dx = x - s.x, dz = z - s.z;
-      const along = dx * s.fx + dz * s.fz;
-      const lateral = dx * s.rx + dz * s.rz;
+      const s=sampleAtDist(bestDistance);
+      const lateral=(x-s.x)*s.rx+(z-s.z)*s.rz;
       return {
-        dist: ((cumLen[bestI] + along) % totalLen + totalLen) % totalLen,
+        dist: bestDistance%totalLen,
         lateral,
         distSq: bestD2,
         sample: s,
@@ -656,7 +660,8 @@
       openWorld.maybach.setTransform(sStart.x, sStart.z, sStart.yaw, openWorld.surfaceHeight);
       openWorld.maybach.state.isDriving = true;
       openWorld.maybach.state.speed = 0;
-
+      openWorld.maybach.state.steerAngle = 0;
+      openWorld.maybach.state.turnHeld = 0;
       // Reset Race State
       st.active = true;
       st.phase = 'countdown';
@@ -770,6 +775,8 @@
         openWorld.maybach.setTransform(st.savedCarPos.x, st.savedCarPos.z, st.savedCarYaw, openWorld.surfaceHeight);
       }
       openWorld.maybach.state.speed = 0;
+      openWorld.maybach.state.steerAngle = 0;
+      openWorld.maybach.state.turnHeld = 0;
       if (cb.onRaceStateChange) cb.onRaceStateChange(st);
     }
 
@@ -847,6 +854,19 @@
     // =========================================================================
     // 7. PER-FRAME RACING UPDATE (Ghost Rivals, Nitro Physics, Gates, Wall-Glide!)
     // =========================================================================
+    function guidance(path, proj, car) {
+      if (car.speed < 5) return 0;
+      const now = proj.sample.yaw - car.yaw;
+      if (Math.cos(now) < .35) return 0;
+      const ahead = path.sampleAtDist(proj.dist + Math.min(22,car.speed*.34));
+      const bend = ahead.yaw - proj.sample.yaw;
+      const edge = Math.max(0,Math.min(1,(Math.abs(proj.lateral)-6)/6));
+      const error = Math.atan2(Math.sin(now),Math.cos(now));
+      const turn = Math.atan2(Math.sin(bend),Math.cos(bend));
+      const correction = error*(.85+edge*1.5) + .6*turn + Math.sign(proj.lateral)*edge*.42;
+      return Math.max(-.65,Math.min(.65,correction));
+    }
+
     function update(dt, nowSec, carInput) {
       if (!st.active || !st.path || !st.level) return null;
       const cdt = Math.min(0.05, dt || 0.016);
@@ -881,7 +901,7 @@
         }
         // Hold car at starting grid during countdown
         carSt.speed = 0;
-        if (carInput) { carInput.throttle = 0; carInput.brake = 1; }
+        if (carInput) { carInput.throttle = 0; carInput.brake = 1; carInput.steer = 0; }
         if (st.countdownTimer <= 0) {
           st.phase = 'racing';
           playRaceTone('go');
@@ -963,6 +983,9 @@
 
       // Track Progress Projection + Soft Asphalt Wall-Glide Assist (Never dead-stops on corners!)
       const proj = path.projectPoint(carSt.pos.x, carSt.pos.z, st.lastPathDist);
+      if (carInput && carInput.assist && !carInput.handbrake) {
+        carInput.guideRate = guidance(path,proj,carSt);
+      }
       let dDist = proj.dist - st.lastPathDist;
       if (dDist < -path.totalLen * 0.5) dDist += path.totalLen;
       if (dDist >  path.totalLen * 0.5) dDist -= path.totalLen;
