@@ -3549,6 +3549,7 @@
         root.add(buildSpatialInstancedGLB(loadedMap['la_bush_purple_flower.glb'].scene, purpleEntries, tuneFlowerBushMat, 'LA28_Royal_Purple_Flowers', 1.0, 4.0));
       }
 
+      window.InfinityCampus?.assets(loadedMap,buildInstancedFromGLB,tuneBotanicalTreeMat,tuneFlowerBushMat);
       owState.step3Stats = {
         palms: 119,
         oaks: oakEntries.length,

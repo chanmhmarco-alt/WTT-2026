@@ -110,8 +110,9 @@
   <script src="./assets/openworld_la/maybach_controller.js?v=valley1"></script>
   <script src="./assets/openworld_la/la_post_fx.js?v=20261230s4"></script>
   <script src="./assets/openworld_la/la_fx_particles.js?v=20261230s4"></script>
-  <script src="./assets/openworld_la/ai_valley.js?v=1"></script>
-  <script src="./assets/openworld_la/la_openworld.js?v=valley1"></script>
+  <script src="./assets/openworld_la/infinity.js?v=hq1"></script>
+  <script src="./assets/openworld_la/ai_valley.js?v=hq1"></script>
+  <script src="./assets/openworld_la/la_openworld.js?v=hq1"></script>
   <script src="./assets/openworld_la/la_racing_mode.js?v=valley1"></script>
   <style>
     @import url('https://fonts.googleapis.com/css2?family=Inter:wght@500;700;900&family=Noto+Sans+TC:wght@500;700;900&family=Orbitron:wght@600;800;900&display=swap');
@@ -8301,7 +8302,7 @@
       const _groundFn = openWorld.surfaceHeight || openWorld.terrainHeight;
       ow.activePhotoSpot = null;
       if (openWorld.maybach.state.isDriving) {
-        openWorld.maybach.setTransform(spot.x, spot.z, spot.yaw, _groundFn);
+        openWorld.maybach.setTransform(spot.x, spot.z, spot.driveYaw ?? spot.yaw, _groundFn);
       } else {
         ow.walkX = spot.walkX;
         ow.walkZ = spot.walkZ;
@@ -8804,8 +8805,8 @@
       // 3. Update Camera (Photo Postcard Cam -> Driving 4-Cam -> Walk 360° Smooth Cam)
       if (skyline) {
         const h=window.AIValley.height(skyline.x);
-        camera.position.set(skyline.x+123*Math.sin(nowSec*.095),h+149,skyline.z+365);
-        camera.lookAt(skyline.x,h+[128,85,53,28,24,88,124,32,76,54][skyline.i],skyline.z-31);
+        camera.position.set(skyline.x+123*Math.sin(nowSec*.095),h+(skyline.i?149:108),skyline.z+(skyline.i?365:336));
+        camera.lookAt(skyline.x,h+[57,85,53,28,24,88,124,32,76,54][skyline.i],skyline.z-31);
       } else if (valleyView && window.AIValley?.activeShow) {
         camera.position.set(-3400+Math.sin(nowSec*.061)*68,64,553);
         camera.lookAt(-3400,98,189);
