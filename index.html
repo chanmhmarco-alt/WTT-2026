@@ -822,7 +822,7 @@
     <div id="celeb-count-num" class="font-sport text-7xl sm:text-8xl font-black text-amber-300 drop-shadow-[0_0_24px_rgba(251,191,36,0.9)] tracking-tight leading-none">1</div>
     <div id="celeb-count-sub" class="mt-1 px-3 py-0.5 rounded-full bg-black/70 border border-amber-400/60 text-xs font-black text-white tracking-widest uppercase">CHAMPION POSE</div>
   </div>
-
+  <button id="skip-salute" type="button" hidden style="position:fixed;bottom:6%;right:5%;z-index:90;background:#101a2dee;color:white;border:1px solid #ffffff66;border-radius:24px;padding:10px 18px">跳過 • SKIP ›</button>
   <div id="center-banner" class="fixed inset-x-0 top-10 z-20 flex flex-col items-center justify-center pointer-events-none transition-all duration-200 opacity-0 scale-95">
     <div id="banner-title" class="text-sm sm:text-xl font-black px-4 py-0.5 rounded-full bg-black/75 border border-orange-400/50 text-white shadow-xl">
       機會球！扣殺！
@@ -3936,6 +3936,57 @@
     };
     const _projV = new THREE.Vector3();
 
+    // Two reusable GPU batches. No particle objects allocated during a rally.
+    function courtBatch(count, palette) {
+      const mesh = new THREE.InstancedMesh(new THREE.PlaneGeometry(1,1),
+        new THREE.MeshBasicMaterial({side:THREE.DoubleSide,transparent:true,depthWrite:false}),count);
+      for (let i=0;i<count;i++) mesh.setColorAt(i,new THREE.Color(palette[i%palette.length]));
+      mesh.frustumCulled = mesh.visible = false;
+      scene.add(mesh);
+      return mesh;
+    }
+    const courtSparks = courtBatch(14,[0xffffff,0xb3e9ff,0xffde94]);
+    const goldRain = courtBatch(130,[0xffc245,0xffedaa,0xffffff,0xd79525]);
+    const fxPiece = new THREE.Object3D();
+    const hitOrigin = new THREE.Vector3();
+    let hitAge = 1, hitStrength = 1;
+
+    function updateCourtAccents(dt) {
+      const match = !state.explore.active && !state.openWorld.active;
+      hitAge += dt;
+      courtSparks.visible = match && state.gameState==='RALLY' && hitAge < .16;
+      if (courtSparks.visible) {
+        const u = hitAge/.16;
+        courtSparks.material.opacity = .82*(1-u);
+        courtSparks.count = hitStrength>1 ? 14 : 7;
+        for (let i=0;i<courtSparks.count;i++) {
+          const a=i*2.4, r=(.035+u*(.08+.05*hitStrength))*(1+.15*Math.sin(i));
+          fxPiece.position.set(r*Math.cos(a),r*Math.sin(a)-.045*u*u,.6*r*Math.sin(3*a)).add(hitOrigin);
+          fxPiece.rotation.set(0,a*.35,a);
+          fxPiece.scale.set(.027*(1-u),.004,1);
+          fxPiece.updateMatrix();
+          courtSparks.setMatrixAt(i,fxPiece.matrix);
+        }
+        courtSparks.instanceMatrix.needsUpdate = true;
+      }
+      const cc = state.celebrateCine;
+      goldRain.visible = match && state.gameState==='MATCH_CELEBRATE' && cc.active && cc.timer>.45;
+      if (!goldRain.visible) return;
+      const t = cc.timer-.45, actor = cc.won ? playerRig : wangRig;
+      goldRain.material.opacity = .88*smoothstep(t/.35)*smoothstep((cc.duration-cc.timer)/.45);
+      for (let i=0;i<goldRain.count;i++) {
+        const a = i*2.39996, drift=t*(1.5+i%4*.42)+a;
+        const y=3.65-((i*.61803+t*(.31+i%7*.025))%1)*3.62;
+        fxPiece.position.set(cc.startPos.x*.4+2.25*Math.cos(a)+.15*Math.sin(drift),y,
+          actor.pos.z-actor.facingZ*(.5+1.15*Math.abs(Math.sin(i*1.6))));
+        fxPiece.rotation.set(drift,a+t*3,drift*.8);
+        fxPiece.scale.set(.013,.037,1);
+        fxPiece.updateMatrix();
+        goldRain.setMatrixAt(i,fxPiece.matrix);
+      }
+      goldRain.instanceMatrix.needsUpdate = true;
+    }
+
     function triggerHitImpactFX(worldPos, powerLevel = 1) {
       // Project 3D ball contact point to 2D screen focal center
       let cx = 0.5, cy = 0.48;
@@ -3947,11 +3998,12 @@
         }
       }
       const p = THREE.MathUtils.clamp(powerLevel, 1, 3);
+      if (worldPos) { hitOrigin.copy(worldPos); hitAge = 0; hitStrength = p; }
       if (p >= 2) grandstand.triggerFlash(p >= 3 ? 6 : 3);
       // Camera shake & FOV kick scaled by hit power
-      const shakeAmt = p >= 3 ? 0.17 : (p === 2 ? 0.10 : 0.055);
+      const shakeAmt = p >= 3 ? .095 : (p===2 ? .046 : .012);
       state.camShake = Math.max(state.camShake || 0, shakeAmt);
-      impactFX.fovKick = Math.max(impactFX.fovKick, p >= 3 ? 3.8 : (p === 2 ? 2.2 : 1.1));
+      impactFX.fovKick = Math.max(impactFX.fovKick, p>=3 ? 2.4 : (p===2 ? 1.25 : .28));
       if (p >= 2) state.hitStopTimer = Math.max(state.hitStopTimer || 0, p >= 3 ? 0.038 : 0.022);
       impactFX.shakeRoll = (Math.random() < 0.5 ? -1 : 1) * (p >= 3 ? 0.024 : (p === 2 ? 0.013 : 0.006));
 
@@ -4934,7 +4986,44 @@
       return (ballX - rig.pos.x) * (rig.leftHanded ? -1 : 1) * rig.facingZ > margin;
     }
 
+    // Shared, handedness-independent weights for the reference celebration.
+    function salutePose(p) {
+      const ramp = (a,b) => smoothstep((p-a)/(b-a));
+      return {
+        spread: ramp(0,.18)*(1-ramp(.29,.43)),
+        point: ramp(.43,.52)*(1-ramp(.59,.69)),
+        lift: ramp(.67,.78)*(1-.16*ramp(.94,1)),
+        turn: ramp(0,.23)*(1-.65*ramp(.35,.52)),
+        breath: Math.sin(p*12.56)
+      };
+    }
+
+    function saluteArms(p, shoulder, out, forward, reach, free, wrist) {
+      const {spread,point,lift,breath} = salutePose(p);
+      const side = .22 + .71*spread + (free ? .37*point+.08*lift : 0);
+      const front = .16 + (free ? .50*point+.34*lift : 0);
+      const up = -.83 + .94*spread + (free ? 1.18*point+1.29*lift : 0);
+      wrist.copy(shoulder).addScaledVector(out,side*reach).addScaledVector(forward,front*reach);
+      wrist.y += reach*up + .008*breath;
+    }
+
+    const skipSalute = document.getElementById('skip-salute');
+    skipSalute.onclick = () => {
+      if (state.gameState === 'MATCH_CELEBRATE') state.celebrateCine.skip = true;
+    };
+
+    function championStride(cc, winner, dt) {
+      const u = smoothstep(cc.timer/1.65);
+      const x = cc.startPos.x * (1-.64*u);
+      const z = THREE.MathUtils.lerp(cc.startPos.z,-winner.facingZ*2.36,u);
+      const rate = dt > 0 ? 1/dt : 0;
+      winner.vel.set((x-winner.pos.x)*rate,0,(z-winner.pos.z)*rate);
+      winner.pos.set(x,0,z);
+    }
+
     function triggerSwingAnim(rig, type, impactPos, spinType = 'Topspin') {
+      rig.contactPending = false;
+      rig.contactRecovery = 0;
       rig.swingType = type;
       rig.serveSpinType = spinType;
       rig.headBumpThudPlayed = false;
@@ -4957,6 +5046,7 @@
         backhand: 0.40,
         flick: 0.44,
         celebrate_win_5s: 5.00,
+        point_nod: .92,
         celebrate_roar: 1.15,
         celebrate_sky: 1.35,
         react_headbump: 1.25,
@@ -4972,6 +5062,42 @@
       else if (type === 'react_headbump') setExpression(rig, 'frustrated');
       else if (type === 'react_wrysmile') setExpression(rig, 'wry');
       else setExpression(rig, 'focused');
+    }
+
+    function beginPlant(foot, ideal, speed, walking) {
+      foot.start.copy(foot.pos);
+      foot.target.copy(ideal);
+      foot.t = 0;
+      foot.duration = walking ? .235 : .145/(1+.36*speed);
+      foot.clearance = Math.min(.078,.023+.085*foot.start.distanceTo(ideal));
+    }
+
+    function advancePlant(foot, ideal, dt) {
+      const gap = Math.hypot(ideal.x-foot.pos.x,ideal.z-foot.pos.z);
+      // A reset can relocate a player between points. Never drag the old stance across court.
+      if (gap > 1.35) {
+        foot.pos.copy(ideal);
+        foot.t = 1;
+      } else if (gap > .42 && (foot.t >= 1 || foot.target.distanceTo(ideal) > .34)) {
+        beginPlant(foot,ideal,4,false);
+      }
+      if (foot.t >= 1) {
+        foot.pos.y = 0;
+        return;
+      }
+      foot.t = Math.min(1,foot.t+dt/(foot.duration || .12));
+      foot.pos.lerpVectors(foot.start,foot.target,smoothstep(foot.t));
+      foot.pos.y = Math.sin(Math.PI*foot.t)*(foot.clearance || .045);
+    }
+
+    // A successful return has already changed ball velocity. Enter its contact frame
+    // immediately, leaving missed swings and timed special shots on their full tracks.
+    const strokeContact = {forehand_counter:.42,forehand:.46,forehand_far:.54,backhand:.44,flick:.48};
+    function markRacketContact(rig) {
+      const phase = strokeContact[rig.swingType];
+      if (!phase || rig.swingTimer <= 0) return;
+      rig.swingTimer = rig.swingDuration*(1-phase);
+      rig.contactPending = true;
     }
 
     const _armDir = new THREE.Vector3();
@@ -5101,7 +5227,7 @@
       let p = 0;
       const inSwing = rig.swingTimer > 0;
       if (inSwing) {
-        rig.swingTimer = Math.max(0, rig.swingTimer - safeDt);
+        if (!rig.contactPending) rig.swingTimer = Math.max(0,rig.swingTimer-safeDt);
         p = 1 - rig.swingTimer / rig.swingDuration;
         if (rig.swingTimer <= 0) {
           rig.swingType = 'ready';
@@ -5662,55 +5788,26 @@
           backFootPitch = 0.34 * (1 - k);
         }
       } else if (rig.swingType === 'celebrate_win_5s') {
-        // AUTHENTIC WTT PRO 5.0s CHAMPIONSHIP CELEBRATION (natural across all 9 characters, zero armpit tear!)
-        if (rig.paddleGroup) rig.paddleGroup.visible = true;
-        if (p < 0.28) {
-          // Phase 1 (0.0-1.4s): Explosive "CHO-LE!" WTT power fist-pump & roar!
-          setExpression(rig, 'roar');
-          const u = p / 0.28;
-          const rise = easeOutCubic(Math.min(1, u / 0.45));
-          const pump = Math.sin(u * Math.PI * 3.0);
-          basePelY = THREE.MathUtils.lerp(0.73, 0.81, rise) + Math.abs(pump) * 0.018;
-          targetPelvisYaw = rig.baseYaw + 0.14 * sideYawSign * (1 - u * 0.4);
-          torsoTwist = -0.14 * sideYawSign * rise;
-          chestExtraTwist = -0.10 * sideYawSign * rise;
-          torsoPitch = THREE.MathUtils.lerp(0.14, -0.06, rise);
-          pelRollLocalZ = -0.04 * sideYawSign * rise;
-          stanceW = 0.54;
-          stanceStaggerZ = 0.16;
-          headPitchOverride = -0.14 * rise;
-        } else if (p < 0.62) {
-          // Phase 2 (1.4-3.1s): Confident stride to center + proud team-badge chest tap!
-          setExpression(rig, 'point_stare');
-          const u = (p - 0.28) / 0.34;
-          const k = easeInOutCubic(Math.min(1, u / 0.28));
-          const nod = Math.sin(u * Math.PI * 2.0) * 0.035;
-          basePelY = 0.81 + Math.sin(u * Math.PI * 2.0) * 0.010;
-          targetPelvisYaw = rig.baseYaw + THREE.MathUtils.lerp(0.08 * sideYawSign, 0.0, k);
-          torsoTwist = 0.06 * sideYawSign * k;
-          chestExtraTwist = 0.04 * sideYawSign * k;
-          torsoPitch = -0.02 + nod;
-          pelRollLocalZ = 0.015 * sideYawSign;
-          stanceW = 0.48;
-          stanceStaggerZ = 0.10;
-          headPitchOverride = -0.05 + nod * 0.8;
-        } else {
-          // Phase 3 (3.1-5.0s): Iconic WTT Champion paddle salute + composed camera nod!
-          setExpression(rig, 'cool_123');
-          const u = (p - 0.62) / 0.38;
-          const k = easeOutCubic(Math.min(1, u / 0.22));
-          const beat = Math.sin(u * Math.PI * 3.0);
-          basePelY = 0.82 + Math.abs(beat) * 0.012;
-          targetPelvisYaw = rig.baseYaw - 0.06 * sideYawSign * k;
-          torsoTwist = -0.06 * sideYawSign * k;
-          chestExtraTwist = -0.04 * sideYawSign * k;
-          torsoPitch = -0.04 + beat * 0.025;
-          pelRollLocalZ = -0.02 * sideYawSign * k;
-          stanceW = 0.50;
-          stanceStaggerZ = 0.12;
-          headPitchOverride = -0.07 + beat * 0.03;
-        }
-      } else if (rig.swingType === 'celebrate_roar') {
+          const pose = salutePose(p);
+          setExpression(rig, pose.spread > .6 ? 'roar' : 'point_stare');
+          const rise = smoothstep(p/.15);
+          basePelY = .73+.084*rise+.006*pose.breath;
+          targetPelvisYaw = rig.baseYaw + sideYawSign*(.48*pose.turn-.12*pose.point);
+          torsoTwist = sideYawSign*(.13*pose.turn-.19*pose.point);
+          chestExtraTwist = -.09*sideYawSign*pose.point;
+          torsoPitch = .13-.17*rise+.017*pose.breath;
+          pelRollLocalZ = .035*sideYawSign*(pose.point-pose.turn);
+          stanceW = .48-.14*pose.turn;
+          stanceStaggerZ = .11-.06*pose.turn;
+          headPitchOverride = -.06-.08*pose.point+.055*Math.sin(p*32)*pose.lift;
+        } else if (rig.swingType === 'point_nod') {
+          const settle = Math.sin(Math.PI*p);
+          basePelY = .68+.10*settle;
+          torsoPitch = .5-.35*settle;
+          headYawOverride = 0;
+          headPitchOverride = .17*Math.sin(Math.PI*smoothstep((p-.12)/.44));
+          stanceW = .8-.21*settle;
+        } else if (rig.swingType === 'celebrate_roar') {
         const u = Math.sin(Math.min(1, p * 1.15) * Math.PI);
         basePelY = 0.62 + PEL_Y_ADD - 0.08 * u;
         targetPelvisYaw = rig.baseYaw + 0.28 * sideYawSign * u;
@@ -5719,8 +5816,8 @@
         headPitchOverride = -0.22 * u;
         headYawOverride = 0;
       } else if (rig.swingType === 'celebrate_sky') {
-        const hop = Math.abs(Math.sin(p * Math.PI * 2)) * 0.11;
-        basePelY = 0.72 + PEL_Y_ADD + hop;
+          const rise = Math.sin(Math.PI*p);
+          basePelY = .74+.09*rise;
         torsoPitch = -0.06;
         stanceW = 0.46;
         headPitchOverride = -0.18;
@@ -5798,6 +5895,7 @@
       const lDist = rig.anatLeftFoot.pos.distanceTo(idealAL);
       const rDist = rig.anatRightFoot.pos.distanceTo(idealAR);
 
+      if (rig.exploreMode) {
       // Allow natural overlapping stride once lead foot passes 42% of its arc
       if (rig.anatLeftFoot.t >= 1 && rig.anatRightFoot.t >= 0.42 && lDist > stepThresh && (lDist >= rDist || rig.anatRightFoot.t < 1)) {
         rig.anatLeftFoot.start.copy(rig.anatLeftFoot.pos); rig.anatLeftFoot.target.copy(idealAL); rig.anatLeftFoot.t = 0;
@@ -5828,6 +5926,19 @@
           f.target.copy(ideal);
         }
       });
+      } else {
+        const left = rig.anatLeftFoot, right = rig.anatRightFoot;
+        const walking = rig.swingType === 'celebrate_win_5s';
+        const threshold = walking ? .135 : stepThresh + Math.min(.10,moveSpeed*.025);
+        const leadLeft = lDist + (rig.vel.x*cosY-rig.vel.z*sinY)*.045 >= rDist;
+        const overlap = moveSpeed > 2.3 ? .53 : .91;
+        const canL = left.t>=1 && right.t>=overlap && lDist>threshold;
+        const canR = right.t>=1 && left.t>=overlap && rDist>threshold;
+        if (canL && (!canR || leadLeft)) beginPlant(left,idealAL,moveSpeed,walking);
+        else if (canR) beginPlant(right,idealAR,moveSpeed,walking);
+        advancePlant(left,idealAL,safeDt);
+        advancePlant(right,idealAR,safeDt);
+      }
 
       let splitHopY = 0;
       if (rig.splitStepTimer > 0) {
@@ -6023,7 +6134,20 @@
         playWrist.copy(playSh).addScaledVector(playW, 0.48).addScaledVector(fwdW, -0.32).add(new THREE.Vector3(0, -0.36, 0));
         offWrist.copy(offSh).addScaledVector(fwdW, 0.46).addScaledVector(playW, 0.14).add(new THREE.Vector3(0, -0.06, 0));
       }
-
+      // Prepare through the incoming flight, before the user commits to a shot.
+      if (isAthleticReady && !rig.exploreMode && state.gameState === 'RALLY' && state.ball.active) {
+        const ball = state.ball;
+        const closing = -ball.vel.z*fz;
+        const eta = (ball.pos.z-rig.pos.z)*fz/Math.max(.01,closing);
+        if (closing > .5 && eta > 0 && eta < .42) {
+          const load = smoothstep((.42-eta)/.28);
+          const bh = isBallOnBackhandSide(rig,ball.pos.x+ball.vel.x*eta);
+          playWrist.addScaledVector(playW,(bh ? -.29 : .23)*load)
+            .addScaledVector(fwdW,(bh ? .02 : -.32)*load);
+          playWrist.y -= load*(bh ? .09 : .14);
+          offWrist.addScaledVector(offW,.15*load).addScaledVector(fwdW,.09*load);
+        }
+      }
       if (rig.swingType === 'serve_1500') {
         const spf = getServeProfile(rig);
         const tSec = p * SERVE_ANIM_DURATION;
@@ -6311,40 +6435,19 @@
           playWrist.lerpVectors(bhFinishPos, readyPos, k);
         }
       } else if (rig.swingType === 'celebrate_win_5s') {
-        // AUTHENTIC WTT PRO 5.0s CELEBRATION ARMS (compact, heroic, zero extreme overhead armpit tearing!)
-        const playRelaxed = playSh.clone().addScaledVector(playW, 0.14).addScaledVector(fwdW, 0.14).add(new THREE.Vector3(0, -0.32, 0));
-        const offRelaxed  = offSh.clone().addScaledVector(offW,  0.12).addScaledVector(fwdW, 0.12).add(new THREE.Vector3(0, -0.34, 0));
-        // Phase 1 (0.00-0.30): CHO-LE! Free-hand power fist pump across upper chest + playing paddle clenched up near chest!
-        const p1Beat = Math.sin(Math.min(1, p / 0.30) * Math.PI * 3.0) * 0.042;
-        const offChole  = offSh.clone().addScaledVector(offW, 0.04).addScaledVector(fwdW, 0.28).add(new THREE.Vector3(0, -0.08 + p1Beat, 0));
-        const playChole = playSh.clone().addScaledVector(playW, 0.14).addScaledVector(fwdW, 0.26).add(new THREE.Vector3(0, -0.10 - p1Beat * 0.5, 0));
-        // Phase 2 (0.30-0.64): Proud chest / team-badge tap with free hand + paddle held proudly at chest-side!
-        const p2Tap = Math.abs(Math.sin(Math.max(0, (p - 0.35) / 0.29) * Math.PI * 2.0)) * 0.036;
-        const offBadge  = offSh.clone().addScaledVector(playW, 0.14).addScaledVector(fwdW, 0.19 + p2Tap).add(new THREE.Vector3(0, -0.14, 0));
-        const playBadge = playSh.clone().addScaledVector(playW, 0.16).addScaledVector(fwdW, 0.22).add(new THREE.Vector3(0, -0.20, 0));
-        // Phase 3 (0.64-1.00): Iconic WTT Champion bent-elbow paddle salute (shoulder height!) + clenched waist fist!
-        const p3Pulse = Math.abs(Math.sin(Math.max(0, (p - 0.64) / 0.36) * Math.PI * 3.0)) * 0.030;
-        const playSalute = playSh.clone().addScaledVector(playW, 0.22).addScaledVector(fwdW, 0.24).add(new THREE.Vector3(0, 0.04 + p3Pulse, 0));
-        const offSalute  = offSh.clone().addScaledVector(offW, 0.10).addScaledVector(fwdW, 0.22).add(new THREE.Vector3(0, -0.22 + p3Pulse * 0.4, 0));
-
-        if (p < 0.30) {
-          const k = easeOutCubic(Math.min(1, p / 0.07));
-          playWrist.lerpVectors(playRelaxed, playChole, k);
-          offWrist.lerpVectors(offRelaxed, offChole, k);
-          wristCock = 0.28 * k;
-        } else if (p < 0.64) {
-          const k = easeInOutCubic(Math.min(1, (p - 0.30) / 0.09));
-          playWrist.lerpVectors(playChole, playBadge, k);
-          offWrist.lerpVectors(offChole, offBadge, k);
-          wristCock = 0.16;
-        } else {
-          const k = easeOutCubic(Math.min(1, (p - 0.64) / 0.09));
-          playWrist.lerpVectors(playBadge, playSalute, k);
-          offWrist.lerpVectors(offBadge, offSalute, k);
-          wristCock = 0.32 * k;
-          forearmRoll = -0.20 * playLocalX * k;
-        }
-      } else if (rig.swingType === 'celebrate_roar') {
+          const leftReach = vis.L_UARM + vis.L_FARM;
+          const rightReach = (vis.R_UARM || vis.L_UARM) + (vis.R_FARM || vis.L_FARM);
+          saluteArms(p, playSh, playW, fwdW, rig.leftHanded ? leftReach : rightReach, false, playWrist);
+          saluteArms(p, offSh, offW, fwdW, rig.leftHanded ? rightReach : leftReach, true, offWrist);
+          wristCock = .12 + .16*salutePose(p).spread;
+          forearmRoll = -.21*playLocalX;
+        } else if (rig.swingType === 'point_nod') {
+          const pull = Math.sin(Math.PI*smoothstep(p/.82));
+          playWrist.addScaledVector(fwdW,-.14*pull);
+          playWrist.y -= .12*pull;
+          offWrist.addScaledVector(offW,.06*pull).addScaledVector(fwdW,-.11*pull);
+          offWrist.y += .08*pull;
+        } else if (rig.swingType === 'celebrate_roar') {
         const u = Math.sin(Math.min(1, p * 1.15) * Math.PI);
         const pump = Math.sin(p * Math.PI * 4) * 0.045;
         playWrist.copy(playSh).addScaledVector(playW, 0.12).addScaledVector(fwdW, 0.24).add(new THREE.Vector3(0, -0.12 + pump, 0));
@@ -6403,7 +6506,11 @@
           bladeClose = THREE.MathUtils.clamp(bladeClose + jy * 0.35, -0.85, 0.85);
         }
       }
-
+      // Aim the centre of the rubber, allowing for handle and blade length.
+      if (rig.contactPending) {
+        playWrist.copy(rig.impactTarget).addScaledVector(
+          _armDir.subVectors(rig.impactTarget,playSh).normalize(),-.185);
+      }
       const isBhRip = rig.swingType === 'bh_rapid_rip_2s';
       const isBhFlick = isBhRip || rig.swingType === 'flick';
       const isBhDrive = rig.swingType === 'backhand';
@@ -6470,7 +6577,8 @@
       } else {
         const isServeStrike = isServe15 && p >= 0.50 && p <= 0.78;
         const isStrikePhase = isServeStrike || (inSwing && !isServe15 && p >= 0.12 && p <= 0.72);
-        const relAlpha  = 1 - Math.exp(-(isStrikePhase ? 76 : (inSwing ? 54 : 38)) * safeDt);
+        const armRate = rig.contactRecovery>0 ? 18 : isStrikePhase ? 76 : inSwing ? 54 : 38;
+        const relAlpha = rig.contactPending ? 1 : 1-Math.exp(-armRate*safeDt);
         const poleAlpha = 1 - Math.exp(-(isStrikePhase ? 46 : 32) * safeDt);
         rig.playRelWristSmooth.lerp(playRelTarget, relAlpha);
         rig.offRelWristSmooth.lerp(offRelTarget, relAlpha);
@@ -6488,7 +6596,31 @@
       const playFArm = rig.leftHanded ? vis.L_FARM : (vis.R_FARM || vis.L_FARM);
       const offUArm  = rig.leftHanded ? (vis.R_UARM || vis.L_UARM) : vis.L_UARM;
       const offFArm  = rig.leftHanded ? (vis.R_FARM || vis.L_FARM) : vis.L_FARM;
-      const playArmIK = solveTwoBoneIK(playSh, rig.playWristSmooth, playUArm, playFArm, rig.playPoleSmooth);
+      let playArmIK = solveTwoBoneIK(playSh, rig.playWristSmooth, playUArm, playFArm, rig.playPoleSmooth);
+      if (rig.contactPending) {
+        // The wrist is 44 mm behind the handle origin. The rubber centre
+        // is another 155 mm away. Fold the wrist for cramped body returns.
+        const fore = playFArm+.044, blade = .155;
+        const distance = playSh.distanceTo(rig.impactTarget);
+        const span = THREE.MathUtils.clamp(distance+playUArm-.012,
+          Math.hypot(fore,blade),fore+blade);
+        const contact = solveTwoBoneIK(playSh,rig.impactTarget,playUArm,span,rig.playPoleSmooth);
+        const axis = contact.endPos.clone().sub(contact.midPos).normalize();
+        const bend = rig.playPoleSmooth.clone().addScaledVector(axis,-rig.playPoleSmooth.dot(axis));
+        if (bend.lengthSq()<1e-8) {
+          bend.set(Math.abs(axis.y)>.9 ? 1 : 0,Math.abs(axis.y)>.9 ? 0 : 1,0);
+          bend.addScaledVector(axis,-axis.dot(bend));
+        }
+        const along = THREE.MathUtils.clamp((fore*fore+span*span-blade*blade)/(2*span),0,fore);
+        const handle = contact.midPos.clone().addScaledVector(axis,along)
+          .addScaledVector(bend.normalize(),Math.sqrt(Math.max(0,fore*fore-along*along)));
+        const wrist = contact.midPos.clone().lerp(handle,playFArm/fore);
+        playArmIK = {midPos:contact.midPos,endPos:wrist};
+        rig.playWristSmooth.copy(wrist);
+        rig.playRelWristSmooth.subVectors(wrist,playSh);
+        rig.strikeRotation = new THREE.Quaternion().setFromUnitVectors(
+          handle.clone().sub(contact.midPos).normalize(),contact.endPos.clone().sub(handle).normalize());
+      }
       const offArmIK  = solveTwoBoneIK(offSh,  rig.offWristSmooth,  offUArm,  offFArm,  rig.offPoleSmooth);
       rig.offHandWorldPos.copy(offArmIK.endPos);
 
@@ -6524,17 +6656,25 @@
         if (_armSide.lengthSq() < 0.0001) _armSide.set(1, 0, 0);
         _armSide.normalize();
         _armFwd.crossVectors(_armDir, _armSide).normalize();
-        _paddleMat4.makeBasis(_armSide, _armDir, _armFwd);
+        // Three.js requires a right-handed rotation basis. Keep the blade normal.
+        _paddleMat4.makeBasis(_armSide.negate(), _armDir, _armFwd);
         _paddleQuat.setFromRotationMatrix(_paddleMat4);
-        _wristEuler.set(bladeClose * 0.50 * fz, forearmRoll, wristCock * playLocalX, 'YXZ');
+        const articulation = rig.contactPending ? 0 : 1-smoothstep((rig.contactRecovery || 0)/.085);
+        _wristEuler.set(bladeClose*.50*fz*articulation,forearmRoll,wristCock*playLocalX*articulation,'YXZ');
         _wristQuat.setFromEuler(_wristEuler);
         rig.paddleGroup.quaternion.copy(_paddleQuat).multiply(_wristQuat);
+        if (articulation<1 && rig.strikeRotation) {
+          _wristQuat.identity().slerp(rig.strikeRotation,1-articulation);
+          rig.paddleGroup.quaternion.premultiply(_wristQuat);
+        }
         rig.paddleGroup.position.copy(handWorldPos).addScaledVector(_armDir, 0.044);
       } else {
         rig.paddleGroup.position.copy(handWorldPos);
       }
 
-      // CONTINUOUS 3D BUFFERGEOMETRY PADDLE MOTION-BLUR RIBBON
+      if (rig.contactPending) rig.contactRecovery = .085;
+      else rig.contactRecovery = Math.max(0,(rig.contactRecovery || 0)-safeDt);
+      rig.contactPending = false;
       _bladeBaseW.set(0, 0.08, 0).applyQuaternion(rig.paddleGroup.quaternion).add(rig.paddleGroup.position);
       _bladeTipW.set(0, 0.23, 0).applyQuaternion(rig.paddleGroup.quaternion).add(rig.paddleGroup.position);
       updatePaddleRibbon(rig.paddleRibbon, showPaddleRibbon && dt > 0, _bladeBaseW, _bladeTipW, paddleRibbonColor);
@@ -8591,6 +8731,8 @@
       document.getElementById('result-modal').classList.add('hidden');
       const toBtn = document.getElementById('btn-timeout');
       if (toBtn) toBtn.classList.add('hidden');
+      skipSalute.hidden = true;
+      state.celebrateCine.active = false;
       const chud = document.getElementById('celeb-count-hud');
       if (chud) { chud.classList.add('hidden'); chud.classList.remove('flex'); }
       document.getElementById('top-left-hud').classList.remove('hidden');
@@ -8697,6 +8839,8 @@
         const el = document.getElementById(id);
         if (el) el.style.visibility = '';
       });
+      playerRig.contactPending = wangRig.contactPending = false;
+      playerRig.swingType = wangRig.swingType = 'ready';
       playerRig.swingTimer = 0; wangRig.swingTimer = 0;
       state.input.bufferedSwing = null;
       updateIncomingSpinCue(false);
@@ -9171,6 +9315,7 @@
           showBanner(posEval.zone === 'STRETCHED' || posEval.zone === 'FAR' ? '⚠️ 站位偏遠！回球偏高！' : '⚠️ 時機偏差！質量偏弱！', '對手隨時側身搶攻，快回位防守！', 1.05);
         }
       }
+      markRacketContact(playerRig);
       state.ball.vel.copy(sol.vel);
       state.ball.omega.copy(sol.omega);
       state.ball.spinType = spinType;
@@ -9502,6 +9647,7 @@
         ? 1.92
         : spinScale * (isBoss ? 1.38 : (isLegend ? 1.15 : 1.0));
       const sol = solveShotVelocity(state.ball.pos, tx, tz, spinType, effFlight, effSpin, isBossUltShot ? 0 : extraArc);
+      if (!isBossUltShot) markRacketContact(wangRig);
       state.ball.vel.copy(sol.vel);
       state.ball.omega.copy(sol.omega);
       state.ball.spinType = spinType;
@@ -9526,14 +9672,14 @@
       grandstand.onPointWin(winnerId);
       if (winnerId === 1) {
         m.p1Pts += 1; m.p1Momentum = Math.min(100, m.p1Momentum + 15);
-        triggerSwingAnim(playerRig, 'celebrate_roar', null);
+        triggerSwingAnim(playerRig, m.rallyHits>=6 || m.p1Pts>=9 ? 'celebrate_roar' : m.rallyHits>=4 ? 'celebrate_sky' : 'point_nod', null);
         sfx.playCrowd();
         grandstand.cheer(m.rallyHits >= 5 ? 1.15 : 0.9);
 
         if (m.wangMissedError || reason.includes('下網') || reason.includes('出界') || (m.p1Pts >= 9 && Math.random() < 0.55)) {
-          wangRig.pos.set(THREE.MathUtils.clamp(wangRig.pos.x, -0.55, 0.55), 0, -1.62);
-          triggerSwingAnim(wangRig, 'react_headbump', null);
-          showWangBubble('😤 懊惱撞球台！', 1.45);
+          // Keep the losing player at the rally position for a continuous camera cut.
+          triggerSwingAnim(wangRig, 'react_wrysmile', null);
+          showWangBubble('再來！', 1.1);
         } else if (m.lastPointLucky || Math.random() < 0.65) {
           triggerSwingAnim(wangRig, 'react_wrysmile', null);
           showWangBubble('😅 苦笑搖頭...', 1.45);
@@ -9545,7 +9691,9 @@
       } else {
         m.p2Pts += 1;
         grandstand.cheer(0.55);
-        if (m.rallyHits >= 4 || m.p2Pts >= 9 || Math.random() < 0.65) {
+        if (m.rallyHits<4 && m.p2Pts<9) {
+          triggerSwingAnim(wangRig,'point_nod',null);
+        } else if (m.rallyHits>=6 || m.p2Pts>=9) {
           triggerSwingAnim(wangRig, 'celebrate_roar', null);
           showWangBubble('🔥 握拳怒吼：CHO!!', 1.4);
         } else {
@@ -9660,31 +9808,36 @@
       saveProgress(); updateStatsUI();
       commentary.onMatchEnd(won);
       sfx.playChime(won);
-      if (won) {
-        state.gameState = 'MATCH_CELEBRATE';
+      const winnerRig = won ? playerRig : wangRig;
+      const loserRig = won ? wangRig : playerRig;
+      state.input.bufferedSwing = null;
+      state.hitStopTimer = state.slowMoTimer = 0;
+      state.focusActive = false;
+      state.celebrateCine.skip = false;
+      skipSalute.hidden = false;
+      playerRig.vel.set(0,0,0);
+      wangRig.vel.set(0,0,0);
+      m.wangVelX = m.wangVelZ = 0;
+      state.wangBubbleTimer = 0;
+      document.getElementById('wang-reaction-bubble').classList.add('opacity-0');
+      state.gameState = 'MATCH_CELEBRATE';
         state.celebrateCine.active = true;
-        state.celebrateCine.won = true;
+      state.celebrateCine.won = won;
         state.celebrateCine.timer = 0;
         state.celebrateCine.duration = 5.0;
         state.celebrateCine.pendingGain = gain;
         state.celebrateCine.pendingCash = cashGain;
-        state.celebrateCine.startPos.copy(playerRig.pos);
+      state.celebrateCine.startPos.copy(winnerRig.pos);
         document.getElementById('match-action-bar').classList.add('hidden');
         document.getElementById('touch-joystick-wrap').classList.add('hidden');
-        triggerSwingAnim(playerRig, 'celebrate_win_5s', null);
-        triggerSwingAnim(wangRig, 'react_wrysmile', null);
-        showWangBubble('😅 苦笑致意，下場再戰！', 3.5);
-        const venueLabel = grandstand.getActiveVenue() === 'la28' ? 'LA28 奧運總決賽' : 'WTT 香港總決賽';
-        showBanner('🏆 冠軍誕生！', `${state.playerName} ${m.p1Sets}-${m.p2Sets} 奪冠！(評級 ${rep.grade} • 獎金 +${formatCash(cashGain)})`, 4.8);
+      triggerSwingAnim(winnerRig, 'celebrate_win_5s', null);
+      triggerSwingAnim(loserRig, 'react_wrysmile', null);
+      showBanner('🏆 全場完 • FINAL', (won ? state.playerName : state.aiName) + ' • ' + m.p1Sets + '–' + m.p2Sets, 1.15);
         grandstand.cheer(1.2);
         grandstand.setOvation(true);
         grandstand.triggerWave();
         sfx.playCrowdRoar(1.0);
-      } else {
-        triggerSwingAnim(wangRig, 'celebrate_win_5s', null);
-        showWangBubble('🏆 霸氣奪勝！', 3.2);
-        openResultModal(false, gain, cashGain);
-      }
+
     }
 
     // =========================================================================
@@ -10527,7 +10680,7 @@
           timingOuterRing, pocketFloorRing, applyGameplaySettingsUI
         };
       }
-
+      updateCourtAccents(state.isPaused ? 0 : dt);
       if (state.openWorld.active) {
         updateOpenWorldFrame(dt, nowSec);
         return;
@@ -10723,7 +10876,10 @@
       const pAccel = 1 - Math.exp(-sdt * ((pVx || pVz) ? 18 * pPhys.accelMul * turboMul : 24));
       playerRig.vel.x = lockPlayerServe ? 0 : THREE.MathUtils.lerp(playerRig.vel.x, pVx, pAccel);
       playerRig.vel.z = lockPlayerServe ? 0 : THREE.MathUtils.lerp(playerRig.vel.z, pVz, pAccel);
-      if (!state.skillCine.active) {
+      if (state.gameState === 'MATCH_CELEBRATE') {
+        if (state.celebrateCine.won && !state.isPaused) championStride(state.celebrateCine,playerRig,dt);
+        else playerRig.vel.set(0,0,0);
+      } else if (!state.skillCine.active) {
         playerRig.pos.x = THREE.MathUtils.clamp(playerRig.pos.x + playerRig.vel.x * sdt, isServeP ? -0.66 : -1.65, isServeP ? 0.66 : 1.65);
         playerRig.pos.z = THREE.MathUtils.clamp(playerRig.pos.z + playerRig.vel.z * sdt, isServeP ? 1.68 : 1.44, isServeP ? 1.92 : 2.95);
       }
@@ -10772,7 +10928,10 @@
       } else {
         m.wangVelX *= 0.85; m.wangVelZ *= 0.85;
       }
-      wangRig.vel.set(m.wangVelX, 0, m.wangVelZ);
+      if (state.gameState === 'MATCH_CELEBRATE') {
+        if (!state.celebrateCine.won && !state.isPaused) championStride(state.celebrateCine,wangRig,dt);
+        else wangRig.vel.set(0,0,0);
+      } else wangRig.vel.set(m.wangVelX, 0, m.wangVelZ);
       updateBiomechanicalRig(wangRig, sdt, nowSec);
       updateCourtDust(sdt);
 
@@ -10836,33 +10995,27 @@
           if (_ab) _ab.style.visibility = 'hidden';
           if (_tj) _tj.style.visibility = 'hidden';
           if (_hb) _hb.style.visibility = 'hidden';
-          // Phase 1 (0.00-1.40s): Confident stride to DEAD CENTER court during CHO-LE fist-pump!
-          if (cc.timer < 1.40) {
-            const u = easeOutCubic(cc.timer / 1.40);
-            playerRig.pos.x = THREE.MathUtils.lerp(cc.startPos.x, 0.0, u);
-            playerRig.pos.z = THREE.MathUtils.lerp(cc.startPos.z, 1.80, u);
-            playerRig.vel.set(0, 0, 0);
-          }
-          // Drive sleek WTT Champion Broadcast Badge synced to CHO-LE -> Badge Tap -> Paddle Salute!
+          if ((cc.timer >= .86 && cc.timer-dt < .86) || (cc.timer >= 3.76 && cc.timer-dt < 3.76)) grandstand.triggerFlash(4);
           const hud = document.getElementById('celeb-count-hud');
           const numEl = document.getElementById('celeb-count-num');
           const subEl = document.getElementById('celeb-count-sub');
           if (hud && numEl && subEl) {
-            const champName = (playerRig.shortName || playerRig.name || 'CHAMPION').toUpperCase();
-            if (cc.timer >= 0.20 && cc.timer < 1.50) {
-              hud.classList.remove('hidden'); hud.classList.add('flex');
-              numEl.textContent = '🔥'; subEl.textContent = 'CHO-LE! • MATCH POINT';
-            } else if (cc.timer >= 1.50 && cc.timer < 3.20) {
-              hud.classList.remove('hidden'); hud.classList.add('flex');
-              numEl.textContent = '🏆'; subEl.textContent = `${champName} • WINNER`;
-            } else if (cc.timer >= 3.20 && cc.timer < 5.00) {
-              hud.classList.remove('hidden'); hud.classList.add('flex');
-              numEl.textContent = '👑'; subEl.textContent = 'WTT HK CHAMPION!';
-            } else {
-              hud.classList.add('hidden'); hud.classList.remove('flex');
-            }
+            const name = cc.won ? state.playerName : state.aiName;
+            hud.classList.toggle('hidden',cc.timer < 1.35);
+            hud.classList.toggle('flex',cc.timer >= 1.35);
+            numEl.textContent = '🏆';
+            subEl.textContent = name + ' • WINNER';
           }
-          if (cc.timer >= cc.duration) {
+          if (cc.skip || cc.timer >= cc.duration) {
+            skipSalute.hidden = true;
+            grandstand.setOvation(false);
+            for (const actor of [playerRig,wangRig]) {
+              actor.vel.set(0,0,0);
+              actor.swingTimer = 0;
+              actor.swingType = 'ready';
+              setExpression(actor,'focused');
+            }
+            goldRain.visible = false;
             cc.active = false;
             if (hud) { hud.classList.add('hidden'); hud.classList.remove('flex'); }
             if (_ab) _ab.style.visibility = '';
@@ -11014,41 +11167,14 @@
       const isPortrait = camera.aspect < 1;
       const cineCamEnd = state.skillCine.mode === 'bh_rapid_rip_2s' ? 1.55 : 2.25;
       if (state.gameState === 'MATCH_CELEBRATE' && state.celebrateCine.active) {
-        // WTT BROADCAST VICTORY HERO CAMERA: waist-up framing with gentle hero push-in & subtle arc!
         const cc = state.celebrateCine;
-        const p = playerRig.pos;
-        const sideSign = playerRig.leftHanded ? -1 : 1;
-        if (cc.timer < 1.40) {
-          // Phase 1: Medium-wide hero shot framing the explosive CHO-LE fist-pump!
-          const u = easeInOutCubic(cc.timer / 1.40);
-          const camPos = new THREE.Vector3(
-            p.x - sideSign * THREE.MathUtils.lerp(0.28, 0.14, u),
-            THREE.MathUtils.lerp(1.42, 1.36, u),
-            p.z - THREE.MathUtils.lerp(2.25, 1.88, u)
-          );
-          camera.position.lerp(camPos, Math.min(1, dt * 8));
-          camera.lookAt(p.x, 1.24, p.z);
-        } else if (cc.timer < 3.15) {
-          // Phase 2: Smooth center-front push-in framing proud chest/badge tap & eye contact!
-          const u = easeInOutCubic(Math.min(1, (cc.timer - 1.40) / 0.85));
-          const camPos = new THREE.Vector3(
-            p.x + sideSign * THREE.MathUtils.lerp(-0.14, 0.14, u),
-            1.36,
-            p.z - THREE.MathUtils.lerp(1.88, 1.66, u)
-          );
-          camera.position.lerp(camPos, Math.min(1, dt * 7));
-          camera.lookAt(p.x, 1.28, p.z);
-        } else {
-          // Phase 3: Iconic WTT Champion waist-up paddle salute hero shot!
-          const u = easeInOutCubic(Math.min(1, (cc.timer - 3.15) / 0.70));
-          const camPos = new THREE.Vector3(
-            p.x + sideSign * THREE.MathUtils.lerp(0.14, 0.24, u),
-            THREE.MathUtils.lerp(1.36, 1.38, u),
-            p.z - THREE.MathUtils.lerp(1.66, 1.72, u)
-          );
-          camera.position.lerp(camPos, Math.min(1, dt * 7));
-          camera.lookAt(p.x, 1.26, p.z);
-        }
+        const actor = cc.won ? playerRig : wangRig;
+        const push = smoothstep((cc.timer-1.35)/1.1);
+        const arc = (actor.leftHanded ? -1 : 1)*(.33-.62*smoothstep(cc.timer/4.6));
+        const distance = (3.08-1.19*push)*Math.max(1,1.02/camera.aspect);
+        const pos = actor.pos;
+        camera.position.set(pos.x + arc*actor.facingZ,1.53+.13*(1-push),pos.z+actor.facingZ*distance);
+        camera.lookAt(pos.x,1.02+.29*push,pos.z);
       } else if (timeoutCine.active) {
         // Tactical Coach Timeout side-angle huddle camera!
         const p = playerRig.pos;
@@ -11139,7 +11265,7 @@
         state.camShake *= Math.pow(0.82, 60 * dt);
         impactFX.shakeRoll *= Math.pow(0.78, 60 * dt);
       }
-      const baseFov = state.cameraMode === 'wii' ? THREE.MathUtils.clamp(2 * Math.atan(0.38 / camera.aspect) * 180 / Math.PI, 56, 94) : 46;
+      const baseFov = state.gameState === 'MATCH_CELEBRATE' ? 46 : state.cameraMode === 'wii' ? THREE.MathUtils.clamp(2 * Math.atan(0.38 / camera.aspect) * 180 / Math.PI, 56, 94) : 46;
       const targetFov = baseFov + (impactFX.fovKick > 0.02 ? impactFX.fovKick : 0);
       if (Math.abs(camera.fov - targetFov) > 0.05) {
         camera.fov = targetFov;
