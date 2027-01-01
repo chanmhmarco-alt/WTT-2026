@@ -481,7 +481,7 @@
         const colHex = isStart ? 0xfacc15 : (level.mode === 'time_interval' ? 0x22d3ee : 0x38bdf8);
 
         const grp = new THREE.Group();
-        grp.position.set(s.x, 0.12, s.z);
+        grp.position.set(s.x, 0.12 + (window.AIValley?.height(s.x)||0), s.z);
         grp.rotation.y = s.yaw;
 
         const frameMat = new THREE.MeshStandardMaterial({
@@ -603,7 +603,7 @@
         const startDist = 14 + idx * 7.5; // Staggered starting grid right ahead of player!
         const s0 = path.sampleAtDist(startDist);
         const lane = laneSlots[idx % laneSlots.length];
-        wrap.position.set(s0.x + s0.rx * lane, 0.11, s0.z + s0.rz * lane);
+        wrap.position.set(s0.x + s0.rx * lane, 0.11 + (window.AIValley?.height(s0.x)||0), s0.z + s0.rz * lane);
         wrap.rotation.y = s0.yaw;
 
         st.rivals.push({
@@ -878,7 +878,7 @@
 
       // Animate glowing neon chevrons & rotating nitro bottles
       for (let i = 0; i < st.chevrons.length; i++) {
-        st.chevrons[i].position.y = 3.55 + Math.sin(nowSec * 5.0 + i * 0.9) * 0.28;
+        st.chevrons[i].position.y = 3.55 + (window.AIValley?.height(st.chevrons[i].position.x)||0) + Math.sin(nowSec * 5.0 + i * 0.9) * 0.28;
       }
       for (let i = 0; i < st.bottles.length; i++) {
         const b = st.bottles[i];
@@ -887,7 +887,7 @@
           if (b.respawnTimer <= 0) b.group.visible = true;
         } else {
           b.group.rotation.y += cdt * 2.8;
-          b.group.position.y = 1.15 + Math.sin(nowSec * 4.2 + i) * 0.16;
+          b.group.position.y = 1.15 + (window.AIValley?.height(b.group.position.x)||0) + Math.sin(nowSec * 4.2 + i) * 0.16;
         }
       }
 
