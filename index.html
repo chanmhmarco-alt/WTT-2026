@@ -5098,40 +5098,126 @@
       return (ballX - rig.pos.x) * (rig.leftHanded ? -1 : 1) * rig.facingZ > margin;
     }
 
-    // Shared, handedness-independent weights for the reference celebration.
+    // Reference time zero is the end of the rally (about 2.55s into the clip).
+    const SALUTE_SECONDS = 6.25;
     function salutePose(p) {
-      const ramp = (a,b) => smoothstep((p-a)/(b-a));
+      const t = SALUTE_SECONDS*p;
+      const fade = (a,b) => smoothstep((t-a)/(b-a));
+      const beat = (a,b,c,d) => fade(a,b)*(1-fade(c,d));
       return {
-        spread: ramp(0,.18)*(1-ramp(.29,.43)),
-        point: ramp(.43,.52)*(1-ramp(.59,.69)),
-        lift: ramp(.67,.78)*(1-.16*ramp(.94,1)),
-        turn: ramp(0,.23)*(1-.65*ramp(.35,.52)),
-        breath: Math.sin(p*12.56)
+        t, pivot:fade(0,.69), stride:fade(.16,2.32),
+        spread:beat(.19,.71,1.48,2.12), arc:beat(.49,1.0,1.15,1.76),
+        gather:beat(1.93,2.38,2.54,2.87), swap:fade(2.34,2.53),
+        point:beat(2.49,2.92,3.53,3.94), lift:beat(4.02,4.55,6.02,6.25),
+        count:beat(4.2,4.59,6.02,6.22), reach:fade(5.05,5.76),
+        release:fade(5.76,6.25), breath:Math.sin(t*4.8)
       };
     }
 
-    function saluteArms(p, shoulder, out, forward, reach, free, wrist) {
-      const {spread,point,lift,breath} = salutePose(p);
-      const side = .22 + .71*spread + (free ? .37*point+.08*lift : 0);
-      const front = .16 + (free ? .50*point+.34*lift : 0);
-      const up = -.83 + .94*spread + (free ? 1.18*point+1.29*lift : 0);
-      wrist.copy(shoulder).addScaledVector(out,side*reach).addScaledVector(forward,front*reach);
-      wrist.y += reach*up + .008*breath;
+    function championStride(cc, winner, dt) {
+      const pose = salutePose(cc.timer/SALUTE_SECONDS);
+      const side = (winner.leftHanded ? 1 : -1)*winner.facingZ;
+      const x = cc.startPos.x*(1-.72*pose.stride) + side*(.32*pose.pivot-.62*pose.stride+.4*pose.release);
+      const z = cc.startPos.z - winner.facingZ*(1.68*pose.stride+.23*pose.release);
+      const rate = dt>0 ? 1/dt : 0;
+      winner.vel.set((x-winner.pos.x)*rate,0,(z-winner.pos.z)*rate);
+      winner.pos.set(x,0,z);
     }
+
+    function saluteArms(p, shoulder, out, forward, reach, playing, wrist) {
+      const a = salutePose(p);
+      const point = playing ? a.point : 0, up = playing ? a.lift : 0;
+      const lateral = .18 + .80*a.spread - .49*a.gather + .62*point + (.11+.14*a.reach)*up;
+      const height = -.965 + (1.16+.13*a.arc)*a.spread + .305*a.gather + 1.355*point + (1.345-.09*a.reach)*up;
+      const front = .14 + .4*a.gather + .30*point + (.47+.13*a.reach)*up;
+      wrist.copy(shoulder).addScaledVector(out,lateral*reach).addScaledVector(forward,front*reach);
+      wrist.y += reach*height + .008*a.breath;
+    }
+
+    // Local hand centroids and skin tones sampled from the original GLB meshes.
+    const handFits = {"wang": [[0.0057, -0.1073, 0.0156, 8216151], [-0.0167, -0.1161, 0.0154, 8018772]], "fan": [[-0.0068, -0.1202, 0.0297, 12617593], [-0.0002, -0.1202, 0.0292, 12617336]], "malong": [[0.0003, -0.1306, 0.0516, 12618616], [-0.0142, -0.1324, 0.0545, 12487031]], "truls": [[0.0137, -0.128, 0.0431, 10910831], [-0.0175, -0.128, 0.0567, 9990246]], "harimoto": [[-0.0196, -0.1359, 0.0307, 12487294], [0.0133, -0.1367, 0.037, 12487295]], "hugo": [[0.0007, -0.1315, 0.0184, 10514015], [-0.008, -0.1306, 0.0198, 10448224]], "felix": [[-0.0203, -0.1367, 0.023, 10907236], [0.0116, -0.1385, 0.036, 10381148]], "sora": [[0.0392, -0.122, 0.0422, 12353652], [-0.038, -0.122, 0.0438, 12353908]], "liuguoliang": [[-0.0128, -0.1228, 0.0327, 11894125], [0.0105, -0.1246, 0.0328, 11697004]]};
+    function clearSaluteHand(rig) {
+      if (!rig.saluteHand) return;
+      rig.saluteHand.scale.setScalar(1);
+      rig.saluteHand.updateMatrixWorld(true);
+      rig.saluteHand = null;
+      rig.saluteDigits.visible = false;
+    }
+
+    function poseSaluteHand(rig,hand,wrist,other,forward,out,p) {
+      const a=salutePose(p);
+      if (a.swap>0) {
+        const transfer = other.clone().addScaledVector(forward,.032);
+        rig.paddleGroup.position.lerp(transfer,a.swap);
+        const down = new THREE.Vector3(0,-1,0).addScaledVector(out,-.26).normalize();
+        const normal = forward.clone().cross(down).normalize();
+        const q = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(
+          normal,down,normal.clone().cross(down)));
+        rig.paddleGroup.quaternion.slerp(q,a.swap);
+      }
+      const amount = Math.max(a.point,a.lift);
+      if (amount<.001) { clearSaluteHand(rig); return; }
+      const fit = handFits[rig.charKey][rig.leftHanded?0:1];
+      if (!rig.saluteDigits) {
+        const group = new THREE.Group();
+        const profile = [[.008,-.018],[.011,0],[.010,.028],[.0105,.036],[.009,.049],[.008,.073],[.006,.08],[0,.083]];
+        const geo = new THREE.LatheGeometry(profile.map(v=>new THREE.Vector2(...v)),12);
+        const mat = new THREE.MeshStandardMaterial({roughness:.72});
+        group.add(new THREE.Mesh(geo,mat),new THREE.Mesh(geo,mat));
+        scene.add(group);
+        rig.saluteDigits = group;
+      }
+      const group=rig.saluteDigits;
+      rig.saluteHand=hand;
+      const local = new THREE.Vector3(...fit.slice(0,3));
+      const palmLength=local.length();
+      const direction=out.clone().multiplyScalar(a.point*.84-a.lift*.04)
+        .addScaledVector(forward,.31*a.point+.08*a.lift);
+      direction.y=.46*a.point+a.lift;
+      direction.normalize();
+      const inv=hand.parent.getWorldQuaternion(new THREE.Quaternion()).invert();
+      const target=direction.clone().applyQuaternion(inv);
+      const rotation=new THREE.Quaternion().setFromUnitVectors(local.normalize(),target);
+      hand.quaternion.slerp(rotation,amount);
+      hand.scale.setScalar(1-.34*amount);
+      hand.updateMatrixWorld(true);
+      group.visible=true;
+      group.children[0].material.color.setHex(fit[3]).convertSRGBToLinear();
+      group.position.copy(wrist).addScaledVector(local.applyQuaternion(hand.getWorldQuaternion(new THREE.Quaternion())),palmLength*.56);
+      const side=out.clone().addScaledVector(direction,-direction.dot(out)).normalize();
+      for(let i=0;i<2;i++) {
+        const digit=group.children[i], sign=i ? -1 : 1;
+        digit.visible=!i || a.count>.02;
+        digit.scale.setScalar(i ? a.count : amount);
+        digit.position.copy(side).multiplyScalar(sign*.011*a.count);
+        const axis=direction.clone().addScaledVector(side,sign*.21*a.count)
+          .addScaledVector(forward,i ? -.12*a.reach : 0).normalize();
+        digit.quaternion.setFromUnitVectors(_vUp,axis);
+      }
+    }
+
+    function frameSalute(camera,cc,actor) {
+      const a=salutePose(cc.timer/SALUTE_SECONDS);
+      const pos=actor.pos, sign=actor.facingZ;
+      // Elevated end-line broadcast shot, then the cut to the winner's upper body.
+      const close=a.t>=1.83;
+      const focus=actor.headWorldPos;
+      const height=close ? focus.y-.18 : 1.03;
+      const side=(actor.leftHanded?-1:1)*sign;
+      const bias=close ? side*(.12+.20*a.point+.085*a.lift) : 0;
+      const width=close ? 1.25+.46*a.point+.55*a.spread : 2.8;
+      const distance=Math.max(close ? 1.44 : 4.65,width/(.82*camera.aspect));
+      camera.position.set(pos.x+bias+side*(close ? .16-.21*a.reach : .1),
+        close ? height+.31 : 2.82,pos.z-sign*distance);
+      camera.lookAt(pos.x+bias,height,pos.z+sign*(close ? 0 : .94));
+    }
+
 
     const skipSalute = document.getElementById('skip-salute');
     skipSalute.onclick = () => {
       if (state.gameState === 'MATCH_CELEBRATE') state.celebrateCine.skip = true;
     };
 
-    function championStride(cc, winner, dt) {
-      const u = smoothstep(cc.timer/1.65);
-      const x = cc.startPos.x * (1-.64*u);
-      const z = THREE.MathUtils.lerp(cc.startPos.z,-winner.facingZ*2.36,u);
-      const rate = dt > 0 ? 1/dt : 0;
-      winner.vel.set((x-winner.pos.x)*rate,0,(z-winner.pos.z)*rate);
-      winner.pos.set(x,0,z);
-    }
 
     function triggerSwingAnim(rig, type, impactPos, spinType = 'Topspin') {
       rig.contactPending = false;
@@ -5157,7 +5243,7 @@
         forehand_far: 0.56,
         backhand: 0.40,
         flick: 0.44,
-        celebrate_win_5s: 5.00,
+        celebrate_win_5s: SALUTE_SECONDS,
         point_nod: .92,
         celebrate_roar: 1.15,
         celebrate_sky: 1.35,
@@ -5338,7 +5424,13 @@
 
       let p = 0;
       const inSwing = rig.swingTimer > 0;
-      if (inSwing) {
+      const champion = state.gameState==='MATCH_CELEBRATE' && state.celebrateCine.active &&
+        rig===(state.celebrateCine.won ? playerRig : wangRig);
+      if (champion) {
+        // One clock drives the feet, body, gesture and broadcast camera.
+        rig.swingType='celebrate_win_5s';
+        p = Math.min(1,state.celebrateCine.timer/SALUTE_SECONDS);
+      } else if (inSwing) {
         if (!rig.contactPending) rig.swingTimer = Math.max(0,rig.swingTimer-safeDt);
         p = 1 - rig.swingTimer / rig.swingDuration;
         if (rig.swingTimer <= 0) {
@@ -5902,16 +5994,21 @@
       } else if (rig.swingType === 'celebrate_win_5s') {
           const pose = salutePose(p);
           setExpression(rig, pose.spread > .6 ? 'roar' : 'point_stare');
-          const rise = smoothstep(p/.15);
-          basePelY = .73+.084*rise+.006*pose.breath;
-          targetPelvisYaw = rig.baseYaw + sideYawSign*(.48*pose.turn-.12*pose.point);
-          torsoTwist = sideYawSign*(.13*pose.turn-.19*pose.point);
-          chestExtraTwist = -.09*sideYawSign*pose.point;
-          torsoPitch = .13-.17*rise+.017*pose.breath;
-          pelRollLocalZ = .035*sideYawSign*(pose.point-pose.turn);
-          stanceW = .48-.14*pose.turn;
-          stanceStaggerZ = .11-.06*pose.turn;
-          headPitchOverride = -.06-.08*pose.point+.055*Math.sin(p*32)*pose.lift;
+          const rise = smoothstep(pose.t/.62);
+          const walking = Math.sin(Math.PI*pose.stride);
+          const step = Math.sin(pose.stride*Math.PI*6)*walking;
+          basePelY = .715+.134*rise+.006*pose.breath+.017*Math.abs(step);
+          targetPelvisYaw = rig.baseYaw + sideYawSign*(Math.PI*pose.pivot+.105*step+.10*pose.point-.94*pose.release);
+          torsoTwist = sideYawSign*(.23*Math.sin(Math.PI*pose.pivot)-.11*step+.13*pose.point+.15*pose.lift-.3*pose.release);
+          chestExtraTwist = sideYawSign*(.09*pose.point+.06*pose.lift);
+          chestExtraPitch = .016+.046*pose.gather;
+          torsoPitch = .28-.31*rise+.021*pose.breath+.073*pose.gather;
+          pelRollLocalZ = .038*step+.052*sideYawSign*(pose.point-pose.lift);
+          pelShiftLocalX = .035*step;
+          pelShiftLocalZ = 0;
+          stanceW = .36-.12*walking;
+          stanceStaggerZ = .055+.12*step;
+          headPitchOverride = -.045-.10*pose.point-.035*pose.lift+.09*pose.gather;
         } else if (rig.swingType === 'point_nod') {
           const settle = Math.sin(Math.PI*p);
           basePelY = .68+.10*settle;
@@ -6150,8 +6247,9 @@
       bHead.getWorldPosition(rig.headWorldPos);
       const headAlpha = 1 - Math.exp(-18 * safeDt);
       if (rig.swingType === 'celebrate_win_5s') {
-        const toCamYaw = Math.atan2(camera.position.x - rig.headWorldPos.x, camera.position.z - rig.headWorldPos.z);
-        const relCamYaw = THREE.MathUtils.clamp(lerpAngle(0, toCamYaw - (rig.pelvisYaw + rig.spineTwist + rig.chestTwist), 1), -0.82, 0.82);
+        const look = salutePose(p);
+        const relCamYaw = sideYawSign*(.36*Math.sin(Math.PI*look.pivot)+.48*look.point+
+          .45*look.lift*(1-look.reach)-.5*look.release);
         const hp = headPitchOverride !== null ? headPitchOverride : -0.06;
         bNeck.rotation.y = THREE.MathUtils.lerp(bNeck.rotation.y, relCamYaw * 0.40, headAlpha);
         bNeck.rotation.x = THREE.MathUtils.lerp(bNeck.rotation.x, hp * 0.40, headAlpha);
@@ -6549,8 +6647,8 @@
       } else if (rig.swingType === 'celebrate_win_5s') {
           const leftReach = vis.L_UARM + vis.L_FARM;
           const rightReach = (vis.R_UARM || vis.L_UARM) + (vis.R_FARM || vis.L_FARM);
-          saluteArms(p, playSh, playW, fwdW, rig.leftHanded ? leftReach : rightReach, false, playWrist);
-          saluteArms(p, offSh, offW, fwdW, rig.leftHanded ? rightReach : leftReach, true, offWrist);
+          saluteArms(p, playSh, playW, fwdW, rig.leftHanded ? leftReach : rightReach, true, playWrist);
+          saluteArms(p, offSh, offW, fwdW, rig.leftHanded ? rightReach : leftReach, false, offWrist);
           wristCock = .12 + .16*salutePose(p).spread;
           forearmRoll = -.21*playLocalX;
         } else if (rig.swingType === 'point_nod') {
@@ -6630,6 +6728,7 @@
       const isServe15 = rig.swingType === 'serve_1500';
       const isServePose = isServe15 || rig.postureState === 'SERVE_SIDEWAYS' || rig.swingType === 'serve';
       const winPlayPole = playW.clone().multiplyScalar(0.54).addScaledVector(fwdW, -0.20).add(new THREE.Vector3(0, -0.78, 0));
+      if (isWin5s) winPlayPole.addScaledVector(fwdW,.86*salutePose(p).lift).addScaledVector(playW,-.49*salutePose(p).lift);
       const winOffPole  = offW.clone().multiplyScalar(0.56).addScaledVector(fwdW, -0.12).add(new THREE.Vector3(0, -0.76, 0));
       const servePlayPole = rig.leftHanded
         // Left-handed Xu Xin / Wang Chuqin: compact low-hip elbow tucked slightly closer, flares slightly during whip
@@ -6783,6 +6882,8 @@
       } else {
         rig.paddleGroup.position.copy(handWorldPos);
       }
+      if (isWin5s) poseSaluteHand(rig,playHandBone,handWorldPos,offArmIK.endPos,fwdW,playW,p);
+      else clearSaluteHand(rig);
 
       if (rig.contactPending) rig.contactRecovery = .085;
       else rig.contactRecovery = Math.max(0,(rig.contactRecovery || 0)-safeDt);
@@ -8865,6 +8966,8 @@
       document.getElementById('result-modal').classList.add('hidden');
       const toBtn = document.getElementById('btn-timeout');
       if (toBtn) toBtn.classList.add('hidden');
+      clearSaluteHand(playerRig);
+      clearSaluteHand(wangRig);
       skipSalute.hidden = true;
       state.celebrateCine.active = false;
       const chud = document.getElementById('celeb-count-hud');
@@ -9958,7 +10061,7 @@
         state.celebrateCine.active = true;
       state.celebrateCine.won = won;
         state.celebrateCine.timer = 0;
-        state.celebrateCine.duration = 5.0;
+      state.celebrateCine.duration = SALUTE_SECONDS;
         state.celebrateCine.pendingGain = gain;
         state.celebrateCine.pendingCash = cashGain;
       state.celebrateCine.startPos.copy(winnerRig.pos);
@@ -11131,19 +11234,12 @@
           if (_hb) _hb.style.visibility = 'hidden';
           if ((cc.timer >= .86 && cc.timer-dt < .86) || (cc.timer >= 3.76 && cc.timer-dt < 3.76)) grandstand.triggerFlash(4);
           const hud = document.getElementById('celeb-count-hud');
-          const numEl = document.getElementById('celeb-count-num');
-          const subEl = document.getElementById('celeb-count-sub');
-          if (hud && numEl && subEl) {
-            const name = cc.won ? state.playerName : state.aiName;
-            hud.classList.toggle('hidden',cc.timer < 1.35);
-            hud.classList.toggle('flex',cc.timer >= 1.35);
-            numEl.textContent = '🏆';
-            subEl.textContent = name + ' • WINNER';
-          }
+          if (hud) { hud.classList.add('hidden'); hud.classList.remove('flex'); }
           if (cc.skip || cc.timer >= cc.duration) {
             skipSalute.hidden = true;
             grandstand.setOvation(false);
             for (const actor of [playerRig,wangRig]) {
+              clearSaluteHand(actor);
               actor.vel.set(0,0,0);
               actor.swingTimer = 0;
               actor.swingType = 'ready';
@@ -11302,13 +11398,7 @@
       const cineCamEnd = state.skillCine.mode === 'bh_rapid_rip_2s' ? 1.55 : 2.25;
       if (state.gameState === 'MATCH_CELEBRATE' && state.celebrateCine.active) {
         const cc = state.celebrateCine;
-        const actor = cc.won ? playerRig : wangRig;
-        const push = smoothstep((cc.timer-1.35)/1.1);
-        const arc = (actor.leftHanded ? -1 : 1)*(.33-.62*smoothstep(cc.timer/4.6));
-        const distance = (3.08-1.19*push)*Math.max(1,1.02/camera.aspect);
-        const pos = actor.pos;
-        camera.position.set(pos.x + arc*actor.facingZ,1.53+.13*(1-push),pos.z+actor.facingZ*distance);
-        camera.lookAt(pos.x,1.02+.29*push,pos.z);
+        frameSalute(camera,cc,cc.won ? playerRig : wangRig);
       } else if (timeoutCine.active) {
         // Tactical Coach Timeout side-angle huddle camera!
         const p = playerRig.pos;
