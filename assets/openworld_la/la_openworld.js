@@ -142,6 +142,7 @@
   }
 
   function terrainHeight(x, z) {
+    if (x < -610 && window.AIValley) return window.AIValley.height(x);
     if (z >= -210) return 0.0;
     // Keep Silicon Valley Tech Metropolis (x < -45, z > -348), Cambridge University & Grand River Valley (x > 78, z > -328)
     // 100% dead-flat at Y = 0.0 so colossal Parliament-scale NVIDIA HQ, Data Centres & Apple Park sit flush!
@@ -162,6 +163,7 @@
   }
 
   function surfaceHeight(x, z) {
+    if (x < -466 && window.AIValley && (x < -650 || Math.abs(z+126)<16)) return window.AIValley.floor(x,z);
     const h = terrainHeight(x, z);
     // Hilltop Overlook Turnaround & Mountain Drive
     if (z < -462 && Math.hypot(x, z + 495) <= 30.5) return terrainHeight(0, -495) + 0.222;
@@ -1030,6 +1032,7 @@
     });
 
     function resolveWorldCollision(nx, nz, radius) {
+      if (nx < -650 && window.AIValley) return window.AIValley.resolve(nx,nz,radius);
       let x = nx, z = nz, hit = false;
       for (let i = 0; i < solidEllipses.length; i++) {
         const e = solidEllipses[i];
@@ -3801,6 +3804,7 @@
     // 7. DISTRICT NAME RESOLVER, PORTAL & AUTO CITY PROXIMITY CHECKS
     // =========================================================================
     function getDistrictLabel(x, z) {
+      if (x < -650 && window.AIValley) return window.AIValley.label(x,z);
       if (z < -435) return '⛰️ GRIFFITH HILLTOP OVERLOOK • LA28 HOLLYWOOD';
       if (z < -205 && Math.abs(x) < 72) return '🛣️ HILLTOP OVERLOOK DRIVE • LA28';
       if (x < -280 && z < -140) return '🍎 APPLE PARK SPACESHIP CAMPUS • SILICON VALLEY';
@@ -3997,6 +4001,7 @@
         ctx.fillStyle = '#38bdf8';
         ctx.beginPath(); ctx.arc(toMX(0), toMY(-495), 4.0, 0, Math.PI * 2); ctx.fill();
 
+        if (actorX < -220 && window.AIValley) window.AIValley.map(ctx,toMX,toMY,scale);
         if (stationary) {
           mapCache = document.createElement('canvas');
           mapCache.width = w;
