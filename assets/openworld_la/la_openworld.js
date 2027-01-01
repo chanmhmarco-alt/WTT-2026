@@ -31,6 +31,38 @@
 
   const ASSET_BASE = './assets/openworld_la/models/';
 
+  const MODEL_PACKS = {"skyscraper_crown.glb": {"file": "713d4321ff042b42a87fbefb6d66c2b032c1532cfca2dfec6b8fe8aaaa6566e4.bin", "images": [[2920448, "e3204f50a205d4793832d0e06c7c5d1ba8d2e1847d0c46b301350a79ecbd2e16.bin"]], "sha": "b3521795d3605b9190319e04157c70eb9c4b5b12b70381fcd57fc08181fb19b9", "size": 4020608}, "skyscraper_diamond.glb": {"file": "85440c49fdf286acf5455e9c0bc11d8e507925f85eab5c14726df68d602520d4.bin", "images": [[3053932, "e3204f50a205d4793832d0e06c7c5d1ba8d2e1847d0c46b301350a79ecbd2e16.bin"]], "sha": "992f7e2398b21ffd63a3353aafc79f640258180df571a6e213451c1b3daa73e3", "size": 4202072}, "skyscraper_sail.glb": {"file": "ec7389d1c6ee7d859e32872b3bc523cf0ff7421230bdec1f70c0c5a0777f102a.bin", "images": [[2325392, "e3204f50a205d4793832d0e06c7c5d1ba8d2e1847d0c46b301350a79ecbd2e16.bin"]], "sha": "effa07c701f2e9274a5dbb1ff01ff7a208769d9b730319d2a2b922cecf9d59b9", "size": 3414472}, "skyscraper_terrace.glb": {"file": "c2ae07cdce187034f414be1d8fb8bafb659444c66f87e55f0c9ff4113b645482.bin", "images": [[3083876, "e3204f50a205d4793832d0e06c7c5d1ba8d2e1847d0c46b301350a79ecbd2e16.bin"]], "sha": "b42a1b51631c7fa6a80daf2699a51aa291438ecb9f3a53f681f7b010d745d61b", "size": 4187308}, "skyscraper_wave.glb": {"file": "76d44d0669ee88f93f479226bb1344cf583a381a07808e21182a2b6799b4f026.bin", "images": [[4718956, "e3204f50a205d4793832d0e06c7c5d1ba8d2e1847d0c46b301350a79ecbd2e16.bin"]], "sha": "881fe55068d14dc74b52401fa89ef529631abba83e8f8a7b8bb71d71320c6918", "size": 5834180}};
+  // Transport only. The parser always receives the original, byte-exact GLB.
+  async function unpackModel(spec, shared) {
+    async function read(name) {
+      const response = await fetch('./assets/openworld_la/packed/' + name, { cache: 'force-cache' });
+      if (!response.ok) throw new Error('HTTP ' + response.status);
+      return new Uint8Array(await response.arrayBuffer());
+    }
+    const images = spec.images.map(([, name]) => {
+      if (!shared.has(name)) shared.set(name, read(name));
+      return shared.get(name);
+    });
+    const [compressed, ...parts] = await Promise.all([read(spec.file), ...images]);
+    const stream = new Blob([compressed]).stream().pipeThrough(new DecompressionStream('gzip'));
+    const body = new Uint8Array(await new Response(stream).arrayBuffer());
+    const output = new Uint8Array(spec.size);
+    let src = 0, dst = 0;
+    spec.images.forEach(([offset], i) => {
+      const n = offset - dst;
+      output.set(body.subarray(src, src + n), dst);
+      output.set(parts[i], offset);
+      src += n;
+      dst = offset + parts[i].length;
+    });
+    output.set(body.subarray(src), dst);
+    const hash = new Uint8Array(await crypto.subtle.digest('SHA-256', output));
+    if (Array.from(hash, b => b.toString(16).padStart(2, '0')).join('') !== spec.sha) {
+      throw new Error('GLB integrity mismatch');
+    }
+    return output.buffer;
+  }
+
   // Zero-Clone 5-Style Downtown & Capitol Skyline Plan (NO adjacent tower repeats the same model!)
   const SKYSCRAPER_SLOTS = [
     // West Downtown North & South Blocks (North half x=[-368,-228], z=[-114,+10] dedicated to Concentrated AI Data Centres & Robotics Labs!)
@@ -757,6 +789,45 @@
       outGroup.add(im);
     });
     return outGroup;
+  }
+
+  // Three r128 tests geometry.boundingSphere, not the instance matrices.
+  // Keep transparent draws in their original batches and preserve material identity.
+  function buildStaticBuildings(scene, matrices, tune) {
+    const group = buildInstancedFromGLB(scene, matrices, tune);
+    for (const batch of group.children.slice()) {
+      const source = batch.geometry;
+      if (batch.material.transparent || !source.attributes.position ||
+          Object.keys(source.morphAttributes).length) continue;
+      if (!source.boundingBox) source.computeBoundingBox();
+      if (!source.boundingBox || source.boundingBox.isEmpty()) continue;
+      const matrix = new THREE.Matrix4();
+      const instances = [];
+      for (let i = 0; i < batch.count; ++i) {
+        batch.getMatrixAt(i, matrix);
+        // Transform all eight corners to cover nonuniform scale and rotated child meshes.
+        const sphere = source.boundingBox.clone().applyMatrix4(matrix).getBoundingSphere(new THREE.Sphere());
+        if (!Number.isFinite(sphere.radius)) break;
+        sphere.radius += 1;
+        const geometry = new THREE.BufferGeometry();
+        geometry.attributes = source.attributes;
+        geometry.index = source.index;
+        geometry.drawRange = source.drawRange;
+        geometry.groups = source.groups;
+        geometry.boundingSphere = sphere;
+        const mesh = new THREE.InstancedMesh(geometry, batch.material, 1);
+        mesh.name = batch.name;
+        mesh.setMatrixAt(0, matrix);
+        mesh.instanceMatrix.needsUpdate = true;
+        mesh.frustumCulled = true;
+        instances.push(mesh);
+      }
+      if (instances.length === batch.count) {
+        group.remove(batch);
+        for (const mesh of instances) group.add(mesh);
+      }
+    }
+    return group;
   }
 
   // Desktop Computer WebGL Tight Spatial-Grid Frustum-Culled Instancer (240m cells, zero-copy GPU buffers!)
@@ -2045,10 +2116,18 @@
       'rolls_royce_spectre_rigged.glb', 'porsche_911_gt3rs_rigged.glb',
       'lamborghini_revuelto_rigged.glb', 'bugatti_chiron_rigged.glb',
     ]);
-    function loadGLB(loader, filename) {
+    async function loadGLB(loader, filename, shared) {
+      let bytes;
+      if (MODEL_PACKS[filename] && window.DecompressionStream && window.crypto?.subtle) {
+        try {
+          bytes = await unpackModel(MODEL_PACKS[filename], shared);
+        } catch (error) {
+          console.warn('Using original GLB:', filename, error);
+        }
+      }
       return new Promise((resolve, reject) => {
         const qs = TRIPO_V7_FILES.has(filename) ? '?v=20261230s5' : '';
-        loader.load(ASSET_BASE + filename + qs, (gltf) => {
+        const ready = (gltf) => {
           // Desktop Computer WebGL Quality Unlock: max 16x anisotropic filtering on all PBR maps!
           if (gltf && gltf.scene) {
             gltf.scene.traverse(ch => {
@@ -2062,7 +2141,9 @@
             });
           }
           resolve(gltf);
-        }, undefined, reject);
+        };
+        if (bytes) loader.parse(bytes, ASSET_BASE, ready, reject);
+        else loader.load(ASSET_BASE + filename + qs, ready, undefined, reject);
       });
     }
 
@@ -2090,18 +2171,6 @@
         return;
       }
       owState.loading = true;
-      buildProceduralLandscape();
-      // Desktop Computer WebGL Quality Unlock: boost procedural road/sidewalk/terrain anisotropy to 16x!
-      root.traverse(ch => {
-        if (!ch.isMesh || !ch.material) return;
-        const mats = Array.isArray(ch.material) ? ch.material : [ch.material];
-        mats.forEach(m => {
-          ['map', 'normalMap', 'roughnessMap', 'bumpMap'].forEach(k => {
-            if (m[k] && m[k].anisotropy < DESKTOP_ANISO) { m[k].anisotropy = DESKTOP_ANISO; m[k].needsUpdate = true; }
-          });
-        });
-      });
-
       const loader = new THREE.GLTFLoader();
       const texLoader = new THREE.TextureLoader();
 
@@ -2178,20 +2247,44 @@
         if (onProgress) onProgress(owState.loadProgress, label);
       };
 
-      await Promise.all([
-        ...manifest.map(async (file) => {
+      // Begin requests before synchronous terrain generation. Limit concurrent decodes.
+      // Keep the entry barrier so teleports, collisions and distant views remain complete.
+      const shared = new Map();
+      const priority = ['la28_stadium_exterior.glb', 'maybach_s680_rigged.glb', 'la_palm_tree.glb'];
+      const queue = priority.concat(manifest.filter(file => !priority.includes(file)));
+      async function worker() {
+        while (queue.length) {
+          const file = queue.shift();
           try {
-            loadedMap[file] = await loadGLB(loader, file);
+            loadedMap[file] = await loadGLB(loader, file, shared);
           } catch (err) {
             console.error('[LA28 FreeCity] Failed loading GLB:', file, err);
           }
           bumpProgress(file);
-        }),
+        }
+      }
+      const downloads = Promise.all([
+        ...Array.from({length: 8}, worker),
         ...paintKeys.map(async (ck) => {
           await loadTeslaPaintTexture(texLoader, ck);
           bumpProgress(`tesla_paint_${ck}.jpg`);
         }),
       ]);
+
+      buildProceduralLandscape();
+      // Desktop Computer WebGL Quality Unlock: boost procedural road/sidewalk/terrain anisotropy to 16x!
+      root.traverse(ch => {
+        if (!ch.isMesh || !ch.material) return;
+        const mats = Array.isArray(ch.material) ? ch.material : [ch.material];
+        mats.forEach(m => {
+          ['map', 'normalMap', 'roughnessMap', 'bumpMap'].forEach(k => {
+            if (m[k] && m[k].anisotropy < DESKTOP_ANISO) { m[k].anisotropy = DESKTOP_ANISO; m[k].needsUpdate = true; }
+          });
+        });
+      });
+
+      await downloads;
+      shared.clear();
 
       // 6A. Clone Auto City Showroom 7-Turntable Hypercar Showcase & Step 6 Racing Ghost Rival Templates BEFORE registering hero fleet!
       owState.carTemplates = {};
@@ -2847,7 +2940,7 @@
       // 6F-2. Mount 4 GPU-INSTANCED ULTRA-HD 7-ELEVEN CORNER SHOPS (ONLY 8 DRAW CALLS TOTAL!)
       if (loadedMap['la_711_shop.glb']) {
         const s711Mats = SHOP711_SLOTS.map(s => makeTransformMatrix(s.x, 0.05, s.z, s.rotY, 1.0));
-        const s711Inst = buildInstancedFromGLB(loadedMap['la_711_shop.glb'].scene, s711Mats, (mat, name) => {
+        const s711Inst = buildStaticBuildings(loadedMap['la_711_shop.glb'].scene, s711Mats, (mat, name) => {
           if (name.includes('ClearGlass')) {
             mat.envMapIntensity = 1.85;
             mat.depthWrite = false;
@@ -2876,7 +2969,7 @@
         const skyMats = slots.map(s =>
           makeNonUniformMatrix(s.x, 0.05, s.z, s.rotY, s.sXZ, s.sY, s.sXZ)
         );
-        const skyInst = buildInstancedFromGLB(glb.scene, skyMats, (mat, meshName) => {
+        const skyInst = buildStaticBuildings(glb.scene, skyMats, (mat, meshName) => {
           const mn = (mat.name || meshName || '');
           if (mat.aoMap) mat.aoMapIntensity = 1.10;
           if (mn.includes('Crown_Glow') || mn.includes('Accent_Glow') || mn.includes('Signage_LED')) {
@@ -2907,7 +3000,7 @@
       // Priority #3: Mount Concentrated Silicon Valley AI Data Centres, Autonomous Robotics Labs & Astra Tech Skybridges!
       if (loadedMap['la_ai_datacentre.glb']) {
         const dcMats = TECH_DATACENTRE_SLOTS.map(d => makeTransformMatrix(d.x, 0.05, d.z, d.rotY, 1.0));
-        const dcInst = buildInstancedFromGLB(loadedMap['la_ai_datacentre.glb'].scene, dcMats, (mat, name) => {
+        const dcInst = buildStaticBuildings(loadedMap['la_ai_datacentre.glb'].scene, dcMats, (mat, name) => {
           const mn = (mat.name || name || '');
           if (mn.includes('ClearGlass')) {
             mat.envMapIntensity = 2.15;
@@ -2929,7 +3022,7 @@
       }
       if (loadedMap['la_robotics_centre.glb']) {
         const rbMats = TECH_ROBOTICS_SLOTS.map(r => makeTransformMatrix(r.x, 0.05, r.z, r.rotY, 1.0));
-        const rbInst = buildInstancedFromGLB(loadedMap['la_robotics_centre.glb'].scene, rbMats, (mat, name) => {
+        const rbInst = buildStaticBuildings(loadedMap['la_robotics_centre.glb'].scene, rbMats, (mat, name) => {
           const mn = (mat.name || name || '');
           if (mn.includes('ClearGlass')) {
             mat.envMapIntensity = 2.15;
@@ -2950,7 +3043,7 @@
       }
       if (loadedMap['la_tech_skybridge.glb']) {
         const sbMats = TECH_SKYBRIDGE_SLOTS.map(b => makeNonUniformMatrix(b.x, 0.05, b.z, b.rotY, 1.0, 1.0, b.sZ || 1.0));
-        const sbInst = buildInstancedFromGLB(loadedMap['la_tech_skybridge.glb'].scene, sbMats, (mat, name) => {
+        const sbInst = buildStaticBuildings(loadedMap['la_tech_skybridge.glb'].scene, sbMats, (mat, name) => {
           const mn = (mat.name || name || '');
           if (mn.includes('ClearGlass')) {
             mat.envMapIntensity = 2.10;
@@ -2970,7 +3063,7 @@
       // Priority #9: Mount 3 GPU-Instanced Astra-Inspired 'BAO HOUSE & ESPRESSO BAR' Street Kiosks!
       if (loadedMap['la_street_kiosk.glb']) {
         const kMats = STREET_KIOSK_SLOTS.map(k => makeTransformMatrix(k.x, 0.05, k.z, k.rotY, 1.0));
-        const kInst = buildInstancedFromGLB(loadedMap['la_street_kiosk.glb'].scene, kMats, (mat, name) => {
+        const kInst = buildStaticBuildings(loadedMap['la_street_kiosk.glb'].scene, kMats, (mat, name) => {
           const mn = (mat.name || name || '');
           if (mn.includes('LED') || mn.includes('Sign')) {
             skyWeather.registerStadiumGlowMaterial(mat);
@@ -3752,6 +3845,8 @@
     // 8. LIVE CIRCULAR GPS MINIMAP RENDERER (Shows Grand River, Parliament,
     //    3 Cambridge Colleges, Apple Park, NVIDIA, Pools, Waterfall Park, Track, 7-11!)
     // =========================================================================
+    // Reuse only an exact view. Never resample the map as the player moves.
+    let mapCache = null, lastX, lastZ;
     function drawMinimap(canvas, actorX, actorZ, headingYaw, isDriving) {
       if (!canvas) return;
       const ctx = canvas.getContext('2d');
@@ -3764,131 +3859,153 @@
       ctx.arc(cx, cy, r, 0, Math.PI * 2);
       ctx.clip();
 
-      ctx.fillStyle = '#0f172a';
-      ctx.fillRect(0, 0, w, h);
-
       const scale = 1 / 4.6;
       const toMX = (wx) => cx + (wx - actorX) * scale;
       const toMY = (wz) => cy + (wz - actorZ) * scale;
 
-      // West Country Park & Olympic Green Belt
-      ctx.fillStyle = 'rgba(34, 118, 68, 0.48)';
-      ctx.beginPath();
-      ctx.arc(toMX(-146), toMY(-10), 92 * scale, 0, Math.PI * 2);
-      ctx.fill();
-
-      // GRAND METROPOLIS RIVER (Deep Sparkling Aqua Ribbon!)
-      ctx.fillStyle = 'rgba(14, 165, 233, 0.82)';
-      ctx.fillRect(toMX(RIVER_MIN_X), toMY(RIVER_MIN_Z), RIVER_W * scale, (RIVER_MAX_Z - RIVER_MIN_Z) * scale);
-
-      // Expanded Boulevard Network & 3 River Bridges
-      ctx.strokeStyle = '#64748b';
-      ctx.lineWidth = 4.6;
-      ctx.lineCap = 'round';
-      ctx.beginPath(); ctx.moveTo(toMX(0), toMY(580)); ctx.lineTo(toMX(0), toMY(-495)); ctx.stroke();
-      ctx.beginPath(); ctx.moveTo(toMX(-560), toMY(126)); ctx.lineTo(toMX(560), toMY(126)); ctx.stroke();
-      ctx.beginPath(); ctx.moveTo(toMX(-460), toMY(-126)); ctx.lineTo(toMX(520), toMY(-126)); ctx.stroke();
-      ctx.beginPath(); ctx.moveTo(toMX(-460), toMY(360)); ctx.lineTo(toMX(500), toMY(360)); ctx.stroke();
-      ctx.lineWidth = 3.8;
-      [-380, -215, 215, 470].forEach(rx => {
-        ctx.beginPath(); ctx.moveTo(toMX(rx), toMY(-126)); ctx.lineTo(toMX(rx), toMY(360)); ctx.stroke();
-      });
-
-      // 14 Zero-Clone Skyscrapers
-      const styleMapCols = {
-        wave: 'rgba(56, 189, 248, 0.72)',
-        diamond: 'rgba(250, 204, 21, 0.72)',
-        terrace: 'rgba(214, 202, 180, 0.75)',
-        crown: 'rgba(248, 250, 252, 0.78)',
-        sail: 'rgba(129, 140, 248, 0.78)',
-      };
-      SKYSCRAPER_SLOTS.forEach(s => {
-        ctx.fillStyle = styleMapCols[s.style] || 'rgba(148, 163, 184, 0.65)';
-        const sz = 40 * s.sXZ * scale;
-        ctx.fillRect(toMX(s.x) - sz / 2, toMY(s.z) - sz / 2, sz, sz);
-      });
-
-      // Apple Park Spaceship Ring (White Ring!)
-      ctx.strokeStyle = '#f8fafc';
-      ctx.lineWidth = 3.0;
-      ctx.beginPath(); ctx.arc(toMX(-388), toMY(-242), 54 * scale, 0, Math.PI * 2); ctx.stroke();
-      // COLOSSAL Parliament-Scale NVIDIA Global HQ (Neon #76B900 Green Monument Badge!)
-      ctx.fillStyle = 'rgba(118, 185, 0, 0.90)';
-      ctx.strokeStyle = '#ecfccb';
-      ctx.lineWidth = 1.4;
-      ctx.fillRect(toMX(-268), toMY(-308), 212 * scale, 140 * scale);
-      ctx.strokeRect(toMX(-268), toMY(-308), 212 * scale, 140 * scale);
-      // Priority #3: Concentrated AI Data Centres, Autonomous Robotics Labs & Olympic Tech Skybridges!
-      ctx.fillStyle = 'rgba(132, 204, 22, 0.85)';
-      ctx.strokeStyle = '#22d3ee';
-      ctx.lineWidth = 1.1;
-      TECH_DATACENTRE_SLOTS.forEach(d => {
-        ctx.fillRect(toMX(d.x - 26), toMY(d.z - 18), 52 * scale, 36 * scale);
-        ctx.strokeRect(toMX(d.x - 26), toMY(d.z - 18), 52 * scale, 36 * scale);
-      });
-      ctx.fillStyle = 'rgba(6, 182, 212, 0.88)';
-      ctx.strokeStyle = '#e0f2fe';
-      TECH_ROBOTICS_SLOTS.forEach(r => {
-        ctx.fillRect(toMX(r.x - 25), toMY(r.z - 18), 50 * scale, 36 * scale);
-        ctx.strokeRect(toMX(r.x - 25), toMY(r.z - 18), 50 * scale, 36 * scale);
-      });
-      ctx.strokeStyle = '#38bdf8';
-      ctx.lineWidth = 2.6;
-      TECH_SKYBRIDGE_SLOTS.forEach(b => {
+      const stationary = lastX === actorX && lastZ === actorZ;
+      lastX = actorX;
+      lastZ = actorZ;
+      if (stationary && mapCache && mapCache.width === w && mapCache.height === h) {
+        // Cached pixels already include the circular clip at the edge.
+        ctx.restore();
+        ctx.drawImage(mapCache, 0, 0);
+        ctx.save();
         ctx.beginPath();
-        ctx.moveTo(toMX(b.x), toMY(b.z - 36));
-        ctx.lineTo(toMX(b.x), toMY(b.z + 36));
+        ctx.arc(cx, cy, r, 0, Math.PI * 2);
+        ctx.clip();
+      } else {
+        ctx.fillStyle = '#0f172a';
+        ctx.fillRect(0, 0, w, h);
+
+        // West Country Park & Olympic Green Belt
+        ctx.fillStyle = 'rgba(34, 118, 68, 0.48)';
+        ctx.beginPath();
+        ctx.arc(toMX(-146), toMY(-10), 92 * scale, 0, Math.PI * 2);
+        ctx.fill();
+
+        // GRAND METROPOLIS RIVER (Deep Sparkling Aqua Ribbon!)
+        ctx.fillStyle = 'rgba(14, 165, 233, 0.82)';
+        ctx.fillRect(toMX(RIVER_MIN_X), toMY(RIVER_MIN_Z), RIVER_W * scale, (RIVER_MAX_Z - RIVER_MIN_Z) * scale);
+
+        // Expanded Boulevard Network & 3 River Bridges
+        ctx.strokeStyle = '#64748b';
+        ctx.lineWidth = 4.6;
+        ctx.lineCap = 'round';
+        ctx.beginPath(); ctx.moveTo(toMX(0), toMY(580)); ctx.lineTo(toMX(0), toMY(-495)); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(toMX(-560), toMY(126)); ctx.lineTo(toMX(560), toMY(126)); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(toMX(-460), toMY(-126)); ctx.lineTo(toMX(520), toMY(-126)); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(toMX(-460), toMY(360)); ctx.lineTo(toMX(500), toMY(360)); ctx.stroke();
+        ctx.lineWidth = 3.8;
+        [-380, -215, 215, 470].forEach(rx => {
+          ctx.beginPath(); ctx.moveTo(toMX(rx), toMY(-126)); ctx.lineTo(toMX(rx), toMY(360)); ctx.stroke();
+        });
+
+        // 14 Zero-Clone Skyscrapers
+        const styleMapCols = {
+          wave: 'rgba(56, 189, 248, 0.72)',
+          diamond: 'rgba(250, 204, 21, 0.72)',
+          terrace: 'rgba(214, 202, 180, 0.75)',
+          crown: 'rgba(248, 250, 252, 0.78)',
+          sail: 'rgba(129, 140, 248, 0.78)',
+        };
+        SKYSCRAPER_SLOTS.forEach(s => {
+          ctx.fillStyle = styleMapCols[s.style] || 'rgba(148, 163, 184, 0.65)';
+          const sz = 40 * s.sXZ * scale;
+          ctx.fillRect(toMX(s.x) - sz / 2, toMY(s.z) - sz / 2, sz, sz);
+        });
+
+        // Apple Park Spaceship Ring (White Ring!)
+        ctx.strokeStyle = '#f8fafc';
+        ctx.lineWidth = 3.0;
+        ctx.beginPath(); ctx.arc(toMX(-388), toMY(-242), 54 * scale, 0, Math.PI * 2); ctx.stroke();
+        // COLOSSAL Parliament-Scale NVIDIA Global HQ (Neon #76B900 Green Monument Badge!)
+        ctx.fillStyle = 'rgba(118, 185, 0, 0.90)';
+        ctx.strokeStyle = '#ecfccb';
+        ctx.lineWidth = 1.4;
+        ctx.fillRect(toMX(-268), toMY(-308), 212 * scale, 140 * scale);
+        ctx.strokeRect(toMX(-268), toMY(-308), 212 * scale, 140 * scale);
+        // Priority #3: Concentrated AI Data Centres, Autonomous Robotics Labs & Olympic Tech Skybridges!
+        ctx.fillStyle = 'rgba(132, 204, 22, 0.85)';
+        ctx.strokeStyle = '#22d3ee';
+        ctx.lineWidth = 1.1;
+        TECH_DATACENTRE_SLOTS.forEach(d => {
+          ctx.fillRect(toMX(d.x - 26), toMY(d.z - 18), 52 * scale, 36 * scale);
+          ctx.strokeRect(toMX(d.x - 26), toMY(d.z - 18), 52 * scale, 36 * scale);
+        });
+        ctx.fillStyle = 'rgba(6, 182, 212, 0.88)';
+        ctx.strokeStyle = '#e0f2fe';
+        TECH_ROBOTICS_SLOTS.forEach(r => {
+          ctx.fillRect(toMX(r.x - 25), toMY(r.z - 18), 50 * scale, 36 * scale);
+          ctx.strokeRect(toMX(r.x - 25), toMY(r.z - 18), 50 * scale, 36 * scale);
+        });
+        ctx.strokeStyle = '#38bdf8';
+        ctx.lineWidth = 2.6;
+        TECH_SKYBRIDGE_SLOTS.forEach(b => {
+          ctx.beginPath();
+          ctx.moveTo(toMX(b.x), toMY(b.z - 36));
+          ctx.lineTo(toMX(b.x), toMY(b.z + 36));
+          ctx.stroke();
+        });
+
+        // 3 Cambridge University Riverside Colleges (Heritage Amber-Gold Quads!)
+        ctx.fillStyle = 'rgba(217, 119, 6, 0.85)';
+        ctx.strokeStyle = '#fef3c7';
+        ctx.lineWidth = 1.2;
+        [[324, -260, 84, 84], [154, -256, 76, 76], [324, 184, 72, 72]].forEach(([x, z, rw, rd]) => {
+          ctx.fillRect(toMX(x), toMY(z), rw * scale, rd * scale);
+          ctx.strokeRect(toMX(x), toMY(z), rw * scale, rd * scale);
+        });
+
+        // COLOSSAL Riverside Hungarian Parliament (Crimson-Gold Grand Landmark!)
+        ctx.fillStyle = 'rgba(220, 38, 38, 0.88)';
+        ctx.strokeStyle = '#fde047';
+        ctx.lineWidth = 1.5;
+        ctx.fillRect(toMX(315), toMY(-107), 106 * scale, 214 * scale);
+        ctx.strokeRect(toMX(315), toMY(-107), 106 * scale, 214 * scale);
+
+        // Aquatics Swimming Pools (Bright Turquoise!)
+        ctx.fillStyle = 'rgba(34, 211, 238, 0.88)';
+        ctx.fillRect(toMX(116), toMY(-68), 72 * scale, 136 * scale);
+
+        // 400m Red Running Track & Sports Centre!
+        ctx.fillStyle = 'rgba(220, 82, 62, 0.82)';
+        ctx.beginPath();
+        ctx.ellipse(toMX(-108), toMY(464), 68 * scale, 42 * scale, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Auto City Futuristic Car Showroom
+        ctx.fillStyle = 'rgba(6, 182, 212, 0.88)';
+        ctx.fillRect(toMX(-147), toMY(170), 70 * scale, 70 * scale);
+
+        // 4 Ultra-HD 7-Eleven Corner Dots (Green/Orange!)
+        ctx.fillStyle = '#fb923c';
+        SHOP711_SLOTS.forEach(s => {
+          ctx.fillRect(toMX(s.x) - 2.2, toMY(s.z) - 2.2, 4.4, 4.4);
+        });
+
+        // LA28 Stadium Footprint (Champagne Gold Ellipse)
+        ctx.fillStyle = 'rgba(251, 191, 36, 0.88)';
+        ctx.beginPath();
+        ctx.ellipse(toMX(0), toMY(-4), 56 * scale, 43 * scale, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 1.4;
         ctx.stroke();
-      });
 
-      // 3 Cambridge University Riverside Colleges (Heritage Amber-Gold Quads!)
-      ctx.fillStyle = 'rgba(217, 119, 6, 0.85)';
-      ctx.strokeStyle = '#fef3c7';
-      ctx.lineWidth = 1.2;
-      [[324, -260, 84, 84], [154, -256, 76, 76], [324, 184, 72, 72]].forEach(([x, z, rw, rd]) => {
-        ctx.fillRect(toMX(x), toMY(z), rw * scale, rd * scale);
-        ctx.strokeRect(toMX(x), toMY(z), rw * scale, rd * scale);
-      });
+        // Hilltop Overlook Star Marker
+        ctx.fillStyle = '#38bdf8';
+        ctx.beginPath(); ctx.arc(toMX(0), toMY(-495), 4.0, 0, Math.PI * 2); ctx.fill();
 
-      // COLOSSAL Riverside Hungarian Parliament (Crimson-Gold Grand Landmark!)
-      ctx.fillStyle = 'rgba(220, 38, 38, 0.88)';
-      ctx.strokeStyle = '#fde047';
-      ctx.lineWidth = 1.5;
-      ctx.fillRect(toMX(315), toMY(-107), 106 * scale, 214 * scale);
-      ctx.strokeRect(toMX(315), toMY(-107), 106 * scale, 214 * scale);
-
-      // Aquatics Swimming Pools (Bright Turquoise!)
-      ctx.fillStyle = 'rgba(34, 211, 238, 0.88)';
-      ctx.fillRect(toMX(116), toMY(-68), 72 * scale, 136 * scale);
-
-      // 400m Red Running Track & Sports Centre!
-      ctx.fillStyle = 'rgba(220, 82, 62, 0.82)';
-      ctx.beginPath();
-      ctx.ellipse(toMX(-108), toMY(464), 68 * scale, 42 * scale, 0, 0, Math.PI * 2);
-      ctx.fill();
-
-      // Auto City Futuristic Car Showroom
-      ctx.fillStyle = 'rgba(6, 182, 212, 0.88)';
-      ctx.fillRect(toMX(-147), toMY(170), 70 * scale, 70 * scale);
-
-      // 4 Ultra-HD 7-Eleven Corner Dots (Green/Orange!)
-      ctx.fillStyle = '#fb923c';
-      SHOP711_SLOTS.forEach(s => {
-        ctx.fillRect(toMX(s.x) - 2.2, toMY(s.z) - 2.2, 4.4, 4.4);
-      });
-
-      // LA28 Stadium Footprint (Champagne Gold Ellipse)
-      ctx.fillStyle = 'rgba(251, 191, 36, 0.88)';
-      ctx.beginPath();
-      ctx.ellipse(toMX(0), toMY(-4), 56 * scale, 43 * scale, 0, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.strokeStyle = '#ffffff';
-      ctx.lineWidth = 1.4;
-      ctx.stroke();
-
-      // Hilltop Overlook Star Marker
-      ctx.fillStyle = '#38bdf8';
-      ctx.beginPath(); ctx.arc(toMX(0), toMY(-495), 4.0, 0, Math.PI * 2); ctx.fill();
+        if (stationary) {
+          mapCache = document.createElement('canvas');
+          mapCache.width = w;
+          mapCache.height = h;
+          mapCache.getContext('2d').drawImage(canvas, 0, 0);
+        } else {
+          mapCache = null;
+        }
+      }
 
       // Live Multi-Color AI Traffic Tesla Dots!
       if (cityTraffic && cityTraffic.cars) {
