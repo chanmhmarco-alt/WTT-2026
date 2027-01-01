@@ -1342,8 +1342,11 @@
 
       // 12. Asynchronous Load of ALL 11 LA28 GLBs + Shared Crowd GLBs!
       const loader = new THREE.GLTFLoader();
-      const loadLA28  = (f) => new Promise((res, rej) => loader.load(`./assets/arena_la28/${f}?v=${LA28_CACHE_V}`, res, undefined, rej));
-      const loadShare = (f) => new Promise((res, rej) => loader.load(`./assets/arena/${f}`, res, undefined, rej));
+      const loadVenueModel = (f,url) => window.WTTCourtAssets
+        ? window.WTTCourtAssets.load(loader,f,url)
+        : new Promise((ok,fail)=>loader.load(url,ok,undefined,fail));
+      const loadLA28 = f => loadVenueModel(f,`./assets/arena_la28/${f}?v=${LA28_CACHE_V}`);
+      const loadShare = f => loadVenueModel(f,'./assets/arena/'+f);
       const firstMesh = (gltf) => { let m = null; gltf.scene.traverse(o => { if (!m && o.isMesh) m = o; }); return m; };
 
       loadingPromise = Promise.all([
@@ -1701,6 +1704,7 @@
           box.expandByScalar(1.6);
           const sph = new THREE.Sphere();
           box.getBoundingSphere(sph);
+          if (window.WTTCourtAssets) return window.WTTCourtAssets.sectorBounds(mesh,sph);
           mesh.geometry = mesh.geometry.clone();
           mesh.geometry.boundingSphere = sph;
           mesh.frustumCulled = true;
