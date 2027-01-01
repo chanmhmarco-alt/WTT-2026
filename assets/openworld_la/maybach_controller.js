@@ -939,7 +939,7 @@
       let nx = st.pos.x + st.vel.x * dt;
       let nz = st.pos.z + st.vel.z * dt;
       // Keep cleanly within the expanded 1.8 km Free City LA basin!
-      nx = THREE.MathUtils.clamp(nx, -650, 650);
+      nx = THREE.MathUtils.clamp(nx, window.AIValley ? -3730 : -650, 650);
       nz = THREE.MathUtils.clamp(nz, -535, 635);
 
       if (resolveColliderFn) {
