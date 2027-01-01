@@ -800,24 +800,35 @@
         - .1*clamp((kmh-250)/80,0,1);
       const lock = THREE.MathUtils.lerp(.58,.20,clamp(speed/(spec.maxSpeed*.85),0,1));
       const chassis = clamp(2.8/spec.wheelBase,.9,1.1);
-      const boost = input.nitroMult>1 ? .88 : 1;
+      // At speed, limit heading change per second instead of letting wheel
+      // angle scale it back up. Fade the extra damping out after nitro ends.
+      const fast = clamp((kmh-80)/180,0,1);
+      const nitro = clamp(((input.nitroMult || 1)-1)/1.35,0,1);
+      const previous = car.boostSteering || 0;
+      car.boostSteering = nitro >= previous ? nitro : nitro+(previous-nitro)*Math.exp(-6*dt);
+      const boost = car.boostSteering;
+      const precision = fast+(1-fast)*boost*.75;
       const gain = clamp(input.raceGain,.5,1.5);
-      const maxRate = (drift ? 2.35 : 1.65)*chassis;
-      const fullRate = Math.min(maxRate,speed*Math.tan(lock)/spec.wheelBase*sensitivity*(drift?1.45:1))*boost;
+      const speedLimit = 1/(1+.0026*Math.max(0,kmh-90));
+      const maxRate = chassis*(drift ? 2.35*Math.sqrt(speedLimit) : 1.65*speedLimit);
+      const fullRate = Math.min(maxRate,speed*Math.tan(lock)/spec.wheelBase*sensitivity*(drift?1.45:1))
+        * (1-.12*Math.min(1,boost*4)-.07*boost);
+      const rampTime = .32+.105*precision;
+      const initial = .22-.08*precision;
       const guide = drift ? 0 : (input.guideRate || 0)*(sign ? .28 : 1);
       const count = Math.max(1,Math.ceil(dt*120));
       const h = dt/count;
       let yawDelta = 0;
       for (let i=0; i<count; i++) {
-        const t = clamp((car.turnHeld+h*.5)/.32,0,1);
-        const ramp = drift ? 1 : .22+.78*t*t*(3-2*t);
+        const t = clamp((car.turnHeld+h*.5)/rampTime,0,1);
+        const ramp = drift ? 1 : initial+(1-initial)*t*t*(3-2*t);
         const rate = steer*fullRate*ramp*gain+guide;
         const target = clamp(Math.atan(rate*spec.wheelBase/Math.max(speed,.1)),-lock,lock);
-        const response = !sign ? 24 : target*car.steerAngle<0 ? 29 : drift ? 17 : 13;
+        const response = !sign ? 24+16*precision : target*car.steerAngle<0 ? 29+14*precision : drift ? 17 : 13;
         const prev = car.steerAngle;
         car.steerAngle += (target-prev)*(1-Math.exp(-response*h));
         yawDelta += Math.tan((prev+car.steerAngle)*.5)*h*car.speed/spec.wheelBase;
-        if (sign) car.turnHeld = Math.min(.32,car.turnHeld+h);
+        if (sign) car.turnHeld = Math.min(rampTime,car.turnHeld+h);
       }
       return yawDelta;
     }
@@ -891,6 +902,7 @@
       if (racing) {
         raceYaw = raceSteering(st,spec,input,steerIn,handbrake,dt);
       } else {
+        st.boostSteering = st.turnHeld = st.turnSign = 0;
         const targetSteer = steerIn * maxSteer;
         st.steerAngle += (targetSteer - st.steerAngle) * Math.min(1, dt * 11.5);
       }
