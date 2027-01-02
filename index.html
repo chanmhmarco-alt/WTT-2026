@@ -111,7 +111,7 @@
   <script src="./assets/openworld_la/la_post_fx.js?v=20261230s4"></script>
   <script src="./assets/openworld_la/la_fx_particles.js?v=20261230s4"></script>
   <script src="./assets/openworld_la/infinity.js?v=facets1"></script>
-  <script src="./assets/openworld_la/ai_valley.js?v=copper1"></script>
+  <script src="./assets/openworld_la/ai_valley.js?v=venues3"></script>
   <script src="./assets/openworld_la/la_openworld.js?v=hq1"></script>
   <script src="./assets/openworld_la/la_racing_mode.js?v=valley1"></script>
   <style>
@@ -8212,7 +8212,7 @@
       const x=driving?car.pos.x:ow.walkX,z=driving?car.pos.z:ow.walkZ;
       const log=state.city.valley ||= [];
       ow.modalOpen=true;
-      atlas.innerHTML='<div style="color:#7de3c8;font-weight:bold;letter-spacing:.18em">WEST LA　 /　 AI VALLEY</div><h2 style="font-size:24px;font-weight:800;margin:5px 0">探索科技谷</h2><div style="color:#a3bad1;margin-bottom:12px">10 districts　·　50 venues　·　'+formatCash(state.city.cash)+'</div>';
+      atlas.innerHTML='<div style="color:#7de3c8;font-weight:bold;letter-spacing:.18em">WEST LA　 /　 AI VALLEY</div><h2 style="font-size:24px;font-weight:800;margin:5px 0">探索科技谷</h2><div style="color:#a3bad1;margin-bottom:12px">10 districts　·　'+v.landmarks.length+' venues　·　'+formatCash(state.city.cash)+'</div>';
       function row(){const grid=document.createElement('div');grid.style.cssText='display:grid;grid-template-columns:1fr 1fr;gap:7px;margin:9px 0';atlas.append(grid);return grid}
       function btn(parent,title,fn,accent='#aadbe6'){
         const el=document.createElement('button');el.textContent=title;el.type='button';
@@ -8243,6 +8243,18 @@
       const grid=row();
       for(const d of v.zones)btn(grid,String(d.i+1).padStart(2,'0')+'　'+d.name,()=>visit(d.i),'#'+d.color.toString(16).padStart(6,'0'));
       const local=row();
+      if(!driving&&!skyline&&!valleyView&&near&&near.i!==0){
+        const section=document.createElement('details'),title=document.createElement('summary');
+        title.textContent=near.name+'   /   '+near.lots.length+' entrances ・ 建築導覽';
+        title.style.cssText='padding:12px;color:#f9ce98;cursor:pointer';
+        section.append(title);atlas.append(section);section.open=true;
+        const list=row();section.append(list);
+        for(const lot of near.lots)btn(list,lot.id,()=>{
+          closeValley();v.ground();ow.walkX=near.x+lot.x;ow.walkZ=near.z+lot.z+lot.l/2+6;
+          ow.walkY=v.floor(ow.walkX,ow.walkZ);ow.walkYaw=ow.camYaw=Math.PI;ow.camPitch=-.08;ow.camDist=5;
+          snapExploreRigTo(ow.walkX,ow.walkY,ow.walkZ,ow.walkYaw);
+        });
+      }
       if(!driving&&!skyline&&!valleyView&&near?.i===0){
         const ride=y=>{
           v.ground();ow.walkY=y?v.skywalk(y):.115;
