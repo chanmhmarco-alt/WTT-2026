@@ -5,7 +5,7 @@ const pi=Math.PI, tau=pi*2, clamp=T.MathUtils.clamp;
 const names=['OpenAI · Infinity','Anthropic · Claude Gardens','Google · Bay View','Billionaires’ Hills','Velocity Mountain','Innovation Boulevard','Quantum Downtown','Silicon Harbour','Neural Research Park','Festival Island'];
 const themes=[0x7de9ff,0xd97757,0x62b4ff,0xe0bb83,0xff6646,0xffbb88,0x87e5fc,0x54efd8,0xa1a3ff,0xff82ba];
 const zones=names.map((name,i)=>({i,name,x:-1000-(i%5)*600,z:i<5?-220:320,color:themes[i],lots:[],walls:[]}));
-const roads=[], blocks=[], water=[], landmarks=[], homes=['Studio','Penthouse','Hillside villa','Glass mansion','Summit estate','Pool villa','Panorama loft','Highland club'],prices=[150000,450000,850000,1500000,3500000,5000000,8000000,20000000];
+const roads=[], blocks=[], water=[], landmarks=[], homes=['Château du Cygne','Villa Meridiana','Palacio de la Luna','Stag Hall','Villa Pavone','Tidal Arc','Rift House','Canopy House','Helios Observatory','Prism Court'],prices=[150000,450000,850000,1500000,3500000,5000000,8000000,20000000,28000000,42000000];
 const X=i=>-700-i*600,Z=i=>-490+i*540;
 for(let i=0;i<=5;i++)roads.push([X(i),50,32,1112]);
 for(let j=0;j<=2;j++)roads.push([-2200,Z(j),3032,32]);
@@ -105,7 +105,7 @@ function fitout(d,o,group){
  const accent='#'+hue.toString(16).padStart(6,'0');
  const wet=d.i===3;
  if(wet){
-  const tier=homes.indexOf(id),tone=[0x8b684c,0x315669,0x697446,0x786458,0x212537,0x467b89,0x5c505a,0x2c4132][tier];
+  const tier=homes.indexOf(id),tone=[0x8b684c,0x315669,0x697446,0x786458,0x212537,0x467b89,0x5c505a,0x2c4132,0x995c24,0x5a438a][tier];
   b(0,.14,0,11,.033,14,tone);
   b(0,4.1,-F+1.5,13,7.7,1.5,bronze);
   for(let j=-14;j<=14;j++)b(j*.43,4.1,-F+2.33,.16,7.5,.3,oak);
@@ -556,8 +556,38 @@ for(const d of zones){
   3:[homes[4],...homes.slice(0,4)],6:tenantNames};
  if(ids[i])d.lots.forEach((o,k)=>{o.id=ids[i][k];landmarks[landmarks.length-5+k][2]=o.id});
  if(i===0){solid(d,-69,-40,91,94,320,0);solid(d,69,-40,91,94,265,0);}
+ if(i===3){
+  // Preserve the seven earlier passport groups, including their original
+  // order for the three rear properties. Append the new addresses last.
+  for(const x of [-92,0,92,-184,184]){
+   hall(d,x,-55,65,70,homes[d.lots.length]);
+   villaStamps.push(landmarks.pop())
+  }
+  for(const o of d.lots){
+   for(const side of [-1,1]){
+    wall(d,o.x+side*(o.w/2+5),o.z+o.l/2+10,6,6);
+    if(o.id===homes[1])wall(d,o.x+side*22,o.z+29,9,13);
+   }
+  }
+  continue;
+ }
  if(i===1)ClaudeGardens.plan(d,wall,solid);
- if(i===2)for(let j=-1;j<2;j++)solid(d,j*128,-49,115,98,38,2);
+ if(i===2){
+  wall(d,92,-32,108,106);
+  for(const s of [-1,1]){
+   wall(d,38*s,149,21,21);
+   wall(d,23*s,106,8,8);
+   for(let j=0;j<6;j++){
+    wall(d,s*(j%2?69:79),116+j*21,7,7);
+    if(j>1)wall(d,s*35,133+j*18,5,5);
+   }
+  }
+  wall(d,-210,94,4,4);wall(d,-179,218,10,10);wall(d,176,95,11,11);
+  for(const s of [-1,1])wall(d,194+s*18,216,21,5);
+ }
+ if(i===9){
+  wall(d,-104,36,62,36);wall(d,103,146,32,34);
+ }
  if(i===7||i===9){
   water.push([d.x,d.z-105,435,222]);wall(d,0,-105,435,222);
  }else{
@@ -567,7 +597,7 @@ for(const d of zones){
   }
   if(i>=3)for(let j=0;j<5;j++)solid(d,(j-2)*92,-55,65,70,i===3||i===4?16:78+(j*37+i*11)%140,i===3||i===4?3:j+4);
  }
- if(i!==7&&i!==9)for(const s of [-1,1])solid(d,s*219,-54,36,63,i===3||i===4?12:57,i===3||i===4?3:6);
+ if(i!==7&&i!==9&&i!==2)for(const s of [-1,1])solid(d,s*219,-54,36,63,i===3||i===4?12:57,i===3||i===4?3:6);
 }
 landmarks.push(...landmarks.splice(5,7),...annexes,...villaStamps);
 water.push([-2200,-350,270,30]);wall(zones[2],0,-130,270,30);
@@ -589,12 +619,13 @@ function parking(d){
  if(deck)ground();else {deck=d;lower=true}
  return height(d.x)+(lower?-8:.115);
 }
-function ground(){ClaudeGardens.reset();bridgeY=0;deck=null;lower=false}
+function ground(){Coast.reset();ClaudeGardens.reset();bridgeY=0;deck=null;lower=false}
 function elevator(d){
  if(deck)ground();else deck=d;
  return height(d.x)+(deck?24.1:.115);
 }
 function resolve(x,z,r){
+ if(r<1&&Coast.active)return Coast.limit(x,z);
  if((ClaudeGardens.upper||ClaudeGardens.seated)&&r<1)return ClaudeGardens.limit(x,z,zones[1]);
  if(bridgeY&&r<1){
   const a=clamp(x,deck.x-18,deck.x+18),b=clamp(z,deck.z-45,deck.z-35);
@@ -617,6 +648,7 @@ function resolve(x,z,r){
 // Sampled centreline of la_ornate_bridge, mirrored at its crown.
 const arch=[3.36,3.33,3.27,3.16,2.98,2.77,2.55,2.25,1.85,1.49,.96,.48,0];
 function floor(x,z){
+ if(Coast.active&&Math.hypot(x-Coast.at.x,z-Coast.at.z)<3)return Coast.at.y;
  if(ClaudeGardens.upper&&Math.abs(x-zones[1].x+36)<29&&Math.abs(z-zones[1].z-66)<19)return ClaudeGardens.y;
  if(bridgeY&&Math.abs(x-deck.x)<23&&Math.abs(z-deck.z+40)<9)return bridgeY;
  const base=height(x);
@@ -1017,30 +1049,6 @@ function precinct(d,detail){
   b(0,141,22,55,.48,.46,steel);
   for(const s of [-1,1])for(let q=0;q<4;q++)b(s*(64+q*2),21,50,1.6,50,2,ice,'metal','box',s*.45);
  }
- if(i===2){
-  for(const s of [-1,1])for(let k=-5;k<=5;k++){
-   const x=s*194,z=184+k*4.4;
-   for(let j=-8;j<=8;j++){
-    const y=12+6*Math.cos(j*pi/17);
-    b(x+j*3.82,y,z,3.99,.26,4.32,0x224154,'metal','box',-.287*Math.sin(j*pi/17));
-    b(x+j*3.82,y-.23,z,4,.24,.12,ice);
-   }
-  }
-  for(const s of [-1,1]){
-   b(s*23,23,7,4,49,5,steel,'metal','box',s*.31);
-   for(let k=0;k<17;k++){
-    const px=s*(60+k*7);
-    b(px,20,5,1.3,43,1.5,ice,'metal','box',k%2?.174:-.174);
-   }
-  }
-  b(0,74,8,95,95,95,0x243955,'metal','ball');
-  const orb=cluster(0,8,group);orb.position.y=74;group.userData.orb=orb;const bands=batch(orb);
-  for(let j=-12;j<=12;j++){
-   const r=Math.sqrt(48*48-j*j*12.25);
-   bands(0,j*3.5,0,r*2,r*2,8,[0x4285ff,0xfe5d50,0xffcf47,0x43c986][Math.floor((j+12)/7)],'light','ring',0,0,pi/2);
-  }
-  bands.flush();panel(group,'Google',0,74,57,58,12);
- }
  if(i===7||i===9){
   for(let j=0;j<5;j++){
    const x=(j-2)*78;
@@ -1051,16 +1059,7 @@ function precinct(d,detail){
     b(x+s*12,10,-65,.18,16,.18,steel);
    }
   }
-  if(i===9){
-   const wheel=cluster(-91,20,group);wheel.position.y=57;group.userData.wheel=wheel;
-   const q=batch(wheel);q(0,0,0,104,104,68,c,'light','ring');
-   for(let n=0;n<24;n++){
-    const a=n*tau/24;q(0,0,0,.24,102,.24,ice,'metal','box',a);
-    q(52*Math.cos(a),52*Math.sin(a),0,6,5,4,n%2?0x5fffee:c,'light','leaf');
-   }
-   q.flush();
-   for(const s of [-1,1])b(-91+s*11,28,23,2,61,2,ice,'metal','box',s*.37);
-  }
+
  }
  if(i===6||i===5||i===8){
   // Suspended tram gallery and low brass arcade along the primary promenade.
@@ -1665,11 +1664,26 @@ function update(actor,dt,t,wx,race,camera){
  let budget=1;
  for(const d of [current,...zones.filter(q=>q!==current)]){
   const dist=Math.hypot(actor.x-d.x,actor.z-d.z);
+  // Omit distant interiors and campuses on the observation decks.
+  if(dist>(small?515:730)&&Coast.active){
+   if(d.group)d.group.visible=false;
+   continue
+  }
   const near=dist<(d.close?425:404);
   const range=small?775:1100;
   if(!d.i&&window.InfinityCampus){
    if(!d.group&&dist<range+50)d.group=openCampus(d);
    if(d.group)d.group.userData.tick(dist,actor,t,camera);
+   continue;
+  }
+  if(d.i===9){
+   if(!d.group&&dist<610)d.group=Coast.festival(d,{cluster,batch,U,texture,panel,pavilion});
+   d.group?.userData.tick(dist,actor,t,camera);
+   continue;
+  }
+  if(d.i===2||d.i===3){
+   if(!d.group&&dist<(small?555:775))d.group=Coast.build(d,{cluster,batch,U,panel,fitout,pavilion,tower,blocks,texture});
+   d.group?.userData.tick(dist,actor,t,camera);
    continue;
   }
   if(d.i===1){
@@ -1693,8 +1707,6 @@ function update(actor,dt,t,wx,race,camera){
    if(f.visible&&f.userData.place){f.userData.place();delete f.userData.place}
   }
   if(a.sprays)for(const p of a.sprays)p.rotation.y=elapsed*.26;
-  if(a.orb)a.orb.rotation.z=.41*Math.sin(elapsed*.51);
-  if(a.wheel)a.wheel.rotation.z=elapsed*.074;
   if(a.ribbon)a.ribbon.offset.x=elapsed*.07;
   if(a.core)a.core.rotation.y=elapsed*.55;
  }
@@ -1703,5 +1715,5 @@ function update(actor,dt,t,wx,race,camera){
 }
 function leave(){ground();if(root)root.visible=false;show=-1;manual=false;lastHour=-1}
 window.AIValley={nearby:(x,z)=>crowd?.nearest(x,z),skywalk,get bridge(){return bridgeY},zones,landmarks,homes,prices,install,update,leave,label,resolve,map,startShow,unlock,height,floor,
- elevator,ground,parking,get below(){return lower},get above(){return !!deck||ClaudeGardens.upper},get activeShow(){return show>=0},get rooms(){return zones.flatMap(d=>d.lots)}};
+ elevator,ground,parking,get terrace(){return lower?null:deck},get below(){return lower},get above(){return !!deck||ClaudeGardens.upper||Coast.active},get activeShow(){return show>=0},get rooms(){return zones.flatMap(d=>d.lots)}};
 })(window.THREE);

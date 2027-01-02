@@ -113,8 +113,9 @@
   <script src="./assets/openworld_la/infinity.js?v=facets1"></script>
   <script src="./assets/openworld_la/vanguard.js?v=6"></script>
   <script src="./assets/openworld_la/claude.js?v=neon1"></script>
-  <script src="./assets/openworld_la/ai_valley.js?v=neon1"></script>
-  <script src="./assets/openworld_la/la_openworld.js?v=neon1"></script>
+  <script src="./assets/openworld_la/coast.js?v=coast1"></script>
+  <script src="./assets/openworld_la/ai_valley.js?v=coast1"></script>
+  <script src="./assets/openworld_la/la_openworld.js?v=coast1"></script>
   <script src="./assets/openworld_la/la_racing_mode.js?v=valley1"></script>
   <style>
     @import url('https://fonts.googleapis.com/css2?family=Inter:wght@500;700;900&family=Noto+Sans+TC:wght@500;700;900&family=Orbitron:wght@600;800;900&display=swap');
@@ -6116,7 +6117,7 @@
           torsoPitch+=Vanguard.guard?.17:0;
           basePelY-=Vanguard.guard?.115:Math.min(.09,Vanguard.lift*.17);
           stanceW+=Vanguard.guard?.19:0;
-          if(ClaudeGardens.seated){basePelY-=.38;torsoPitch=.16;stanceW=.32}
+          if(ClaudeGardens.seated||Coast.mounted){basePelY-=.38;torsoPitch=.16;stanceW=.32}
         }
         rig.splitStepTimer = 0;
       } else rig.gait = null;
@@ -6163,7 +6164,7 @@
             lift=blend*arc*(.095+.24*run)*(1+.42*Math.cos(Math.PI*u));
             pitch=blend*arc*(.22+.55*run+.48*Math.cos(Math.PI*u));
           }
-          if(state.openWorld.active&&rig===playerRig&&ClaudeGardens.seated)z=.44;
+          if(state.openWorld.active&&rig===playerRig&&(ClaudeGardens.seated||Coast.mounted))z=.44;
           const x=side*stanceW*.5;
           foot.pos.set(rig.pos.x+x*cz+z*sx,lift,rig.pos.z-x*sx+z*cz);
           foot.t=1;
@@ -8245,7 +8246,8 @@
     function gardenAction(){
       if(gardenButton.hidden||!state.openWorld.active||state.openWorld.modalOpen)return;
       const key=gardenButton.dataset.action;
-      if(key==='Take glass lift'||key==='Return by lift')ClaudeGardens.call(!ClaudeGardens.upper);
+      if(Coast.prompt(state.openWorld)===key)Coast.action(key);
+      else if(key==='Take glass lift'||key==='Return by lift')ClaudeGardens.call(!ClaudeGardens.upper);
       else if(key==='Sit'||key==='Stand')ClaudeGardens.sit();
       else if(key.endsWith('Cancel route'))ClaudeGardens.guide(null);
       else valleyMenu();
@@ -8288,6 +8290,7 @@
       const grid=row();
       for(const d of v.zones)btn(grid,String(d.i+1).padStart(2,'0')+'　'+d.name,()=>visit(d.i),'#'+d.color.toString(16).padStart(6,'0'));
       const local=row();
+      if(near&&!driving&&!valleyView&&!skyline)Coast.menu(near,ow,(label,run,color)=>btn(local,label,()=>{closeValley();run()},color));
       if(near?.i===1&&!driving&&!valleyView&&!skyline&&!ClaudeGardens.riding){
         if(ClaudeGardens.level)btn(local,'G  /  Return by lift',()=>{closeValley();ClaudeGardens.call(false)},'#ffbd84');
         else if(!v.above){
@@ -8330,7 +8333,7 @@
       btn(local,'🏁　五條新賽道',()=>{closeValley();valleyView=false;openAutoCityModal('racing')});
       if(!driving&&!skyline&&!valleyView){
         const d=v.zones.find(a=>Math.abs(x-a.x)<47&&Math.abs(z-a.z-74)<24);
-        if(d&&!ClaudeGardens.upper){
+        if(d&&!ClaudeGardens.upper&&!Coast.active){
           btn(local,v.above?'↕　返回大堂':'↑　空中觀景台',()=>{
             const y=v.elevator(d);ow.walkY=y;ow.walkX=d.x;ow.walkZ=d.z+74;
             snapExploreRigTo(ow.walkX,y,ow.walkZ,ow.walkYaw);closeValley();
@@ -8861,10 +8864,11 @@
       const car = openWorld.maybach;
       const isDrv = car.state.isDriving;
       if((valleyView||skyline) && (k.KeyW||k.KeyA||k.KeyS||k.KeyD||ti.gas||Math.abs(state.input.joyY)>.1||Math.abs(state.input.joyX)>.1||asphaltRace?.state.active)){valleyView=false;skyline=null}
+      if(!ow.modalOpen&&Coast.active)Coast.advance(dt,ow);
       if(!ow.modalOpen&&ClaudeGardens.riding)ClaudeGardens.travel(dt,ow);
-      const pausedByModal = !!ow.modalOpen || valleyView || !!skyline || ClaudeGardens.riding;
+      const pausedByModal = !!ow.modalOpen || valleyView || !!skyline || ClaudeGardens.riding || Coast.locked;
       const hub=AIValley.zones[1],gx=ow.walkX-hub.x,gz=ow.walkZ-hub.z;
-      const cue=(!isDrv&&!pausedByModal&&!asphaltRace?.state.active&&(!AIValley.above||ClaudeGardens.upper)&&Math.abs(gx)<270&&Math.abs(gz)<250)?ClaudeGardens.prompt(gx,gz):'';
+      const cue=(!isDrv&&!ow.modalOpen&&!skyline&&!valleyView&&!asphaltRace?.state.active&&Coast.prompt(ow))||((!isDrv&&!pausedByModal&&!asphaltRace?.state.active&&(!AIValley.above||ClaudeGardens.upper)&&Math.abs(gx)<270&&Math.abs(gz)<250)?ClaudeGardens.prompt(gx,gz):'');
       gardenButton.hidden=!cue;
       if(cue&&cue!==gardenButton.dataset.action){
         gardenButton.dataset.action=cue;gardenButton.textContent=(state.isTouch?'':'F  ·  ')+cue;
@@ -8916,7 +8920,8 @@
         ow.walkX = col.x;
         ow.walkZ = col.z;
         const tgtY = openWorld.surfaceHeight ? openWorld.surfaceHeight(ow.walkX, ow.walkZ) : openWorld.terrainHeight(ow.walkX, ow.walkZ);
-        if(ClaudeGardens.upper)ow.walkY=ClaudeGardens.y;
+        if(Coast.active)ow.walkY=Coast.at.y;
+        else if(ClaudeGardens.upper)ow.walkY=ClaudeGardens.y;
         else ow.walkY += (tgtY - ow.walkY) * Math.min(1, dt * 16);
         if(mag>.08&&ClaudeGardens.seated)ClaudeGardens.stand();
 
@@ -8966,6 +8971,8 @@
       } else if (valleyView && window.AIValley?.activeShow) {
         camera.position.set(-3400+Math.sin(nowSec*.061)*68,64,553);
         camera.lookAt(-3400,98,189);
+      } else if (Coast.camera(camera,ow)) {
+        // Camera travels with the selected observation seat.
       } else if (ow.activePhotoSpot) {
         camera.position.lerp(ow.activePhotoSpot.camOffset, Math.min(1, dt * 5.0));
         camera.lookAt(ow.activePhotoSpot.lookTarget);

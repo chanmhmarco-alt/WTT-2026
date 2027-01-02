@@ -3551,6 +3551,7 @@
         root.add(buildSpatialInstancedGLB(loadedMap['la_bush_purple_flower.glb'].scene, purpleEntries, tuneFlowerBushMat, 'LA28_Royal_Purple_Flowers', 1.0, 4.0));
       }
 
+      window.Coast.assets(loadedMap,buildInstancedFromGLB,tuneBotanicalTreeMat,tuneFlowerBushMat);
       window.ClaudeGardens?.assets(loadedMap,buildInstancedFromGLB,tuneBotanicalTreeMat,tuneFlowerBushMat);
       window.InfinityCampus?.assets(loadedMap,buildInstancedFromGLB,tuneBotanicalTreeMat,tuneFlowerBushMat);
       owState.step3Stats = {
