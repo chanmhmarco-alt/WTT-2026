@@ -178,6 +178,68 @@ function campusPlan(d){
  for(const s of [-1,1])solid(d,s*69,-40,91,94,s<0?320:265,0);
  solid(d,219,-54,36,63,57,6);
 }
+// Entrance lighting and local exhibits for each of the eleven satellite lobbies.
+function exhibition(room,o,a){
+ const {w,l,c,i}=o,r=l/2,floor=0x2c3943,brass=0xe7af67;
+ const mount=cluster(0,-r+6,room);mount.position.y=4.8;
+ const q=batch(mount);
+ for(const s of [-1,1]){
+  for(let j=0;j<8;j++){
+   const x=s*(4+j*(w/2-5)/8);
+   a(x,7.3,r-.4,.22,5,.17,brass,'metal');
+   a(x,2.5,r-.45,.048,5,.09,steel);
+   a(x,1.5,r-.44,(w/2-5)/8,.12,.035,ice);
+  }
+  for(let k=0;k<4;k++){
+   const z=-r+5+k*(l-10)/3;
+   a(s*(w/2-1.55),.7,z,1.7,1.1,1.7,floor,'solid','round');
+   for(let t=-3;t<=3;t++)a(s*(w/2-1.55)+Math.sin(t)*.43,1.99,z+.6*Math.cos(t),.46,2.28,.65,t%2?0x476f48:0x749960,'solid','leaf',.43*Math.sin(t),t);
+  }
+ }
+ for(let j=-3;j<=3;j++){
+  a(j*1.61,9.6,0,.34,.38,l-.62,floor);
+  a(j*1.61,9.39,0,.08,.05,l-.66,0xfde7bc,'light');
+ }
+ a(0,8.94,-r+6,.052,2.1,.052,steel);
+ if(i===11||i===7){
+  for(let j=0;j<35;j++){
+   const t=j*tau/35,s=1+Math.sin(t*4)*.6;
+   q(2*Math.cos(t),1.8-s*.5,2*Math.sin(t),.095,s,.095,brass,'metal','round');
+   q(2*Math.cos(t),1.74-s,2*Math.sin(t),.22,.25,.22,0xffddae,'light','ball');
+  }
+  for(let k=-2;k<=2;k++){
+   const x=k*2;
+   a(x,.58,-r+5,1.95,.93,2.8,0x484038);
+   a(x,1.08,-r+5,1.96,.14,2.91,0xac7952);
+   a(x,1.41,-r+5,.5,.54,.5,brass,'metal','round');
+  }
+ }else if(i===3){
+  for(const s of [-1,1]){
+   q(s*1.27,0,0,2.2,.62,.67,steel,'metal');
+   q(s*2.18,0,0,.89,.89,.89,c,'light','ball');
+   q(s*2.18,-.84,0,.39,1.69,.42,floor);
+   for(const k of [-1,1])q(s*2.18+k*.24,-1.83,0,.11,.59,.17,brass,'metal','box',k*.25);
+  }
+  q(0,1.2,0,.8,2.55,.78,steel,'metal','round');
+ }else if(i===6){
+  a(0,.28,-r+6,w*.47,.41,7,floor);
+  for(let j=-4;j<=4;j++){
+   a(j*2.66,8.2,-r+7,.64,.7,1.34,ink,'metal');
+   a(j*2.66,7.9,-r+7.6,.42,.32,.12,0xffcd88,'light');
+  }
+  q(0,-1.1,0,.16,3,.16,steel);
+  q(0,.12,0,1.02,.48,.46,ink,'metal');
+ }else{
+  const count=[0,12,28,0,11,9,0,0,16,7,19][i];
+  for(let j=0;j<count;j++){
+   const t=tau*j/count,rad=2.28+.4*Math.cos(t*3);
+   if(i===5||i===9)q(0,0,0,4+Math.sin(t),4.5,3,j%3?brass:c,j%3?'metal':'light','ring',t,t*.51,.23);
+   else q(rad*Math.cos(t),1.26*Math.sin(t*(i===2?3:2)),rad*Math.sin(t),.34,.8+Math.cos(t*3)*.58,.5,j%2?steel:c,j%2?'metal':'light','box',t,t);
+  }
+ }
+ q.flush();room.userData.art=mount;
+}
+
 function campusRoom(d,q,o,detail,parent,deckOnly){
  if(deckOnly)return pavilion(d,q,o,detail,parent,true);
  const {x,z,w,l,h,c,form,i,id}=o;
@@ -274,6 +336,7 @@ function campusRoom(d,q,o,detail,parent,deckOnly){
    }
   }
  }
+ exhibition(room,o,a);
  panel(room,['','COGNITION','NEURAL SYSTEMS','ASSEMBLY','PROMPT STUDIO','QUBIT ARRAY','MAIN STAGE','BOARDROOM','BUILD LAB','IMMERSION','SERVER HALL','CONCIERGE'][i],0,5,-front+.52,w*.48,3,hex);
  a.flush();
  (campus.userData.rooms ||= []).push(room);
@@ -311,7 +374,10 @@ function openCampus(d){
  b.flush();
  campus.userData.tick=(dist,actor,t,camera)=>{
   tick(dist,actor,t,camera);
-  for(const room of rooms)room.visible=Math.hypot(actor.x-d.x-room.position.x,actor.z-d.z-room.position.z)<(small?65:94);
+  for(const room of rooms){
+   room.visible=Math.hypot(actor.x-d.x-room.position.x,actor.z-d.z-room.position.z)<(small?65:94);
+   if(room.visible&&room.userData.art)room.userData.art.rotation.y=Math.sin(t*.66)*.43;
+  }
  };
  return campus;
 }
