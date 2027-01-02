@@ -112,8 +112,9 @@
   <script src="./assets/openworld_la/la_fx_particles.js?v=20261230s4"></script>
   <script src="./assets/openworld_la/infinity.js?v=facets1"></script>
   <script src="./assets/openworld_la/vanguard.js?v=6"></script>
-  <script src="./assets/openworld_la/ai_valley.js?v=atelier3"></script>
-  <script src="./assets/openworld_la/la_openworld.js?v=west2"></script>
+  <script src="./assets/openworld_la/claude.js?v=neon1"></script>
+  <script src="./assets/openworld_la/ai_valley.js?v=neon1"></script>
+  <script src="./assets/openworld_la/la_openworld.js?v=neon1"></script>
   <script src="./assets/openworld_la/la_racing_mode.js?v=valley1"></script>
   <style>
     @import url('https://fonts.googleapis.com/css2?family=Inter:wght@500;700;900&family=Noto+Sans+TC:wght@500;700;900&family=Orbitron:wght@600;800;900&display=swap');
@@ -6115,6 +6116,7 @@
           torsoPitch+=Vanguard.guard?.17:0;
           basePelY-=Vanguard.guard?.115:Math.min(.09,Vanguard.lift*.17);
           stanceW+=Vanguard.guard?.19:0;
+          if(ClaudeGardens.seated){basePelY-=.38;torsoPitch=.16;stanceW=.32}
         }
         rig.splitStepTimer = 0;
       } else rig.gait = null;
@@ -6161,6 +6163,7 @@
             lift=blend*arc*(.095+.24*run)*(1+.42*Math.cos(Math.PI*u));
             pitch=blend*arc*(.22+.55*run+.48*Math.cos(Math.PI*u));
           }
+          if(state.openWorld.active&&rig===playerRig&&ClaudeGardens.seated)z=.44;
           const x=side*stanceW*.5;
           foot.pos.set(rig.pos.x+x*cz+z*sx,lift,rig.pos.z-x*sx+z*cz);
           foot.t=1;
@@ -8234,6 +8237,20 @@
     let valleyView=false,skyline=null;
     function closeValley(){atlas.close();state.openWorld.modalOpen=false}
     atlas.addEventListener('cancel',e=>{e.preventDefault();closeValley()});
+    const gardenButton=document.createElement('button');
+    gardenButton.id='garden-action';
+    gardenButton.hidden=true;
+    gardenButton.style.cssText='position:absolute;left:50%;bottom:16%;transform:translateX(-50%);pointer-events:auto;max-width:48vw;padding:10px 16px;background:#261c18eb;border:1px solid #e39b68;border-radius:10px;color:#ffe2b2;font:bold 13px system-ui';
+    document.getElementById('openworld-hud').append(gardenButton);
+    function gardenAction(){
+      if(gardenButton.hidden||!state.openWorld.active||state.openWorld.modalOpen)return;
+      const key=gardenButton.dataset.action;
+      if(key==='Take glass lift'||key==='Return by lift')ClaudeGardens.call(!ClaudeGardens.upper);
+      else if(key==='Sit'||key==='Stand')ClaudeGardens.sit();
+      else if(key.endsWith('Cancel route'))ClaudeGardens.guide(null);
+      else valleyMenu();
+    }
+    gardenButton.onclick=gardenAction;
     function valleyMenu(){
       if(!window.AIValley||!state.openWorld.active||asphaltRace?.state.active||state.openWorld.modalOpen&&!atlas.open)return;
       const v=window.AIValley,ow=state.openWorld,car=openWorld.maybach.state,driving=car.isDriving;
@@ -8249,7 +8266,7 @@
       }
       function visit(i){
         closeValley();valleyView=false;skyline=null;v.ground();teleportOpenWorld('av'+i);
-        if(!driving){ow.camPitch=-.13;ow.camDist=7.2}
+        if(!driving){ow.camPitch=i===1?-.32:-.13;ow.camDist=i===1?4.3:7.2}
       }
       const top=row();
       const near=v.zones.find(d=>Math.abs(x-d.x)<300&&Math.abs(z-d.z)<271);
@@ -8271,6 +8288,20 @@
       const grid=row();
       for(const d of v.zones)btn(grid,String(d.i+1).padStart(2,'0')+'　'+d.name,()=>visit(d.i),'#'+d.color.toString(16).padStart(6,'0'));
       const local=row();
+      if(near?.i===1&&!driving&&!valleyView&&!skyline&&!ClaudeGardens.riding){
+        if(ClaudeGardens.level)btn(local,'G  /  Return by lift',()=>{closeValley();ClaudeGardens.call(false)},'#ffbd84');
+        else if(!v.above){
+          btn(local,'玻璃升降機 / Glass lift → Skybridge',()=>{closeValley();ClaudeGardens.call(true)},'#ffbd84');
+          btn(local,'日落 / Neon dusk',()=>{closeValley();setOpenWorldHour(18.18)},'#ffbd84');
+          const label=document.createElement('div');label.textContent='Claude Gardens　/　步行導航 · Walking routes';label.style='color:#ffa969;font-weight:bold;margin-top:14px';atlas.append(label);
+          const routes=row();
+          for(const key of Object.keys(ClaudeGardens.paths))btn(routes,'↗ '+key,()=>{
+            closeValley();v.ground();ClaudeGardens.guide(key);
+            showBanner(key,'Follow the blue markers · 跟隨藍色路線',2)
+          });
+          if(ClaudeGardens.route)btn(routes,'Cancel route',()=>{closeValley();ClaudeGardens.guide(null)});
+        }
+      }
       if(near?.i===6&&!driving&&!v.above&&!valleyView&&!skyline)
         btn(local,'09   /   Vanguard  ·  裝備',()=>{closeValley();Vanguard.menu()},'#efca91');
       if(!driving&&!skyline&&!valleyView&&near&&near.i!==0){
@@ -8299,7 +8330,7 @@
       btn(local,'🏁　五條新賽道',()=>{closeValley();valleyView=false;openAutoCityModal('racing')});
       if(!driving&&!skyline&&!valleyView){
         const d=v.zones.find(a=>Math.abs(x-a.x)<47&&Math.abs(z-a.z-74)<24);
-        if(d){
+        if(d&&!ClaudeGardens.upper){
           btn(local,v.above?'↕　返回大堂':'↑　空中觀景台',()=>{
             const y=v.elevator(d);ow.walkY=y;ow.walkX=d.x;ow.walkZ=d.z+74;
             snapExploreRigTo(ow.walkX,y,ow.walkZ,ow.walkYaw);closeValley();
@@ -8700,6 +8731,7 @@
       if(document.getElementById('vgshop')?.open)return;
       if(atlas.open){if(e.code==='Escape'){e.preventDefault();closeValley()}return}
       if((valleyView||skyline) && state.openWorld.active){valleyView=false;skyline=null;if(e.code==='Escape')return}
+      if(e.code==='KeyF' && !gardenButton.hidden && state.openWorld.active){if(!e.repeat)gardenAction();return}
       if(e.code==='KeyV' && state.openWorld.active){valleyMenu();return}
       if (!openWorld || !state.openWorld.active) return;
       const acModal = document.getElementById('ow-autocity-modal');
@@ -8730,6 +8762,7 @@
         return;
       }
       if(!openWorld.maybach.state.isDriving){
+        if(ClaudeGardens.seated&&['Space','KeyX','KeyJ'].includes(e.code))ClaudeGardens.stand();
         const act={Tab:'menu',Space:'jump',KeyJ:'hit',KeyK:'guard',KeyR:'reload',KeyX:'evade'}[e.code];
         if(act){e.preventDefault();if(!e.repeat)Vanguard.action(act);return}
       }
@@ -8828,7 +8861,14 @@
       const car = openWorld.maybach;
       const isDrv = car.state.isDriving;
       if((valleyView||skyline) && (k.KeyW||k.KeyA||k.KeyS||k.KeyD||ti.gas||Math.abs(state.input.joyY)>.1||Math.abs(state.input.joyX)>.1||asphaltRace?.state.active)){valleyView=false;skyline=null}
-      const pausedByModal = !!ow.modalOpen || valleyView || !!skyline;
+      if(!ow.modalOpen&&ClaudeGardens.riding)ClaudeGardens.travel(dt,ow);
+      const pausedByModal = !!ow.modalOpen || valleyView || !!skyline || ClaudeGardens.riding;
+      const hub=AIValley.zones[1],gx=ow.walkX-hub.x,gz=ow.walkZ-hub.z;
+      const cue=(!isDrv&&!pausedByModal&&!asphaltRace?.state.active&&(!AIValley.above||ClaudeGardens.upper)&&Math.abs(gx)<270&&Math.abs(gz)<250)?ClaudeGardens.prompt(gx,gz):'';
+      gardenButton.hidden=!cue;
+      if(cue&&cue!==gardenButton.dataset.action){
+        gardenButton.dataset.action=cue;gardenButton.textContent=(state.isTouch?'':'F  ·  ')+cue;
+      }
       Vanguard.update(dt,pausedByModal);
 
       const isRacing = !!(asphaltRace && asphaltRace.state.active);
@@ -8876,7 +8916,9 @@
         ow.walkX = col.x;
         ow.walkZ = col.z;
         const tgtY = openWorld.surfaceHeight ? openWorld.surfaceHeight(ow.walkX, ow.walkZ) : openWorld.terrainHeight(ow.walkX, ow.walkZ);
-        ow.walkY += (tgtY - ow.walkY) * Math.min(1, dt * 16);
+        if(ClaudeGardens.upper)ow.walkY=ClaudeGardens.y;
+        else ow.walkY += (tgtY - ow.walkY) * Math.min(1, dt * 16);
+        if(mag>.08&&ClaudeGardens.seated)ClaudeGardens.stand();
 
         const actualVx = dt > 1e-4 ? (ow.walkX - prevX) / dt : 0;
         const actualVz = dt > 1e-4 ? (ow.walkZ - prevZ) / dt : 0;
@@ -8886,6 +8928,8 @@
 
         playerRig.pos.set(ow.walkX, 0, ow.walkZ);
         playerRig.vel.set(actualVx, 0, actualVz);
+        if(Math.abs(gx)<253&&Math.abs(gz)<244&&!pausedByModal&&!Vanguard.lift)
+          ClaudeGardens.step(dt,playerRig.vel.length(),gx,gz,sfx);
         playerRig.exploreMode = true;
         if(Vanguard.attack||Vanguard.guard||evade)ow.walkYaw=ow.camYaw;
         playerRig.exploreYaw=ow.walkYaw;
@@ -8918,7 +8962,7 @@
       if (skyline) {
         const h=window.AIValley.height(skyline.x);
         camera.position.set(skyline.x+123*Math.sin(nowSec*.095),h+(skyline.i?149:143),skyline.z+(skyline.i?365:389));
-        camera.lookAt(skyline.x,h+[143,85,53,28,24,88,124,32,76,54][skyline.i],skyline.z-31);
+        camera.lookAt(skyline.x,h+[143,44,53,28,24,88,124,32,76,54][skyline.i],skyline.z-31);
       } else if (valleyView && window.AIValley?.activeShow) {
         camera.position.set(-3400+Math.sin(nowSec*.061)*68,64,553);
         camera.lookAt(-3400,98,189);
