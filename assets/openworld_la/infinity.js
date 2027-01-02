@@ -355,6 +355,36 @@ function build(d,{cluster,batch,M,G,U,wall,pavilion,blocks,tower,panel}){
    shadow(x,z,18,14);
   }
  }
+ // Recirculating water sheets on both sides of the arrival promenade.
+ M.cascade=new T.ShaderMaterial({uniforms:{clock:U.time,dusk:U.night},transparent:true,depthWrite:false,side:T.DoubleSide,
+  vertexShader:`varying vec2 st;
+   void main(){st=uv;gl_Position=projectionMatrix*modelViewMatrix*instanceMatrix*vec4(position,1.);}`,
+  fragmentShader:`varying vec2 st;uniform float clock,dusk;
+   float hash(float n){return fract(sin(n*127.1)*43758.5453);}
+   void main(){
+    float x=st.x*137., y=st.y;
+    float n=hash(floor(x));
+    float yFlow=clock*(1.2+n*.34)+sqrt(1.01-y)*-2.0;
+    float spray=pow(.5+.5*sin(yFlow*13.+n*31.),3.);
+    float foam=1.-smoothstep(.01,.08+.09*spray,y);
+    vec3 water=mix(vec3(.14,.52,.6),vec3(.015,.48,.91),dusk);
+    gl_FragColor=vec4(mix(water,vec3(.93,1.,1.),foam+.28*spray+.13*n),.58+.23*n+.14*foam);
+    #include <encodings_fragment>
+   }`});
+ for(const s of S){
+  for(const end of S){
+   const x=s*40,z=end<0?152:232;
+   q(x,2.31,z,24,4.52,3,coal,'metal');
+   q(x,4.64,z,24.4,.19,3.5,brass,'metal');
+   for(let j=-11;j<=11;j++){
+    q(x+j,2.24,z-end*1.54,.81,4.25,.19,j%3?stone:coal);
+    q(x+j,.45,z-end*(2.24+.13*Math.sin(j)),1.46,.19,.73,0xb3f4f8,'glass','ball');
+   }
+   q(x,2.54,z-end*1.98,21.8,4.31,1,0xffffff,'cascade','plane',0,end>0?pi:0,-.093);
+   q(x,4.68,z-end*1.81,22,.075,.11,0xc3fcff,'light');
+   for(let j=0;j<5;j++)q(x,.374+j*.003,z-end*2,22+j*1.6,.97+j*.85,.13,0x89cacb,'glass','ring',0,0,pi/2);
+  }
+ }
  b.flush();q.flush();a.flush();
  const beds=[],frustum=new T.Frustum(),vp=new T.Matrix4();
  // Compact the visible instances only when a player or camera moves.
@@ -420,6 +450,14 @@ function build(d,{cluster,batch,M,G,U,wall,pavilion,blocks,tower,panel}){
      add('bench',s*10,.12,z+3,1.15,-s*pi/2,s);
      for(let k=0;k<5;k++)add(['bush_purple_flower','bush_azalea','bush_sunflower'][k%3],x+rand()-.5,.14,z+k*1.6-3,1.05,rand()*6,s);
     }
+   }
+   for(const z of [152,232])for(const k of S)for(let j=0;j<3;j++)
+    add('natural_rock',s*40+k*(12+j*1.65),.07,z+(j%2)*1.2,2.2-j*.43,rand()*tau,s);
+   for(let j=0;j<6;j++){
+    const x=s*(20+38*j);
+    add('lamp_double',x,.12,-125,.86,0,s);
+    add('bench',x+3,.12,-125,1.23,0,s);
+    for(let k=0;k<4;k++)add('bush_azalea',x+1.35+k*1.13,.11,-126.4,.94,rand()*tau,s);
    }
    add('ornate_bridge',s*40,.11,192,.64,pi/2,0,.78,2.17);
    for(let i=0;i<4;i++)add('tree_oak',s*(13+8*i),.1,52,.54);
