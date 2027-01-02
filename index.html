@@ -8475,12 +8475,17 @@
         loadOv.classList.add('flex');
       }
 
-      selectPlayerChar(state.playerChar || 'wang', state.enemyChar || 'fan');
-      await openWorld.ensureLoaded((prog, fname) => {
-        if (loadBar) loadBar.style.width = `${Math.max(8, Math.round(prog * 100))}%`;
-        if (loadTxt) loadTxt.textContent = `載入 3D 資產 (${Math.round(prog * 100)}%)：${fname}`;
-      });
-      if (loadOv) { loadOv.classList.add('hidden'); loadOv.classList.remove('flex'); }
+      loadingCity = !!loadOv && loadOv.classList.contains('flex');
+      try {
+        selectPlayerChar(state.playerChar || 'wang', state.enemyChar || 'fan');
+        await openWorld.ensureLoaded((prog, fname) => {
+          if (loadBar) loadBar.style.width = `${Math.max(8, Math.round(prog * 100))}%`;
+          if (loadTxt) loadTxt.textContent = `載入 3D 資產 (${Math.round(prog * 100)}%)：${fname}`;
+        });
+      } finally {
+        loadingCity = false;
+        if (loadOv) { loadOv.classList.add('hidden'); loadOv.classList.remove('flex'); }
+      }
 
       // Sync active saved vehicle & Tesla paint!
       const chosenId = state.city.activeCar || 'maybach';
@@ -11066,6 +11071,7 @@
 
     let lastT = performance.now();
     let rafId = null;
+    let loadingCity = false;
     function animate(now) {
       rafId = requestAnimationFrame(animate);
       const dt = Math.min(0.033, (now - lastT) / 1000);
@@ -11151,7 +11157,7 @@
         camera.lookAt(0, 0.95, 0);
         updateBiomechanicalRig(wangRig, dt, nowSec);
         updateBiomechanicalRig(playerRig, dt, nowSec);
-        renderer.render(scene, camera);
+        if (!loadingCity) renderer.render(scene, camera);
         return;
       }
 
@@ -11691,7 +11697,8 @@
       updateWangBubblePosition();
       drawSwipeVector();
       updateAndDrawImpactLines(dt);
-      renderer.render(scene, camera);
+      // Keep simulation and DOM progress running, but skip the obscured arena draw.
+      if (!loadingCity) renderer.render(scene, camera);
     }
 
     window.addEventListener('resize', () => {
