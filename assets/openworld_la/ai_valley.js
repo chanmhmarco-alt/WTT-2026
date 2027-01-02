@@ -220,17 +220,25 @@ function height(x){
 }
 function district(x,z){return zones[clamp(Math.floor((-700-x)/600),0,4)+(z>50?5:0)]}
 function label(x,z){return 'AI VALLEY  /  '+district(x,z).name}
-let deck=null,lower=false;
+let deck=null,lower=false,bridgeY=0;
+function skywalk(y){
+ ground();if(y!==48&&y!==112)return;
+ deck=zones[0];bridgeY=y-2.85;return bridgeY;
+}
 function parking(d){
  if(deck)ground();else {deck=d;lower=true}
  return height(d.x)+(lower?-8:.115);
 }
-function ground(){deck=null;lower=false}
+function ground(){bridgeY=0;deck=null;lower=false}
 function elevator(d){
  if(deck)ground();else deck=d;
  return height(d.x)+(deck?24.1:.115);
 }
 function resolve(x,z,r){
+ if(bridgeY&&r<1){
+  const a=clamp(x,deck.x-18,deck.x+18),b=clamp(z,deck.z-45,deck.z-35);
+  return {x:a,z:b,hit:x!==a||z!==b};
+ }
  if(deck&&r<1&&Math.abs(x-deck.x)<75&&Math.abs(z-deck.z-74)<55){
    const a=clamp(x,deck.x-43,deck.x+43),b=clamp(z,deck.z+54,deck.z+94);
    return {x:a,z:b,hit:a!==x||b!==z};
@@ -248,6 +256,7 @@ function resolve(x,z,r){
 // Sampled centreline of la_ornate_bridge, mirrored at its crown.
 const arch=[3.36,3.33,3.27,3.16,2.98,2.77,2.55,2.25,1.85,1.49,.96,.48,0];
 function floor(x,z){
+ if(bridgeY&&Math.abs(x-deck.x)<23&&Math.abs(z-deck.z+40)<9)return bridgeY;
  const base=height(x);
  if(deck&&Math.abs(x-deck.x)<48&&Math.abs(z-deck.z-74)<26)return base+(lower?-8:24.1);
  if(window.InfinityCampus&&Math.abs(z-zones[0].z-192)<3.7){
@@ -1255,6 +1264,6 @@ function update(actor,dt,t,wx,race,camera){
  animate(actor,race);if(!race)refresh();nightScene(actor,dt,wx.hour??world.skyWeather.state.hour,race);
 }
 function leave(){ground();if(root)root.visible=false;show=-1;manual=false;lastHour=-1}
-window.AIValley={nearby:(x,z)=>crowd?.nearest(x,z),zones,landmarks,homes,prices,install,update,leave,label,resolve,map,startShow,unlock,height,floor,
+window.AIValley={nearby:(x,z)=>crowd?.nearest(x,z),skywalk,get bridge(){return bridgeY},zones,landmarks,homes,prices,install,update,leave,label,resolve,map,startShow,unlock,height,floor,
  elevator,ground,parking,get below(){return lower},get above(){return !!deck},get activeShow(){return show>=0},get rooms(){return zones.flatMap(d=>d.lots)}};
 })(window.THREE);

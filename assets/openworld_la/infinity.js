@@ -71,8 +71,8 @@ function build(d,{cluster,batch,M,G,U,wall,pavilion,blocks,tower,panel}){
    varying vec2 st;varying vec3 eye,n;
    void main(){
     vec4 p=modelViewMatrix*vec4(position,1.);
-    eye=p.xyz;n=normalMatrix*normal;
-    st=uv*${tall?'vec2(96.,38.)':'vec2(3.,1.65)'};
+    eye=(modelMatrix*vec4(position,1.)).xyz-cameraPosition;n=normalize((vec4(normalMatrix*normal,0.)*viewMatrix).xyz);
+    st=uv*${tall?'vec2(96.,68.)':'vec2(3.,1.65)'};
     gl_Position=projectionMatrix*p;
    }`,fragmentShader:`
    varying vec2 st; varying vec3 eye,n;uniform float night;
@@ -80,10 +80,20 @@ function build(d,{cluster,batch,M,G,U,wall,pavilion,blocks,tower,panel}){
     vec2 f=fract(st),c=floor(st);
     float r=fract(sin(dot(c,vec2(24.71,41.35)))*5632.);
     vec3 dir=reflect(normalize(eye),normalize(n));
-    float sky=clamp(.43+dir.y*.65+.23*sin(dir.x*9.+dir.z*3.)+.1*r,0.,1.);
+    // World-oriented reflected horizon, clustered neighbouring facades and solar glint.
+    float theta=atan(dir.x,dir.z);
+    float block=floor(theta*13.);
+    float horizon=.025+.14*fract(sin(block*37.1)*537.2);
+    float sky=smoothstep(-.24,.72,dir.y)+.04*r;
+    sky*=mix(.46,1.,smoothstep(horizon-.01,horizon+.01,dir.y));
+    float spec=pow(max(0.,dot(dir,normalize(vec3(-.52,.33,.78)))),120.);
+    float blinds=step(.81,r)*step(1.35-r,f.y);
+    float ceiling=step(.82,f.y)*step(f.y,.88)*step(.13,f.x)*step(f.x,.87);
     float pane=smoothstep(.01,.045,f.x)*smoothstep(.11,.15,f.y)*step(f.y,.97);
     vec3 color=mix(vec3(.024,.068,.105),vec3(.31,.49,.63),sky*sky)*(1.-.94*night);
-    color+=step(.74,r)*vec3(.11,.071,.038)*step(.48,f.y);
+    color+=vec3(.95,.82,.64)*spec*(1.-night);
+    color+=blinds*vec3(.095,.082,.071)*(.85+.15*sin(54.*f.y));
+    color+=ceiling*step(.59,r)*vec3(.58,.39,.19)*(.35+night);
     color+=step(.63,r)*night*vec3(.87,.51,.23)*(.15+.72*f.y);
     color+=step(.88,f.y)*step(f.y,.92)*step(.48,r)*vec3(.55,.39,.22);
     gl_FragColor=vec4(mix(vec3(.019,.032,.048),color,pane)+.11*step(.974,f.x),1.);
@@ -116,7 +126,7 @@ function build(d,{cluster,batch,M,G,U,wall,pavilion,blocks,tower,panel}){
  const platinum=new T.MeshMatcapMaterial({matcap:chrome,side:T.DoubleSide});
  const mats={Curtain:sky,Porcelain:pearl,Spandrel:pearl,Louvres:black,Garden:lawn,Halo:glow,Platinum:platinum};
  const placeholder=cluster(0,0,root);
- for(const s of S)plate(s*69,s<0?87:66,-40,86,s<0?174:132,89,40,blue,placeholder);
+ for(const s of S)plate(s*69,s<0?160:132.5,-40,86,s<0?320:265,89,40,blue,placeholder);
  let sculpture;
  new T.GLTFLoader().load(url,({scene})=>{
   for(const o of scene.children.slice()){
@@ -129,7 +139,7 @@ function build(d,{cluster,batch,M,G,U,wall,pavilion,blocks,tower,panel}){
     root.add(crest);continue;
    }
    for(const s of S){
-    const copy=o.clone();copy.position.set(s*69,0,-40);copy.scale.set(-s,s<0?1:.76,1);root.add(copy);
+    const copy=o.clone();copy.position.set(s*69,0,-40);copy.scale.set(-s,(s<0?320:265)/192.9,1);root.add(copy);
    }
   }
   root.remove(placeholder);placeholder.children.forEach(o=>o.geometry.dispose());
@@ -139,7 +149,21 @@ function build(d,{cluster,batch,M,G,U,wall,pavilion,blocks,tower,panel}){
  // Reuse the district lift, observation deck and B1 geometry.
  pavilion(d,q,d.lots[0],true,close,true);
  for(const y of [48,112]){
-  plate(0,y,-40,91,6,13,3,blue);
+  // Open glass galleries. The floor plane is the lift destination.
+  for(const side of S){
+   b(0,y,-40+side*6.4,89,6,.08,0x98ced9,'glass');
+   b(0,y-2.44,-40+side*5.87,90,.07,.1,brass,'metal');
+   b(0,y+2.76,-40+side*4.5,90,.07,.16,led,'light');
+   for(let k=-10;k<=10;k++){
+    b(4*k,y,-40+side*6.32,.1,6,.12,coal,'metal');
+    b(4*k,y-2.78,-40+side*5.87,.06,.72,.07,brass,'metal');
+   }
+  }
+  for(let k=-8;k<=8;k++)b(2.5*k,y-2.84,-40,.04,.015,11,coal);
+  for(const s of S){
+   b(19*s,y,-40,.25,6,12,coal);
+   panel(root,'INFINITY    /    '+(y===48?'12':'28'),18.85*s,y,-40,5,1).rotation.y=-s*pi/2;
+  }
   for(const s of S){
    b(0,y+s*3.2,-40,96,.64,14,chalk,'metal');
    b(0,y+s*3.23,-32.9,94,.17,.21,led,'light');
@@ -211,6 +235,30 @@ function build(d,{cluster,batch,M,G,U,wall,pavilion,blocks,tower,panel}){
  flag.onBeforeCompile=s=>{
   s.uniforms.time=U.time;s.vertexShader='uniform float time;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n transformed.z+=uv.x*(.16*sin(time*3.+uv.x*7.+uv.y)+.07*sin(time*5.+uv.x*13.));');
  };
+ // Paired automatic sliders with laminated safety stripes.
+ const doors=S.map(s=>{
+  const g=cluster(1.5*s,101.13,close),p=batch(g);
+  p(0,2.54,0,2.98,4.87,.1,0x8bbaca,'glass');
+  for(const k of S){
+   p(1.47*k,2.54,0,.055,4.9,.15,brass,'metal');
+   p(0,1.36+k*.058,0,3,.048,.13,chalk);
+  }
+  p(0,4.97,0,3,.12,.18,coal);p(0,.18,0,3,.13,.16,coal);
+  p(-s*1.25,1.43,.16,.048,.92,.06,brass,'metal');p.flush();return g;
+ });
+ // Recessed threshold and acoustic entry mat.
+ for(let j=0;j<36;j++)q(0,.13,102+j*.092,6.5,.02,.072,j%2?coal:stone);
+ for(const s of S){
+  const x=s*11;
+  a(x,2.9,48.94,4.5,5.7,.53,coal);
+  for(const k of S){
+   a(x+.94*k,2.44,49.23,1.85,4.55,.1,stone,'metal');
+   a(x+1.77*k,2.44,49.32,.029,4.55,.06,led,'light');
+  }
+  panel(inside,'G    ↑    12    28',x,5.21,49.27,3.5,.62);
+  a(x+s*2.47,1.39,49.11,.26,.62,.16,coal);
+  a(x+s*2.47,1.47,49.21,.09,.09,.02,led,'light');
+ }
  // Lobby perimeter and open doors.
  for(const s of S){
   q(s*28.5,11.6,101,51,23,.17,0x89b2cb,'glass');
@@ -485,6 +533,7 @@ function build(d,{cluster,batch,M,G,U,wall,pavilion,blocks,tower,panel}){
   const x=actor.x-d.x,z=actor.z-d.z;
   inside.visible=Math.abs(x)<122&&z>-15&&z<225;
   if(camera&&close.visible)cull(camera,x,z);
+  doors.forEach((g,i)=>{g.position.x=(i?1:-1)*(1.5+3.12*(1-T.MathUtils.smoothstep(Math.hypot(x,z-101),3.6,8)))});
   if(sculpture)sculpture.rotation.y=.21*Math.sin(t*.47);
   asphalt.roughness=.63-.43*U.rain.value;slab.roughness=.41-.25*U.rain.value;
  };
