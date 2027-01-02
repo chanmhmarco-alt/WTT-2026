@@ -5,7 +5,7 @@ const pi=Math.PI, tau=pi*2, clamp=T.MathUtils.clamp;
 const names=['OpenAI · Infinity','Anthropic · Claude Gardens','Google · Bay View','Billionaires’ Hills','Velocity Mountain','Innovation Boulevard','Quantum Downtown','Silicon Harbour','Neural Research Park','Festival Island'];
 const themes=[0x7de9ff,0xd97757,0x62b4ff,0xe0bb83,0xff6646,0xffbb88,0x87e5fc,0x54efd8,0xa1a3ff,0xff82ba];
 const zones=names.map((name,i)=>({i,name,x:-1000-(i%5)*600,z:i<5?-220:320,color:themes[i],lots:[],walls:[]}));
-const roads=[], blocks=[], water=[], landmarks=[], homes=['Studio','Penthouse','Hillside villa','Glass mansion','Summit estate'],prices=[150000,450000,850000,1500000,3500000];
+const roads=[], blocks=[], water=[], landmarks=[], homes=['Studio','Penthouse','Hillside villa','Glass mansion','Summit estate','Pool villa','Panorama loft','Highland club'],prices=[150000,450000,850000,1500000,3500000,5000000,8000000,20000000];
 const X=i=>-700-i*600,Z=i=>-490+i*540;
 for(let i=0;i<=5;i++)roads.push([X(i),50,32,1112]);
 for(let j=0;j<=2;j++)roads.push([-2200,Z(j),3032,32]);
@@ -37,6 +37,20 @@ function fitout(d,o,group){
  const hue=n===8?0xe9af58:n===15?0xc598ff:n===3?0x59e9d8:d.i===3?0xe9bb83:d.color;
  const accent='#'+hue.toString(16).padStart(6,'0');
  const wet=d.i===3;
+ if(wet){
+  const tier=homes.indexOf(id),tone=[0x8b684c,0x315669,0x697446,0x786458,0x212537,0x467b89,0x5c505a,0x2c4132][tier];
+  b(0,.14,0,11,.033,14,tone);
+  b(0,4.1,-F+1.5,13,7.7,1.5,bronze);
+  for(let j=-14;j<=14;j++)b(j*.43,4.1,-F+2.33,.16,7.5,.3,oak);
+  b(0,4.8,-F+2.6,9.2,4.9,.19,dark);
+  panel(g,'WORLD TOUR    /    '+(tier+1),0,4.8,-F+2.73,8.7,3.6,accent);
+  b(0,1,-F+2.82,12,.91,1.2,tone);
+  for(let k=0;k<5+tier;k++){
+   const t=k*tau/(5+tier);
+   b(3*Math.sin(t),7,3*Math.cos(t),.065,4.86,.065,bronze);
+   b(3*Math.sin(t),4.63,3*Math.cos(t),.61,.55,.61,0xffda98,'light','ball')
+  }
+ }
  const cabinet=(X,Z,j)=>{
   b(X,2.45,Z,4.65,4.8,.66,dark);
   for(let k=0;k<5;k++){
@@ -107,6 +121,16 @@ function fitout(d,o,group){
   }
  }
  if(n===8){
+  // Display the same props used by the inventory, sharing GPU buffers.
+  g.userData.place=()=>Vanguard.load().then(lib=>{
+    if(!g.parent?.parent)return;
+    for(let j=1;j<=12;j++){
+     const model=lib.getObjectByName('VG'+String(j).padStart(2,'0')).clone();
+     model.scale.setScalar(1.65);model.position.set((j%2?1:-1)*w*.27,2.47,-7.5+Math.floor((j-1)/2)*3);
+     model.rotation.y=pi/2;g.add(model)
+    }
+  }).catch(()=>{});
+
   b(0,4,-F+1.4,19,7.7,.46,0x151718);
   for(let j=-18;j<=18;j++)b(j*.5,4,-F+1.7,.11,7.7,.18,0x563b2c);
   panel(g,'V A N G U A R D',0,5.3,-F+2,14,2.2,'#ffc582');
@@ -143,13 +167,14 @@ function storefront(d,o,b,g,detail){
  }
 }
 
-const annexes=[];
+const annexes=[],villaStamps=[];
 function solid(d,x,z,w,l,h,k){
- const shop=d.i===6&&w>40;
+ const villa=d.i===3&&z===-55&&Math.abs(x)<=92;
+ const shop=(d.i===6&&w>40)||villa;
  if(shop){
-  hall(d,x,z,w,l,tenantNames[d.lots.length]);
+  hall(d,x,z,w,l,villa?homes[d.lots.length]:tenantNames[d.lots.length]);
   d.lots.at(-1).store=true;
-  annexes.push(landmarks.pop()); // Keep all previous save indexes stable.
+  (villa?villaStamps:annexes).push(landmarks.pop()); // Keep all previous save indexes stable.
  }else wall(d,x,z,w,l);
  blocks.push({d,x,z,w,l,h,k,shop});
 }
@@ -413,7 +438,7 @@ for(const d of zones){
  }
  if(i!==7&&i!==9)for(const s of [-1,1])solid(d,s*219,-54,36,63,i===3||i===4?12:57,i===3||i===4?3:6);
 }
-landmarks.push(...landmarks.splice(5,7),...annexes);
+landmarks.push(...landmarks.splice(5,7),...annexes,...villaStamps);
 water.push([-2200,-350,270,30]);wall(zones[2],0,-130,270,30);
 // Rising west approach, with level intersections and campus pads.
 const bends=[-3150,-3120,-3080,-3050,-2550,-2520,-2480,-2450];
@@ -1497,6 +1522,13 @@ function makeCitizens(){
    advance(p);
    p.dist=Math.hypot(p.X-actor.x,p.Z-actor.z);
    if(p.dist>(small?94:158))continue;
+   // Yield space to the player, without changing the saved walking route.
+   if(p.dist<2.2&&p.dist>.001){
+    const dx=p.X-actor.x,dz=p.Z-actor.z;
+    const spacing=.82*(1-p.dist/2.2)/p.dist;
+    p.X+=dx*spacing;p.Z+=dz*spacing;
+    if(p.dist<1.35)p.yaw=Math.atan2(-dx,-dz);
+   }
    if(camera){
     sphere.center.set(p.X,p.Y+.9,p.Z);
     if(!frustum.intersectsSphere(sphere))continue;
@@ -1610,7 +1642,10 @@ function update(actor,dt,t,wx,race,camera){
    if((d.x-camera.position.x)*aim.x+(d.z-camera.position.z)*aim.z < -395)d.group.visible=false;
   }
   const a=d.group.userData;
-  if(a.fitouts)for(const f of a.fitouts)f.visible=Math.hypot(actor.x-d.x-f.position.x,actor.z-d.z-f.position.z)<(small?52:81);
+  if(a.fitouts)for(const f of a.fitouts){
+   f.visible=Math.hypot(actor.x-d.x-f.position.x,actor.z-d.z-f.position.z)<(small?52:81);
+   if(f.visible&&f.userData.place){f.userData.place();delete f.userData.place}
+  }
   if(a.sprays)for(const p of a.sprays)p.rotation.y=elapsed*.26;
   if(a.orb)a.orb.rotation.z=.41*Math.sin(elapsed*.51);
   if(a.wheel)a.wheel.rotation.z=elapsed*.074;

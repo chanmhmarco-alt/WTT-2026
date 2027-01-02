@@ -236,5 +236,9 @@ function pose(rig,hand){
   held.rotation.set(0,rig.exploreYaw-Math.PI/2,reload?-1.3:attack*.38,'YXZ');
  }
 }
-return {menu,action,update,pose,reset,load,get item(){return item},get attack(){return Math.sin(attack/.36*Math.PI)},get guard(){return guard},release(){guard=false},get lift(){return lift},get reload(){return reload},get score(){return score}};
+function restore(amount,label){
+ health=Math.min(100,health+amount);energy=Math.min(100,energy+amount);
+ showBanner(label,'HP '+health+'   •   Energy '+Math.round(energy),2)
+}
+return {restore,menu,action,update,pose,reset,load,get item(){return item},get attack(){return Math.sin(attack/.36*Math.PI)},get guard(){return guard},release(){guard=false},get lift(){return lift},get reload(){return reload},get score(){return score}};
 })(window.THREE);

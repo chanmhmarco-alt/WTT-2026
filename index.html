@@ -111,8 +111,8 @@
   <script src="./assets/openworld_la/la_post_fx.js?v=20261230s4"></script>
   <script src="./assets/openworld_la/la_fx_particles.js?v=20261230s4"></script>
   <script src="./assets/openworld_la/infinity.js?v=facets1"></script>
-  <script src="./assets/openworld_la/vanguard.js?v=4"></script>
-  <script src="./assets/openworld_la/ai_valley.js?v=galleries1"></script>
+  <script src="./assets/openworld_la/vanguard.js?v=5"></script>
+  <script src="./assets/openworld_la/ai_valley.js?v=galleries2"></script>
   <script src="./assets/openworld_la/la_openworld.js?v=west2"></script>
   <script src="./assets/openworld_la/la_racing_mode.js?v=valley1"></script>
   <style>
@@ -8327,6 +8327,29 @@
             },'#'+lot.c.toString(16).padStart(6,'0'));
           }
         }
+        const place=!v.above&&near?.lots.find(p=>Math.abs(x-near.x-p.x)<p.w/2&&Math.abs(z-near.z-p.z)<p.l/2);
+        if(place){
+          const id=place.id;
+          const offer=(title,cost,apply)=>btn(local,title+(cost?'  '+formatCash(cost):''),()=>{
+            if(state.city.cash<cost){closeValley();showBanner('餘額不足',formatCash(cost-state.city.cash));return}
+            if(cost&&!confirm(title+' · '+formatCash(cost)+' ?'))return;
+            state.city.cash-=cost;saveProgress();updateCityCashUI();closeValley();apply();
+          },'#ffe0a4');
+          if(id.includes('Hotel')||near.i===3&&log.includes('home'+v.homes.indexOf(id))){
+            for(const hr of [7,18,21])offer('休息至 / Rest until '+hr+':00',near.i===3?0:300,()=>{setOpenWorldHour(hr);showBanner(id,hr+':00')});
+          }
+          if(/Restaurant|Café|Market|Hotel/.test(id)){
+            offer('咖啡 / Coffee',8,()=>Vanguard.restore(20,'Espresso'));
+            offer('午餐 / Lunch',25,()=>Vanguard.restore(60,'Lunch'));
+          }
+          if(/Hospital/.test(id))offer('治療 / Recover',0,()=>Vanguard.restore(100,'Recovered'));
+          if(/Metro/.test(id))for(const link of [0,1,2,3,7,9])offer('Metro  /  '+v.zones[link].name,0,()=>visit(link));
+          if(/Fitness|Robotics|Recreation/.test(id))offer('訓練 / Sparring',0,()=>Vanguard.menu());
+          if(/Library|Reading Hall/.test(id)){
+            const books=[['Serve','Mix short and long serves to move your opponent.'],['Return','Read the racket angle before the bounce.'],['Footwork','Reset your stance after every shot.']];
+            for(const [title,note] of books)offer('閱讀 / '+title,0,()=>showBanner(title,note,4));
+          }
+        }
         const seen=log.filter(k=>k.startsWith('s:')).length;
         atlas.insertAdjacentHTML('beforeend','<p style="margin-top:12px;color:#b2c9da">探索護照　'+seen+'/'+v.landmarks.length+'　·　走進建築物後開啟本頁打卡。集齊所有地點可獲 $150,000。</p>');
         const n=v.landmarks.findIndex(([a,b])=>Math.abs(x-a)<12&&z<b-6&&z>b-39);
@@ -8346,7 +8369,7 @@
                 if(!confirm(name+'  '+formatCash(v.prices[i])+'　確定購買？'))return;
                 log.push(key);state.city.cash-=v.prices[i];saveProgress();updateCityCashUI();
               }
-              const d=v.zones[3],o=d.lots[(i+1)%5];skyline=null;v.ground();closeValley();
+              const d=v.zones[3],o=d.lots[i<5?(i+1)%5:i];skyline=null;v.ground();closeValley();
               ow.walkX=d.x+o.x;ow.walkZ=d.z+o.z+7;ow.walkY=v.floor(ow.walkX,ow.walkZ);ow.walkYaw=ow.camYaw=Math.PI;
               snapExploreRigTo(ow.walkX,ow.walkY,ow.walkZ,ow.walkYaw);
             },owned?'#8fe9c1':'#ffcd8a');
