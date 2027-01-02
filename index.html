@@ -110,8 +110,8 @@
   <script src="./assets/openworld_la/maybach_controller.js?v=valley1"></script>
   <script src="./assets/openworld_la/la_post_fx.js?v=20261230s4"></script>
   <script src="./assets/openworld_la/la_fx_particles.js?v=20261230s4"></script>
-  <script src="./assets/openworld_la/infinity.js?v=hq1"></script>
-  <script src="./assets/openworld_la/ai_valley.js?v=campus12"></script>
+  <script src="./assets/openworld_la/infinity.js?v=people3"></script>
+  <script src="./assets/openworld_la/ai_valley.js?v=people3"></script>
   <script src="./assets/openworld_la/la_openworld.js?v=hq1"></script>
   <script src="./assets/openworld_la/la_racing_mode.js?v=valley1"></script>
   <style>
@@ -8264,10 +8264,18 @@
           },'#ffcd8a');
         }
         if(near?.i===0){
+          const host=v.nearby?.(x,z);
+          const pick=host&&near.lots.find(o=>o.i===host.building);
           const directory=document.createElement('details');
           directory.insertAdjacentHTML('beforeend','<summary style="padding:12px;color:#91f1df;cursor:pointer">OpenAI　/　園區導覽 · 12 棟建築</summary>');
           atlas.append(directory);
           const links=row();directory.append(links);
+          if(pick){
+            btn(local,'附近的 '+host.name+' 推薦　/　'+pick.id,()=>{
+              const index=[...near.lots].sort((a,b)=>a.i-b.i).indexOf(pick);
+              links.children[index].click();
+            },'#ffda94');
+          }
           for(const lot of [...near.lots].sort((a,b)=>a.i-b.i)){
             btn(links,String(lot.i+1).padStart(2,'0')+'　'+lot.id,()=>{
               closeValley();v.ground();ow.walkX=near.x+lot.x;ow.walkZ=near.z+lot.z+lot.l/2+9;
