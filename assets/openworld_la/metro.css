@@ -159,3 +159,56 @@
  #pScreen .arcade canvas{height:100%;max-height:100%;max-width:53%}
  #pScreen .arcButtons{max-width:49%}
 }
+
+/* Skyline 2048 */
+#pScreen .pPages{position:relative}
+#pScreen .skyQuick{position:absolute;right:2%;top:0;padding:3px 13px;border-radius:15px;font-weight:850;color:#231c37;background:linear-gradient(105deg,#ffcd7c,#ff9b99);box-shadow:0 2px 9px #0003}
+@media(max-height:590px) and (orientation:landscape){
+ #pScreen .pPages{position:absolute;left:3%;bottom:1%;width:23%;text-align:left}
+ #pScreen .skyQuick{padding:3px 9px}
+ #pScreen .dotPage{padding:3px 5px}
+}
+#pScreen .skyGame{container-type:size;flex:1;min-height:0;color:#f7faff;font-variant-numeric:tabular-nums;touch-action:manipulation}
+.skyView{display:grid;height:100%;grid-template-areas:"banner" "stats" "board" "tools";grid-template-rows:minmax(65px,1fr) 45px minmax(0,100cqw) 111px;gap:1.6cqh;align-content:center}
+.skyBanner{grid-area:banner;position:relative;overflow:hidden;border-radius:15px;isolation:isolate;background:radial-gradient(ellipse at 82% 110%,#ff9964 5%,#d45587 31%,transparent 68%),linear-gradient(130deg,#283475,#703e9b);padding-left:6%;display:flex;flex-direction:column;justify-content:center;line-height:1}
+.skyBanner svg{position:absolute;inset:0;width:100%;height:100%;z-index:-1}
+.skyBanner b{font-size:11px;letter-spacing:3px;color:#ffdfaf}
+.skyBanner strong{font-size:clamp(26px,6.4cqh,43px);letter-spacing:-1.7px}
+.skyBanner .windows{stroke:#303c6a}
+.skyBanner .lit .windows{stroke:#ffe583}
+.skyStats{grid-area:stats;border-radius:12px;display:flex;align-items:center;background:#202d46}
+.skyStats div{flex:1;text-align:center;font-weight:650;font-size:10px;letter-spacing:1.5px;text-transform:uppercase;color:#99b6d5;line-height:1.2}
+.skyStats div+div{border-left:1px solid #ffffff20}
+.skyStats b{display:block;font-size:17px;letter-spacing:0;color:#f1f7ff}
+.skyStats div:nth-child(2) b{color:#ffda8c}
+.skySquare{grid-area:board;position:relative;height:100%;aspect-ratio:1;justify-self:center;container-type:inline-size;max-width:100%}
+.skyBoard{display:grid;grid-template:repeat(4,1fr)/repeat(4,1fr);gap:1.8cqw;padding:1.8cqw;height:100%;border-radius:5cqw;touch-action:none;background:#111c30;box-shadow:inset 0 0 0 1px #8faee044;cursor:grab}
+.skyBoard:active{cursor:grabbing}
+.skyBoard div{position:relative;background:#22314a;border-radius:3.4cqw}
+.skyBoard b{display:grid;place-items:center;position:absolute;inset:0;font-size:10cqw;font-weight:800;background-image:linear-gradient(#fff2,transparent);color:#12233d;box-shadow:inset 0 -3px #08143123,inset 0 1px #fff6;border-radius:inherit;letter-spacing:-.38cqw}
+.skyTools{grid-area:tools;display:flex;flex-direction:column;gap:6px;justify-content:center}
+.skyHint{text-align:center;font-size:12px;color:var(--muted)}
+#pScreen .skyGame button{color:#dfedff;border-radius:11px;background:#263957;padding:7px 2px;font-size:12px;font-weight:620;min-height:35px}
+#pScreen .skyGame button:disabled{opacity:.5}
+#pScreen .skyGame button:hover:enabled{filter:brightness(1.16)}
+#pScreen .skyGame .pad button{font-size:23px;line-height:1;min-height:42px;flex:1;background:#344e73}
+.skyActions{display:grid;grid-template-columns:1fr .8fr 1fr;gap:6px}
+.skyPrompt{position:absolute;inset:0;background:#0a1126d9;backdrop-filter:blur(4px);display:flex;align-items:center;justify-content:center;flex-direction:column;gap:2.5cqw;font-size:8cqw;border-radius:5cqw}
+#pScreen .skyPrompt button{width:62%;font-size:14px}
+#pScreen .skyPrompt button:first-of-type{background:#97f2df;color:#11253f}
+@container (aspect-ratio > 1/1){
+ .skyView{grid-template-areas:"board banner" "board stats" "board tools";grid-template-columns:min(100cqh,48cqw) 1fr;grid-template-rows:minmax(40px,1fr) 43px 110px;gap:2cqh 3.5cqw;align-items:stretch}
+ .skySquare{height:min(100cqh,48cqw);align-self:center}
+ .skyBanner strong{font-size:clamp(22px,calc(30cqh - 41px),42px)}
+}
+@container (height < 205px){
+ .skyView{grid-template-areas:"board stats" "board tools";grid-template-rows:40px 1fr}
+ .skyBanner{display:none}
+ .skyTools{gap:3px}
+}
+@container (height < 470px) and (aspect-ratio <= 1/1){
+ .skyView{grid-template-rows:34px 40px minmax(0,100cqw) 108px;gap:1cqh}
+ .skyBanner{flex-direction:row;justify-content:flex-start;align-items:center;gap:6px}
+ .skyBanner b{font-size:10px;letter-spacing:1px}
+ .skyBanner strong{font-size:21px;letter-spacing:-1px}
+}

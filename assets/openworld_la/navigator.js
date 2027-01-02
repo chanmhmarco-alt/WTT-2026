@@ -273,6 +273,10 @@ addEventListener('resize',()=>{if(map)paint()});
 addEventListener('keydown',e=>{
  if(modal?.open){
   e.stopImmediatePropagation();if(e.code==='Escape'){e.preventDefault();close()}
+  if(/^Arrow(Up|Down|Left|Right)$/.test(e.key)&&!e.altKey&&!e.ctrlKey&&!e.metaKey){
+   const pad=modal.querySelector('[data-arcade-key="'+e.key+'"]');
+   if(pad){e.preventDefault();if(!e.repeat)pad.click()}
+  }
   return
  }
  if(!e.repeat&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&['KeyU','KeyP'].includes(e.code)&&state.openWorld.active&&!state.openWorld.modalOpen){

@@ -10,6 +10,8 @@ Search a destination, tap View route, then Navigate. The solid purple line follo
 
 ## Phone
 
+Tap **2048** beside the home screen page dots or choose **Arcade → Skyline 2048**. Swipe across the board or use the arrow buttons or keyboard. Each slide combines equal neighbours once. New tiles only appear after a valid move. Light all eleven towers by reaching 2048, then keep playing or start again. Undo restores the last move. Your round and the previous Number Fusion best score share the same browser profile. Clearing site data removes them.
+
 Use the dots or swipe between two pages. The black pill opens settings. The lower white bar returns home. Camera saves frames and, where MediaRecorder is available, silent clips of up to 15 seconds in IndexedDB. Download keepers before clearing site storage. Notes, app preferences, local messages and chat history are stored in the browser profile. Simulated calls, receipts, purchases and mail do not contact real users or services.
 
 The three assistant themes share the same local tools. Try the following queries.
@@ -26,6 +28,8 @@ The three assistant themes share the same local tools. Try the following queries
 The optional Install AI action fetches about 109 MB of static assets from the game host once. The language model runs on the device using WebAssembly and the Cache API on HTTPS or localhost. It generates short English text and may invent facts. It is not affiliated with any hosted assistant. Clearing site data removes the pack. Internet is needed to load the game itself. Browser storage and memory limits can prevent local inference. See assets/openworld_la/pocket/SOURCES.md.
 
 ## Development
+
+- Run `python tools/check-skyline.py` for deterministic puzzle checks and touch input on the phone layout.
 
 - Generate only the two new street assets with Blender 5.3.1 using `blender -b -t 4 -P tools/coast.py -- silicon address`.
 - Street geometry and the navigation graph share coordinates in streets.js. The atlas, GPS overlay and local favourites live in navigator.js.

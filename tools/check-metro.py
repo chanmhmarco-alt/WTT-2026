@@ -169,11 +169,17 @@ with sync_playwright() as p:
     page.evaluate("Handset.launch('Arcade')")
     for i in range(8):
         page.locator('.appContent .pRow').nth(i).click()
-        page.get_by_text('Play',exact=True).click()
+        if i!=6:page.get_by_text('Play',exact=True).click()
         if i==0:page.locator('.pad button').first.click()
-        if i==6:page.locator('.pad button').nth(1).click()
+        if i==6:
+            assert page.locator('.skyBoard').is_visible()
+            assert page.locator('.skyBoard b').count()==2
+            page.locator('.pad button').nth(1).click()
+            page.keyboard.press('ArrowDown')
+            assert page.evaluate("Metro.store('skyline1').round.moves")>=1
+            page.get_by_text('Undo',exact=True).click()
         page.wait_for_timeout(185)
-        assert page.locator('.arcade canvas').is_visible()
+        if i!=6:assert page.locator('.arcade canvas').is_visible()
         if not mobile:snap('Game'+str(i+1))
         elif i==1:snap('KartMobile')
         page.get_by_text('All games',exact=True).click()

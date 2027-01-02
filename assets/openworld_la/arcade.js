@@ -1,10 +1,11 @@
 // Original pocket games share a fixed logical viewport and disposable input handlers.
 window.Arcade=(()=>{
 'use strict';
-const names=['Offline Dragon','Turbo Island Kart','Neon Strike','Pocket Table Tennis','Neon Snake','Galaxy Defender','Number Fusion','Street Basketball'];
+const names=['Offline Dragon','Turbo Island Kart','Neon Strike','Pocket Table Tennis','Neon Snake','Galaxy Defender','Skyline 2048','Street Basketball'];
 const instructions=['Jump gaps and rocks · double jump','Steer, collect rings and boost','Tap the drones before they reach you','Move your bat to return the ball','Steer toward the golden fruit','Hold to steer · fire automatically','Slide and combine matching tiles','Shoot when the aim crosses the hoop'];
 const {sin,cos,abs,PI,random,floor,hypot}=Math,clamp=THREE.MathUtils.clamp;
 function start(id,parent,back){
+ if(id===6)return Skyline2048.start(parent,back);
  const make=(tag,p,title,cls)=>{const e=document.createElement(tag);e.className=cls||'';e.textContent=title||'';p.append(e);return e};
  const pane=make('div',parent,'','arcade'),canvas=make('canvas',pane),info=make('div',pane,'','arcButtons');
  canvas.width=640;canvas.height=760;
@@ -42,7 +43,6 @@ function start(id,parent,back){
   if(id===3){y=84;seq=[160,150];vx=81;vy=185}
   if(id===4){items=[[7,8],[6,8],[5,8]];seq=[10,8];vx=1;vy=0}
   if(id===5)for(let i=0;i<5;i++)items.push({x:34+63*i,y:57+i%2*29})
-  if(id===6){items=Array(16).fill(0);spawn();spawn()}
   if(id===7){life=10;x=160;y=302}
   toggle.textContent='Play';draw(0)
  }
@@ -53,10 +53,9 @@ function start(id,parent,back){
   if(id===0&&action<2){vy=-292;action++}
   if(id===1&&key==='Boost'&&life>0&&action<=0){life--;action=1.5}
   if(id===4&&!action){const [a,b]=({Left:[-1,0],Right:[1,0],Up:[0,-1],Down:[0,1]})[key]||[vx,vy];if(a!==-vx||b!==-vy){vx=a;vy=b;action=1}}
-  if(id===6)slide(key);
   if(id===7&&!action){action=1;vx=101*sin(2.3*t);vy=-450}
  }
- const layout=[['Jump'],['Left','Boost','Right'],[],['Left','Right'],['Left','Up','Down','Right'],['Left','Right'],['Left','Up','Down','Right'],['Shoot']];
+ const layout=[['Jump'],['Left','Boost','Right'],[],['Left','Right'],['Left','Up','Down','Right'],['Left','Right'],[],['Shoot']];
  for(const name of layout[id]){
   const b=make('button',pads,({Left:'◀',Right:'▶',Up:'▲',Down:'▼'})[name]||name,'chip');b.setAttribute('aria-label',name);
   b.onpointerdown=e=>{e.preventDefault();b.setPointerCapture(e.pointerId);pressed.add(name);press(name)};
@@ -78,7 +77,7 @@ function start(id,parent,back){
   }
   if(id===3||id===5)x=clamp(a,32,288);
   if(id===1)x=clamp((a-160)/119,-1.3,1.3);
-  if(id!==4&&id!==6)press('tap')
+  if(id!==4)press('tap')
  };
  canvas.onpointermove=e=>{
   if(!canvas.hasPointerCapture(e.pointerId))return;
@@ -86,22 +85,10 @@ function start(id,parent,back){
   if(id===1)x=clamp((a-160)/119,-1.3,1.3)
  };
  canvas.onpointerup=e=>{
-  if(!start||id!==4&&id!==6)return;
+  if(!start||id!==4)return;
   const [a,b]=touch(e),dx=a-start[0],dy=b-start[1];
   if(hypot(dx,dy)>10)press(abs(dx)>abs(dy)?dx>0?'Right':'Left':dy>0?'Down':'Up')
  };
- function spawn(){const cells=items.map((v,j)=>v?-1:j).filter(j=>j>=0);if(cells.length)items[cells[floor(random()*cells.length)]]=random()<.85?2:4}
- function slide(key){
-  const old=items.join(',');
-  for(let j=0;j<4;j++){
-   const idx=[0,1,2,3].map(i=>key==='Left'?4*j+i:key==='Right'?4*j+3-i:key==='Up'?j+4*i:j+12-4*i);
-   const a=idx.map(i=>items[i]).filter(Boolean);
-   for(let i=0;i<a.length-1;i++)if(a[i]===a[i+1]){a[i]*=2;score+=a[i];a.splice(i+1,1)}
-   idx.forEach((k,i)=>items[k]=a[i]||0)
-  }
-  if(items.join(',')!==old)spawn();
-  if(items.every((v,i)=>v&&(i%4===3||v!==items[i+1])&&v!==items[i+4]))end()
- }
  function dragon(dt){
   const pace=138+Math.min(180,t*5);
   sky('#302669','#ff9659',312);dot(241,125,42,'#ffdc86');
@@ -213,8 +200,7 @@ function start(id,parent,back){
   rect(0,0,320,380,'#091423');
   if(id===0)dragon(dt);if(id===1)kart(dt,axis);if(id===2||id===5)targets(dt,axis);
   if(id===3)rally(dt,axis);if(id===4)snake();if(id===7)hoop(dt);
-  if(id===6)items.forEach((v,i)=>{const a=10+i%4*76,b=48+floor(i/4)*76;rect(a,b,71,71,v?accents[Math.log2(v)%8]:'#202e47',10);if(v)text(v,a+35,b+43,22,'#15213c')});
-  rect(8,7,304,30,'#10172cef',10);text('SCORE   '+score,77,27,13,'#abffec');text([0,6].includes(id)?'BEST   '+best:id===1?tracks[stage]:'LEFT   '+Math.max(life,0),236,27,12);
+  rect(8,7,304,30,'#10172cef',10);text('SCORE   '+score,77,27,13,'#abffec');text(id===0?'BEST   '+best:id===1?tracks[stage]:'LEFT   '+Math.max(life,0),236,27,12);
   if(ended){rect(33,151,254,83,'#0a122bea',15);text('Round over',160,185,21);text('Score '+score+'    ·    Best '+best,160,210)}
  }
  function loop(now){const dt=last?Math.min(.04,(now-last)/1000):0;last=now;if(active)draw(dt);raf=requestAnimationFrame(loop)}

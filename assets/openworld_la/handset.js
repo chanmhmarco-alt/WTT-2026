@@ -87,6 +87,7 @@ function home(){
  for(let j=4+page*16;j<20+page*16;j++)if(!prefs.hidden.includes(j)||j===35)tile(grid,j);
  const pages=el('div',b,'pPages');
  for(let i=0;i<2;i++)button(pages,i===page?'●':'○',()=>{page=i;home()},'dotPage').setAttribute('aria-label','Home page '+(i+1));
+ if(!prefs.hidden.includes(11))button(pages,'2048',()=>{launch('Arcade');play(6)},'skyQuick').setAttribute('aria-label','Play Skyline 2048');
  const dock=el('div',b,'pDock');for(let j=0;j<4;j++)tile(dock,j)
 }
 function launch(name){
