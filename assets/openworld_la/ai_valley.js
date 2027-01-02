@@ -26,8 +26,165 @@ function hall(d,x,z,w,l,id){
 function solid(d,x,z,w,l,h,k){
  wall(d,x,z,w,l); blocks.push({d,x,z,w,l,h,k});
 }
+// Suite, plan centre, dimensions, crown height, wayfinding colour, form.
+const suites=[
+ ['Infinity Tower',0,74,108,54,320,0x7de9ff],
+ ['Intelligence Tower',-40,-181,55,64,207,0x81adff,'spire'],
+ ['AGI Research Centre',-120,-181,55,64,91,0xb79aff,'terrace'],
+ ['Robotics Laboratory',-200,-181,55,64,52,0xff905a,'frame'],
+ ['GPT Innovation Centre',120,-181,55,64,111,0x54f5bc,'twist'],
+ ['Quantum Computing Centre',40,-181,55,64,146,0xe28aff,'drum'],
+ ['OpenAI Auditorium',-194,62,60,42,31,0xff637a,'shell'],
+ ['Executive Headquarters',200,-181,55,64,128,0xffd78a,'split'],
+ ['Developer Campus',194,62,60,42,44,0x9ae868,'terrace'],
+ ['AI Experience Museum',-194,184,60,42,34,0x4fe0ff,'twist'],
+ ['Computing Infrastructure Centre',-219,-54,36,63,67,0x76c5ac,'frame'],
+ ['OpenAI Grand Hotel',194,184,60,42,88,0xffabc8,'drum']
+];
+function campusPlan(d){
+ // Keep the original five stamp indices stable for existing saves.
+ for(const i of [0,6,9,8,11,1,2,3,4,5,7,10]){
+  const [name,x,z,w,l,h,c,form]=suites[i];
+  hall(d,x,z,w,l,i?name:d.name);
+  Object.assign(d.lots.at(-1),{i,h,c,form});
+ }
+ for(const s of [-1,1])solid(d,s*69,-40,91,94,s<0?320:265,0);
+ solid(d,219,-54,36,63,57,6);
+}
+function campusRoom(d,q,o,detail,parent,deckOnly){
+ if(deckOnly)return pavilion(d,q,o,detail,parent,true);
+ const {x,z,w,l,h,c,form,i,id}=o;
+ const campus=parent.parent, b=campus.userData.skin ||= batch(campus);
+ const room=cluster(x,z,campus),a=batch(room);
+ room.name=id;
+ const hex='#'+c.toString(16).padStart(6,'0'),front=l/2,metal=0xc2cbd3,dark=0x172536;
+ const wing=new T.Color(c).lerp(new T.Color(0x132d47),.68).getHex();
+ const slices=Math.round((h-11)/7);
+ // Stack floors about the core, keeping the ground-floor passage clear.
+ for(let n=0;n<slices;n++){
+  const t=n/slices,dy=(h-11)/slices,y=11+(n+.5)*dy;
+  const span=form==='terrace'?1-.12*Math.floor(t*4):form==='spire'?1-.48*t*t:form==='shell'?Math.sqrt(1-t*t):form==='drum'?.87+.1*Math.cos(t*6.28):.89;
+  const rot=form==='twist'?(t-.5)*.69:0;
+  const g=form==='drum'||form==='shell'?'round':'box';
+  const twin=form==='split';
+  for(const s of twin?[-1,1]:[0]){
+   const X=x+s*w*.234,W=w*span*(twin?.45:1),L=l*span*(s===1?.73:.91);
+   b(X,y,z,W,dy,L,wing,'face',g,0,rot);
+   b(X,y+dy/2,z,W+1.2,.44,L+1.2,metal,'metal',g,0,rot);
+   if(n%3===0||n===slices-1)b(X,y+dy/2-.34,z,W+1.24,.18,L+1.24,c,'light',g,0,rot);
+   if(form==='frame')for(const sign of [-1,1])b(X,y,z+sign*(L/2+.36),.84,Math.hypot(W,dy),.65,metal,'metal','box',(n%2?1:-1)*Math.atan(W/dy));
+   if(form==='terrace'&&n%2===1)for(let j=-3;j<=3;j++)b(X+j*W/8,y+dy/2+.48,z+L/2,.85+W/13,1.1,1.5,0x558763,'solid','leaf');
+  }
+ }
+ if(form==='spire')for(let j=-2;j<=2;j++)b(x+j*3,h+6,z,.52,39-Math.abs(j)*12,.52,c,'light','round');
+ if(form==='split')for(const y of [40,86])b(x,y,z,18,5,10,c,'face');
+ if(form==='drum')for(let j=0;j<3;j++)b(x,h+2+j*2,z,w*.73-j*6,w*.73-j*6,3,c,'light','ring',0,0,pi/2);
+ b(x,10.5,z,w+1,1,l+1,dark,'metal');
+ b(x,9.92,z,w+1.1,.15,l+1.1,c,'light');
+ b(x,5,z-front,w,10,.55,dark,'solid');
+ b(x,.108,z,w,.023,l,0xc5bfb6,'pave');
+ b(x,7.1,z+front,w*.79,3.8,.6,dark);
+ b(x,5.1,z+front+2,w*.7,.35,5,metal,'metal');
+ b(x,4.91,z+front+4.5,w*.7,.14,.12,c,'light');
+ panel(parent,String(i+1).padStart(2,'0')+'   /   '+id,x,7.1,z+front+.34,Math.min(w*.69,22),2.65,hex);
+ for(const s of [-1,1]){
+  b(x+s*w/2,5,z,.42,10,l,wing,'glass');
+  b(x+s*(w/2+3)/2,5,z+front,w/2-3,10,.32,wing,'glass');
+  b(x+s*3.1,2.5,z+front,.18,5,.59,c,'light');
+  for(let j=0;j<=8;j++){
+   b(x+s*w/2,5,z-front+l*j/8,.53,10,.4,metal,'metal');
+   b(x+s*(3.4+(w/2-3.4)*j/8),5,z+front,.18,10,.44,metal,'metal');
+  }
+  const X=s*w*.27;
+  a(X,.63,0,w*.21,1,l*.32,dark,'metal');
+  a(X,1.16,0,w*.21+.2,.11,l*.32+.2,c,'light');
+  for(let j=0;j<10;j++){
+   a(s*2.4,.128,front-j*2,.09,.014,1.65,c,'light');
+   a(s*(3+j*(w/2-4)/10),5,-front+.5,.22,9,.44,metal,'metal');
+   a(X,9.7,(j-4.5)*l*.085,w*.28,.09,.13,0xffedcd,'light');
+  }
+  for(let j=-2;j<=2;j++){
+   const u=X+j*w*.038;
+   if(i===3){
+    a(u,1.65,0,.8,.9,.8,metal,'metal','round');
+    a(u,2.85,0,.45,2,.45,c,'metal','box',.45*s);
+    a(u-.45*s,3.72,0,.76,.76,.76,dark,'metal','ball');
+    a(u-.45*s,3.74,.94,.41,.41,2,metal,'metal');
+    for(const k of [-1,1])a(u-.45*s+k*.24,3.74,2,.11,.32,.67,c);
+   }else if(i===10){
+    a(u,3.3,0,1.27,4.2,3,dark,'metal');
+    for(let n=0;n<16;n++){
+     a(u,1.4+n*.24,1.51,1.16,.16,.1,0x445566);
+     a(u+.43,1.4+n*.24,1.58,.1,.07,.04,n%4?c:0xffbb43,'light');
+    }
+   }else if(i===6){
+    for(let n=0;n<5;n++){
+     a(u,1.6+n*.39,4-n*2,1.67,.39+n*.78,1.51,0x81263a);
+     a(u,2.1+n*.78,3.3-n*2,1.67,1.2,.25,0xcb4655);
+    }
+   }else if(i===5||i===9||i===1){
+    for(let n=0;n<4;n++)a(u,3.7,0,1.9,3.8,2.2,n%2?c:metal,n%2?'light':'metal','ring',j*.52,n*.68,i*.17);
+    a(u,3.7,0,.68,.68,.68,c,'light','ball');
+   }else if(i===11||i===7){
+    a(u,1.84,0,1.8,1.25,1.6,0x926144);
+    a(u,2.5,0,1.84,.12,1.65,0xffe5b3);
+    a(u,2.9,0,.12,.8,.12,metal,'metal');
+    a(u,3.4,0,.8,.72,.8,0xffcf91,'light','round');
+    for(let n=-3;n<=3;n++)a(u+n*.22,1.8,.81,.05,1.15,.05,0xd39e61);
+   }else{
+    a(u,1.71,1,.14,.98,.18,metal);
+    a(u,2.2,1,1.68,1,.12,dark);
+    a(u,2.2,1.07,1.55,.88,.03,wing,'light');
+    for(let n=0;n<5;n++)a(u-.28+n*.07,2.5-n*.15,1.1,.69+.32*Math.sin(j+n),.044,.018,c,'light');
+    a(u,1.25,1.83,1.24,.07,.46,dark);
+   }
+  }
+ }
+ panel(room,['','COGNITION','NEURAL SYSTEMS','ASSEMBLY','PROMPT STUDIO','QUBIT ARRAY','MAIN STAGE','BOARDROOM','BUILD LAB','IMMERSION','SERVER HALL','CONCIERGE'][i],0,5,-front+.52,w*.48,3,hex);
+ a.flush();
+ (campus.userData.rooms ||= []).push(room);
+}
+function openCampus(d){
+ const campus=window.InfinityCampus.build(d,{cluster,batch,M,G,U,wall,pavilion:campusRoom,blocks,tower,panel});
+ campusCrowd=makeCrowd(campus,d);
+ const {skin:b,rooms,tick}=campus.userData;
+ // Northern promenade and two access paths outside the tower footprints.
+ b(0,.095,-119,500,.04,51,0x9b9b97,'pave');
+ for(const s of [-1,1]){
+  b(s*182,.094,4,28,.04,222,0xb6afa1,'pave');
+  for(let j=0;j<14;j++)tree(b,s*(12+17*j),-99,j);
+  for(let j=0;j<18;j++)b(s*(8+13*j),.123,-131,10,.012,.16,0xffdfac,'light');
+ }
+ // Inlaid paths, timber seating and illuminated planting beds.
+ for(const o of d.lots){
+  if(!o.i)continue;
+  const z=o.z+o.l/2;
+  b(o.x,.116,z+5,11,.012,10,0x847d74,'metal');
+  for(const s of [-1,1]){
+   const x=o.x+s*o.w*.31;
+   b(o.x+s*4,.125,z+5,.08,.019,10,o.c,'light');
+   b(x,.46,z+5,5.7,.71,2,0x48525b);
+   b(x,.86,z+5,5.65,.1,2.04,o.c,'light');
+   wall(d,x,z+5.5,5.7,3.4);
+   for(let j=0;j<7;j++){
+    b(x+(j-3)*.72,1.17,z+5,.98,.9+Math.sin(j)*.24,1.5,0x377652,'solid','leaf');
+    b(x+(j-3)*.72,1.56,z+5.15,.29,.25,.34,o.c,'solid','leaf');
+    b(x,.61,z+6.14+j*.135,5.5,.125,.11,0x945e39);
+   }
+   for(const r of [-1,1])b(x+r*2,.33,z+6.5,.21,.52,.85,0x304157,'metal');
+  }
+ }
+ b.flush();
+ campus.userData.tick=(dist,actor,t,camera)=>{
+  tick(dist,actor,t,camera);
+  for(const room of rooms)room.visible=Math.hypot(actor.x-d.x-room.position.x,actor.z-d.z-room.position.z)<(small?65:94);
+ };
+ return campus;
+}
+
 for(const d of zones){
  const i=d.i;
+ if(!i){campusPlan(d);continue}
  hall(d,0,74,108,54,d.name);
  for(const s of [-1,1])for(let j=0;j<2;j++)
   hall(d,194*s,62+j*122,60,42,i===3?homes[(s+1)+j]:['Design studio','Library','Gallery','Café'][(s+1)+j]);
@@ -45,6 +202,7 @@ for(const d of zones){
  }
  if(i!==7&&i!==9)for(const s of [-1,1])solid(d,s*219,-54,36,63,i===3||i===4?12:57,i===3||i===4?3:6);
 }
+landmarks.push(...landmarks.splice(5,7));
 water.push([-2200,-350,270,30]);wall(zones[2],0,-130,270,30);
 // Rising west approach, with level intersections and campus pads.
 const bends=[-3150,-3120,-3080,-3050,-2550,-2520,-2480,-2450];
@@ -106,7 +264,7 @@ function map(c,X,Z,k){
    }
    c.fillStyle='#8196a5';c.fillRect(X(d.x-89),Z(d.z+129),178*k,14*k);
   }
-  c.fillStyle='#efe2bc';for(const {x,z,w,l} of d.lots)c.fillRect(X(d.x+x-w/2),Z(d.z+z-l/2),w*k,l*k);
+  for(const {x,z,w,l,c:color} of d.lots){c.fillStyle=color?'#'+color.toString(16).padStart(6,'0'):'#efe2bc';c.fillRect(X(d.x+x-w/2),Z(d.z+z-l/2),w*k,l*k)}
   c.fillStyle='#fff';c.font='bold 8px sans-serif';c.textAlign='center';c.fillText(d.name.split(' ·')[0],X(d.x),Z(d.z+161));
  }
 }
@@ -709,6 +867,131 @@ function combine(objects){
   list.forEach(({c},i)=>out.setColorAt(i,c));root.add(out);pools.push({out,list});
  }
 }
+let campusCrowd;
+function makeCrowd(campus,d){
+ const paths=[
+  [-232,-115,232,-115,52],[-181,-105,-181,31,18],[181,-105,181,31,18],
+  [-242,117,-96,117,16],[96,117,242,117,16],
+  [-152,134,-152,230,12],[152,134,152,230,12],[-224,222,-164,222,8],[164,222,224,222,8]
+ ];
+ const people=[],near=[],models=[],body=cluster(0,0,campus),low=batch(body);
+ body.name='Campus pedestrians';
+ for(const [x,z,u,v,count] of paths){
+  const length=Math.hypot(u-x,v-z),dx=(u-x)/length,dz=(v-z)/length;
+  for(let j=0;j<count;j++){
+   const id=people.length,lane=(j%4-1.5)*1.65;
+   const p={id,x:x+lane*dz,z:z-lane*dx,dx,dz,length,offset:(j+.25)*length/count,
+    speed:1.04+(id*7%10)*.067,yaw:Math.atan2(dx,dz),shirt:new T.Color().setHSL(.42+.49*((id*37%80)/80),.48+.06*(id%4),.19+.044*(id%6)).getHex()};
+   people.push(p);
+   low(0,1.19,0,.43,.69,.26,p.shirt);
+   low(0,1.65,0,.29,.35,.31,0xb47e61,'solid','leaf');
+   low(0,1.76,-.035,.32,.2,.34,0x352823,'solid','leaf');
+   for(const s of [-1,1]){
+    low(s*.11,.48,0,.17,.83,.19,0x233143);
+    low(s*.26,1.18,0,.12,.67,.17,p.shirt);
+   }
+  }
+ }
+ low.flush();
+ const batches=body.children.map(mesh=>{
+  const stride=mesh.count/people.length;
+  const parts=Array.from({length:stride},(_,i)=>{const m=new T.Matrix4();mesh.getMatrixAt(i,m);return m});
+  const colors=mesh.instanceColor.array.slice();
+  mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);
+  return {mesh,stride,parts,colors};
+ });
+ const walker=new T.Object3D(),joint=new T.Object3D(),temp=new T.Matrix4();
+ // Clone only the skeleton and material. All walkers share the uploaded buffers.
+ function variant(scene){
+  const g=scene.clone(true),bones={};let src,dst;
+  scene.traverse(o=>{if(o.isSkinnedMesh)src=o});
+  g.traverse(o=>{if(o.isBone)bones[o.name]=o;if(o.isSkinnedMesh)dst=o});
+  if(!src||!dst||!bones.LThigh)return;
+  dst.bind(new T.Skeleton(src.skeleton.bones.map(o=>bones[o.name]),src.skeleton.boneInverses),src.bindMatrix);
+  dst.frustumCulled=false;
+  const mat=dst.material=src.material.clone();
+  const palette={shirt:{value:new T.Color()},hair:{value:new T.Color()},shoes:{value:new T.Color()},cut:{value:0}};
+  mat.onBeforeCompile=shader=>{
+   Object.assign(shader.uniforms,palette);
+   shader.vertexShader='varying vec3 restPos;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nrestPos=position;');
+   shader.fragmentShader='varying vec3 restPos; uniform vec3 shirt,hair,shoes;uniform float cut;\n'+shader.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
+    float shade=.44+.65*dot(diffuseColor.rgb,vec3(.299,.587,.114));
+    if(restPos.y>1.702+cut+restPos.z*.33)diffuseColor.rgb=hair*shade;
+    if(restPos.y>.87 && restPos.y<1.495 && (abs(restPos.x)<.21||restPos.y>1.26))diffuseColor.rgb=shirt*shade;
+    if(restPos.y<.14)diffuseColor.rgb=shoes*shade;`);
+  };
+  campus.add(g);g.visible=false;models.push({g,bones,palette});
+ }
+ let requested=false;
+ function load(){
+  if(requested||!window.WTTCourtAssets||!T.GLTFLoader)return;
+  requested=true;
+  const files=[['fan','Fan zhendong 2-optimized.glb'],['felix','Felix Lebrun-optimized.glb']];
+  for(const [key,file] of files)window.WTTCourtAssets.load(new T.GLTFLoader(),key,encodeURI('./'+file)).then(({scene})=>{
+   for(let i=0;i<(small?1:3);i++)variant(scene);
+  }).catch(e=>console.warn('Using pedestrian fallback',e));
+ }
+ function pose({g,bones,palette},p){
+  const j=p.id;
+  g.visible=true;g.position.set(p.px,.13+.024*Math.abs(Math.sin(p.step)),p.pz);g.rotation.y=p.angle;
+  const h=.92+.018*(j%9);g.scale.set(.89+.034*(j%7),h,h);
+  palette.shirt.value.setHex(p.shirt).convertSRGBToLinear();palette.hair.value.setHSL((j%4)*.023,.34,.08+.055*(j%12));
+  palette.cut.value=(j%6-3)*.009;palette.shoes.value.setHSL((j%20)/20,.24,j%3?.17:.78);
+  for(const side of ['L','R']){
+   const phase=p.step+(side==='L'?pi:0),a=Math.sin(phase);
+   bones[side+'Thigh'].rotation.x=.42*a;
+   bones[side+'Shin'].rotation.x=.53*Math.max(0,Math.cos(phase));
+   bones[side+'UpperArm'].rotation.x=-.32*a;
+   bones[side+'ForeArm'].rotation.x=-.23-.12*Math.abs(a);
+  }
+  bones.Head.rotation.y=.14*Math.sin(elapsed*.74+j);
+ }
+ return (actor,race)=>{
+  for(const m of models)m.g.visible=false;
+  const X=actor.x-d.x,Z=actor.z-d.z;
+  body.visible=!race&&Math.abs(X)<383&&Math.abs(Z)<390;
+  if(!body.visible)return;
+  near.length=0;
+  for(const p of people){
+   const u=(p.offset+elapsed*p.speed+(p.id%2)*p.length)%(2*p.length),forward=u<p.length;
+   const dist=forward?u:2*p.length-u;
+   p.px=p.x+p.dx*dist;p.pz=p.z+p.dz*dist;
+   p.dist=Math.hypot(p.px-X,p.pz-Z);
+   if(p.dist>(small?85:146))continue;
+   p.angle=p.yaw+(forward?0:pi);p.step=elapsed*(4.4+p.speed)+p.id;
+   near.push(p);
+  }
+  near.sort((a,b)=>a.dist-b.dist);
+  if(near[0]?.dist<42)load();
+  const selected=near.slice(0,models.length).filter(p=>p.dist<(small?12:20));
+  for(const m of models)if(!selected.includes(m.person))m.person=null;
+  for(const p of selected){
+   const m=models.find(m=>m.person===p)||models.find(m=>!m.person);
+   m.person=p;pose(m,p);
+  }
+  let n=0;
+  for(const p of near){
+   if(selected.includes(p))continue
+   walker.position.set(p.px,.115,p.pz);walker.rotation.y=p.angle;walker.updateMatrix();
+   for(const {mesh,stride,parts,colors} of batches){
+    for(let k=0;k<stride;k++){
+     if(stride===5&&k){
+      const arm=k%2===0;
+      joint.position.set(0,arm?1.49:.9,0);
+      joint.rotation.x=Math.sin(p.step)*.39*(arm?-1:1)*(k<3?1:-1);
+      joint.updateMatrix();
+      temp.copy(parts[k]);temp.elements[13]-=joint.position.y;temp.premultiply(joint.matrix);
+     }else temp.copy(parts[k]);
+     mesh.setMatrixAt(n*stride+k,temp.premultiply(walker.matrix));
+    }
+    mesh.instanceColor.array.set(colors.subarray(p.id*stride*3,(p.id+1)*stride*3),n*stride*3);
+   }
+   n++;
+  }
+  for(const {mesh,stride} of batches){mesh.count=n*stride;mesh.instanceMatrix.needsUpdate=mesh.instanceColor.needsUpdate=true}
+ };
+}
+
 function motion(){
  persons=Array.from({length:20},(_,j)=>{
   const p=cluster(),b=batch(p),c=[0x2e4765,0x8e5f4a,0x1e928d,0xd6cbb4][j%4];
@@ -778,7 +1061,7 @@ function update(actor,dt,t,wx,race,camera){
   const near=dist<(d.close?425:404);
   const range=small?775:1100;
   if(!d.i&&window.InfinityCampus){
-   if(!d.group&&dist<range+50)d.group=window.InfinityCampus.build(d,{cluster,batch,M,G,U,wall,pavilion,blocks,tower,panel});
+   if(!d.group&&dist<range+50)d.group=openCampus(d);
    if(d.group)d.group.userData.tick(dist,actor,t,camera);
    continue;
   }
@@ -798,6 +1081,7 @@ function update(actor,dt,t,wx,race,camera){
   if(a.ribbon)a.ribbon.offset.x=elapsed*.07;
   if(a.core)a.core.rotation.y=elapsed*.55;
  }
+ if(campusCrowd)campusCrowd(actor,race);
  animate(actor,race);if(!race)refresh();nightScene(actor,dt,wx.hour??world.skyWeather.state.hour,race);
 }
 function leave(){ground();if(root)root.visible=false;show=-1;manual=false;lastHour=-1}
