@@ -563,6 +563,7 @@ for(const d of zones){
    hall(d,x,-55,65,70,homes[d.lots.length]);
    villaStamps.push(landmarks.pop())
   }
+  for(const side of [-1,1])wall(d,side*59,174,84,91,true);
   for(const o of d.lots){
    for(const side of [-1,1]){
     wall(d,o.x+side*(o.w/2+5),o.z+o.l/2+10,6,6);
@@ -1141,6 +1142,7 @@ function streets(){
   function strip(u,v,y,len,span,h,col,m){
    b(wide?x+u:x+v,y,wide?z+v:z+u,wide?len:span,h,wide?span:len,col,m);
   }
+  if(width===21){strip(-110,0,.046,20,width,.07,0x384551);continue}
   strip(0,0,wide?.047:.05,length,width,.07,0x384551);
   for(let n=-length/2+5;n<length/2;n+=10){
    const t=wide?x+n:z+n;
@@ -1150,6 +1152,9 @@ function streets(){
     strip(n,s*width/4,.092,4,.15,.012,ice);
     strip(n,s*(width/2-.65),.093,10,.19,.012,ice);
     if(length>300){
+     if(Streets.roads.some(r=>r.type==='court'&&r.h!==wide&&
+      (wide?Math.abs(r.x-t)<11&&z>=r.z&&z<=r.Z:Math.abs(r.z-t)<11&&x>=r.x&&x<=r.X)))continue;
+     if(!wide&&x===-700&&s===1&&(Math.abs(t+126)<16||Math.abs(t-126)<16))continue;
      strip(n,s*(width/2+3),.051,10,6,.1,stone);
      if(Math.round((n+length*.5+5)/10)%5===0){
       strip(n,s*18,4.5,.16,.16,9,steel);strip(n,s*16.8,9,.39,2.65,.19,ink);
@@ -1636,7 +1641,8 @@ function animate(actor,race){
  if(race)return;
  shuttles.forEach((p,j)=>{
   const side=j%2?1:-1;
-  p.visible=!race;p.rotation.y=side*pi/2;p.position.set(-2200+side*((j*379+elapsed*13)%2900-1450),.1,Z(j%3)+side*9);p.position.y+=height(p.position.x);
+  const x=Streets.shuttle(j,elapsed);
+  p.visible=!race;p.rotation.y=side*pi/2;p.position.set(x,.1+height(x),Z(j%3)+side*9);
  });
 }
 function refresh(){
@@ -1653,9 +1659,9 @@ function dispose(g){
 function update(actor,dt,t,wx,race,camera){
  if(actor.x>-165){if(root)root.visible=false;return}
  if(!root){
-  root=cluster(0,0,world.root);root.name='AI Valley';materials();streets();festival();motion();combine(shuttles);
+  root=cluster(0,0,world.root);root.name='AI Valley';materials();streets();Streets.build(root,batch,cluster,U);festival();motion();combine(shuttles);
  }
- root.visible=true;elapsed+=dt;night=wx.nightFactor||0;
+ root.visible=true;Streets.update(actor,t);elapsed+=dt;night=wx.nightFactor||0;
  U.time.value=t;U.night.value=night;U.rain.value=wx.wetness||0;
  M.pave.roughness=.79-.53*U.rain.value;
  M.solid.roughness=.67-.3*U.rain.value;

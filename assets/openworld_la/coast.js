@@ -177,12 +177,34 @@ function build(d,api){
  }
  if(i===3){
   for(const s of S){
-   b(s*117,.11,99,17,.023,283,0x696568,'pave');
-   for(let j=0;j<13;j++){
-    q(s*117,.134,12+j*18,.12,.014,7,ivory);
-    lamp(s*127,12+j*18);
-    if(j%2===1)garden(s*103,12+j*18,12,j)
+   // Planted setback and gate-facing lawns. The through street is drawn by Streets.
+   for(let j=0;j<6;j++){
+    const z=30+j*35;
+    if(Math.abs(z-111)<15)continue;
+    lamp(s*122,z);
+    garden(s*107,z,11,j);
    }
+   q(s*59,.122,174,84,.033,91,0x457254);
+   for(let j=0;j<2;j++){
+    const c=s*(21+j*76);
+    q(c,.46,174,1.3,.71,87,0x29583d);
+    for(let u=0;u<6;u++){
+     q(c,1.04,137+u*14,1.92,1.43,1.93,0x377042,'solid','ball');
+     q(c,1.59,137+u*14,.65,.58,.68,0xdcae75,'light','leaf');
+    }
+   }
+   for(const f of [-1,1]){
+    q(s*59,.36,174+f*45,80,.51,1.5,0xb6a683);
+    q(s*59,.87,174+f*45,79,.63,1.15,0x35624d)
+   }
+   for(const r of [21,15.6,10,5])q(s*59,.175,174,r*2,.094,r*2,r===21||r===10?0x8aa456:0x53804c,'solid','round');
+   for(let j=0;j<5;j++){
+    garden(s*30,141+j*16,10+j%3,j);
+    garden(s*89,141+j*16,10+j%2,j+1);
+    lamp(s*11,141+j*16);
+   }
+   q(s*8,.129,174,.24,.026,107,0xffecae,'light');
+   for(let j=0;j<26;j++)q(s*4,.128,125+j*4,7.89,.017,3.92,j%2?0xc0ac96:0xc6b6a2,'pave');
    for(let j=0;j<10;j++)garden(s*(12+j*21),-136,14+j%3,j)
   }
   b(0,.091,-177,389,.032,54,0x368195,'water')
@@ -654,5 +676,5 @@ function tickets(i,btn){
  if(i)btn('Lumina  /  Upper deck   $12',()=>board(1,true),'#ff9cca')
 }
 
-return {assets,build,reset,at,limit,advance,prompt,action,menu,festival,camera:rideCam,get mounted(){return ride?.i===1},get active(){return active()},get locked(){return !!mode&&mode!=='ring'}};
+return {assets,model,build,reset,at,limit,advance,prompt,action,menu,festival,camera:rideCam,get mounted(){return ride?.i===1},get active(){return active()},get locked(){return !!mode&&mode!=='ring'}};
 })(THREE);

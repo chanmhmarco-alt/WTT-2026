@@ -163,6 +163,7 @@
   }
 
   function surfaceHeight(x, z) {
+    const deck=Streets.deck(x,z);if(deck!==undefined)return deck;
     if (x < -466 && window.AIValley && (x < -650 || Math.abs(z+126)<16)) return window.AIValley.floor(x,z);
     const h = terrainHeight(x, z);
     // Hilltop Overlook Turnaround & Mountain Drive
@@ -1034,6 +1035,7 @@
     });
 
     function resolveWorldCollision(nx, nz, radius) {
+      const rail=Streets.rails(nx,nz,radius);if(rail)return rail;
       if (nx < -650 && window.AIValley) return window.AIValley.resolve(nx,nz,radius);
       let x = nx, z = nz, hit = false;
       for (let i = 0; i < solidEllipses.length; i++) {
@@ -1158,7 +1160,7 @@
 
       // 5B. 360° Textured Rocky San Gabriel & Santa Monica Mountain Perimeter + Iconic Hillside LA28 HOLLYWOOD Sign!
       {
-        const mRingSegs = 120;
+        const mRingSegs = 256;
         const mGeo = new THREE.BufferGeometry();
         const mVerts = [], mCols = [], mUvs = [], mIndices = [];
         const cBase = new THREE.Color(0x88947e);
@@ -1169,22 +1171,24 @@
           const u = (i / mRingSegs) * 14.0;
           const a = (i / mRingSegs) * Math.PI * 2;
           const cosA = Math.cos(a), sinA = Math.sin(a);
-          const rInner = 695 + Math.sin(a * 5) * 28;
+          // Stadium-shaped perimeter follows the full 4.4 km map.
+          const offsetX=cosA<0?-3210:0;
+          const rInner = 742 + Math.sin(a * 5) * 28;
           const rPeak  = 840 + Math.cos(a * 3) * 35;
           const rOuter = 995;
           const northBias = THREE.MathUtils.clamp(-sinA * 0.65 + 0.55, 0.28, 1.35);
           const peakH = (64 + Math.abs(Math.sin(a * 7.0 + 0.5)) * 62 + Math.abs(Math.cos(a * 13.0)) * 34) * northBias;
 
-          mVerts.push(cosA * rInner, -2, sinA * rInner);
+          mVerts.push(offsetX + cosA * rInner, -2, sinA * rInner);
           mCols.push(cBase.r, cBase.g, cBase.b);
           mUvs.push(u, 0.0);
 
           const pc = cPeak.clone().lerp(cSun, Math.max(0, cosA * 0.45 + 0.35));
-          mVerts.push(cosA * rPeak, peakH, sinA * rPeak);
+          mVerts.push(offsetX + cosA * rPeak, peakH, sinA * rPeak);
           mCols.push(pc.r, pc.g, pc.b);
           mUvs.push(u, 0.95);
 
-          mVerts.push(cosA * rOuter, -8, sinA * rOuter);
+          mVerts.push(offsetX + cosA * rOuter, -8, sinA * rOuter);
           mCols.push(cBase.r * 0.72, cBase.g * 0.72, cBase.b * 0.80);
           mUvs.push(u, 0.0);
         }
@@ -3163,6 +3167,7 @@
       const plantedTrees = [];
       const plantedFlowers = [];
       const isRoadCorridor = (x, z, pad = 4.0) => {
+        if(x < -450 && Math.abs(z+126)<78)return true;
         if (Math.abs(x) < 15.5 + pad) return true; // S. Figueroa St
         if (Math.abs(z - 126) < 14.5 + pad && Math.abs(x) < 565) return true; // W. Pico Blvd
         if (Math.abs(z + 126) < 13.5 + pad && x > -465 && x < 525) return true; // Olympic Blvd
@@ -3862,7 +3867,7 @@
     //    3 Cambridge Colleges, Apple Park, NVIDIA, Pools, Waterfall Park, Track, 7-11!)
     // =========================================================================
     // Reuse only an exact view. Never resample the map as the player moves.
-    let mapCache = null, lastX, lastZ;
+    let mapCache = null, lastX, lastZ, lastZoom;
     function drawMinimap(canvas, actorX, actorZ, headingYaw, isDriving) {
       if (!canvas) return;
       const ctx = canvas.getContext('2d');
@@ -3875,11 +3880,14 @@
       ctx.arc(cx, cy, r, 0, Math.PI * 2);
       ctx.clip();
 
-      const scale = 1 / 4.6;
+      // Race overlay has its own fixed scale. Else widen the view at highway speed.
+      const scale = isDriving && !owState.racingGhostMode ? 1 / (4.6 + Math.min(3.2,Math.abs(maybach.state.kmh||0)/52)) : 1 / 4.6;
+      canvas.worldScale=scale;
       const toMX = (wx) => cx + (wx - actorX) * scale;
       const toMY = (wz) => cy + (wz - actorZ) * scale;
 
-      const stationary = lastX === actorX && lastZ === actorZ;
+      const stationary = lastX === actorX && lastZ === actorZ && scale === lastZoom;
+      lastZoom=scale;
       lastX = actorX;
       lastZ = actorZ;
       if (stationary && mapCache && mapCache.width === w && mapCache.height === h) {

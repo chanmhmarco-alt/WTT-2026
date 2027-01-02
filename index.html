@@ -113,9 +113,16 @@
   <script src="./assets/openworld_la/infinity.js?v=facets1"></script>
   <script src="./assets/openworld_la/vanguard.js?v=6"></script>
   <script src="./assets/openworld_la/claude.js?v=neon1"></script>
-  <script src="./assets/openworld_la/coast.js?v=coast1"></script>
-  <script src="./assets/openworld_la/ai_valley.js?v=coast1"></script>
-  <script src="./assets/openworld_la/la_openworld.js?v=coast1"></script>
+  <script src="./assets/openworld_la/coast.js?v=metro1"></script>
+  <script src="./assets/openworld_la/ai_valley.js?v=metro1"></script>
+  <script src="./assets/openworld_la/streets.js?v=metro1"></script>
+  <script src="./assets/openworld_la/navigator.js?v=metro1"></script>
+  <script src="./assets/openworld_la/arcade.js?v=metro1"></script>
+  <script src="./assets/openworld_la/tutor.js?v=metro1"></script>
+  <script src="./assets/openworld_la/icons.js?v=metro1"></script>
+  <script src="./assets/openworld_la/handset.js?v=metro1"></script>
+  <link rel="stylesheet" href="./assets/openworld_la/metro.css?v=metro1">
+  <script src="./assets/openworld_la/la_openworld.js?v=metro1"></script>
   <script src="./assets/openworld_la/la_racing_mode.js?v=valley1"></script>
   <style>
     @import url('https://fonts.googleapis.com/css2?family=Inter:wght@500;700;900&family=Noto+Sans+TC:wght@500;700;900&family=Orbitron:wght@600;800;900&display=swap');
@@ -8669,7 +8676,7 @@
       if (openWorld) {
         openWorld.maybach.state.isDriving = false;
         openWorld.setActive(false);
-        if (window.AIValley) window.AIValley.leave();
+        Metro.close();Handset.exit();if (window.AIValley) window.AIValley.leave();
         valleyView=false;skyline=null;if(atlas.open)closeValley();
       }
 
@@ -9075,6 +9082,7 @@
       const mmCvs = document.getElementById('ow-minimap');
       const heading = isDrv ? car.state.yaw : (ow.camYaw + Math.PI);
       openWorld.drawMinimap(mmCvs, _owActorPos.x, _owActorPos.z, heading, isDrv);
+      Metro.tick(mmCvs,_owActorPos,heading,isDrv,isRacing);
       if (raceSnap && asphaltRace) {
         asphaltRace.drawMinimapOverlay(mmCvs, _owActorPos.x, _owActorPos.z);
       }
@@ -9091,6 +9099,7 @@
       } else {
         renderer.render(scene, camera);
       }
+      Handset.copyFrame();
     }
 
     function toggleFullscreen() {

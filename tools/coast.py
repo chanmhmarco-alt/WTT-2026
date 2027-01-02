@@ -742,7 +742,66 @@ def horse():
         ball(-.17,.02,s*.44,.24,.24,.057,gold,n=8)
     for i in range(5):ball(-1.18-i*.15,.17-i*.21,0,.24,.32,.18,gold,'Metal',8)
     ball(-.14,.44,0,.57,.17,.47,'771635',n=10)
-catalog=[hall,exhibition,research,rally,bay,spectrum,swan,meridiana,luna,stag,pavone,tidal,rift,canopy,helios,prism,aurora,terminal,cabin,lumina,deck,horse]
+def silicon():
+    # Pylon crown faces east, local +Z. Lateral distance from bridge centre = 14 m.
+    enamel='163950'; cyan='5af1ff'
+    for h in (20,43):
+        for i in (-1,1):
+            pts=[(12.9*sin(a/26*pi),h-3.5*(1-cos(a/26*pi)),i*1.28) for a in range(-13,14)]
+            for a,b in zip(pts,pts[1:]):
+                rod(a,b,.44,ice,'Stone',10)
+                rod((a[0],a[1]-.53,a[2]),(b[0],b[1]-.53,b[2]),.086,cyan,'Light',6)
+            for x,y,z in pts[1:-1:2]:
+                if abs(x)>3:rod((x,y,z),(x,h,z),.082,metal)
+        for i in sides:
+            box(i*14,h,0,3.4,1.94,5.7,enamel,'Metal')
+            for m in (-1,1):
+                box(i*14,h+m*.78,0,3.6,.09,5.78,cyan,'Light')
+            for j in range(12):
+                ball(i*14-1.41+j*.25,h,2.87,.052,.052,.037,gold,'Metal',6)
+    box(0,21.13,1.48,19,3.28,.38,enamel,'Metal')
+    text('S I L I C O N   G A T E',0,21.13,1.74,16.7,ice,depth=.095)
+    for i in sides:
+        box(0,21.13+i*1.32,1.7,18.55,.065,.07,cyan,'Light')
+        drum(i*14,49.1,0,1.72,1.92,metal,'Metal',24,False,.93)
+        for h in [49.7,50.17,51.4]:ring(i*14,h,0,.84,.116,cyan)
+        drum(i*14,50.85,0,.53,4,ice,'Light',20,False,.08)
+        for h in range(6,48,3):
+            for s in sides:
+                z=(49-h)*.12*s
+                box(i*14,h,z,2.64,.24,2.67,metal,'Metal')
+                box(i*14,h+.14,z,2.7,.05,2.7,ice,'Light')
+    drum(0,42,1.45,3.1,.44,enamel,'Metal',48,True)
+    for r in [2.72,3.21]:ring(0,42,1.77,r,.095,cyan,'Light',48,True)
+    for i in range(24):
+        a=i*tau/24
+        rod((2.21*sin(a),42+2.21*cos(a),1.8),(2.55*sin(a),42+2.55*cos(a),1.8),.045,ice,'Light')
+    text('101',0,42,1.85,3.65,ice,depth=.13)
+def address():
+    # Limestone plinth, fluted glazed bronze lantern and curved planter.
+    for w,h,y,c in [(2.33,.16,.08,ink),(2.12,.18,.24,metal),(1.87,2.55,1.58,'ead2ab'),(2.16,.12,2.9,gold),(2.3,.17,3.04,ink)]:
+        box(0,y,0,w,h,.4+w*.27,c)
+    box(0,1.7,.49,1.65,1.72,.2,ink,'Metal')
+    for j in range(13):
+        box(0,.46+j*.183,-.01,1.91,.022,.927,'bfab93')
+    for i in sides:
+        box(.77*i,1.7,.604,.019,1.6,.024,gold,'Metal')
+        box(0,1.7+.79*i,.604,1.55,.019,.024,gold,'Metal')
+    for x in [-.68,0,.68]:
+        drum(x,3.22,0,.22,.16,gold,'Metal',12)
+        drum(x,3.63,0,.152,.73,warm,'Light',12)
+        drum(x,4.07,0,.263,.17,ink,'Metal',8,False,.06)
+        for a in range(4):
+            box(x+.149*sin(a*pi/2),3.64,.149*cos(a*pi/2),.028,.73,.028,ink,'Metal')
+    for s in sides:
+        x=s*1.89
+        drum(x,.46,0,.51,.91,'e6d1bb','Stone',20,False,.73)
+        ring(x,.93,0,.687,.065,gold,'Metal',20)
+        for j in range(14):
+            a=j*2.4
+            ball(x+.42*sin(a),1+.35*abs(cos(4*a)),.42*cos(a),.23,.27,.21,'286344' if j%2 else '3a815b',n=8)
+            ball(x+.54*sin(a),1.22+.35*abs(cos(4*a)),.54*cos(a),.113,.081,.113,'e98e83',n=6)
+catalog=[silicon,address,hall,exhibition,research,rally,bay,spectrum,swan,meridiana,luna,stag,pavone,tidal,rift,canopy,helios,prism,aurora,terminal,cabin,lumina,deck,horse]
 for fn in catalog:
     if not wanted or fn.__name__ in wanted:
         begin();fn();save(fn.__name__)
