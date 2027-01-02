@@ -111,7 +111,7 @@
   <script src="./assets/openworld_la/la_post_fx.js?v=20261230s4"></script>
   <script src="./assets/openworld_la/la_fx_particles.js?v=20261230s4"></script>
   <script src="./assets/openworld_la/infinity.js?v=hq1"></script>
-  <script src="./assets/openworld_la/ai_valley.js?v=hq1"></script>
+  <script src="./assets/openworld_la/ai_valley.js?v=campus12"></script>
   <script src="./assets/openworld_la/la_openworld.js?v=hq1"></script>
   <script src="./assets/openworld_la/la_racing_mode.js?v=valley1"></script>
   <style>
@@ -8263,13 +8263,26 @@
             state.match.valleyCup=true;showBanner('AI VALLEY OPEN','企業邀請賽 · 冠軍獎金 $100,000',2.5);
           },'#ffcd8a');
         }
+        if(near?.i===0){
+          const directory=document.createElement('details');
+          directory.insertAdjacentHTML('beforeend','<summary style="padding:12px;color:#91f1df;cursor:pointer">OpenAI　/　園區導覽 · 12 棟建築</summary>');
+          atlas.append(directory);
+          const links=row();directory.append(links);
+          for(const lot of [...near.lots].sort((a,b)=>a.i-b.i)){
+            btn(links,String(lot.i+1).padStart(2,'0')+'　'+lot.id,()=>{
+              closeValley();v.ground();ow.walkX=near.x+lot.x;ow.walkZ=near.z+lot.z+lot.l/2+9;
+              ow.walkY=v.floor(ow.walkX,ow.walkZ);ow.walkYaw=ow.camYaw=Math.PI;ow.camPitch=-.13;ow.camDist=6;
+              snapExploreRigTo(ow.walkX,ow.walkY,ow.walkZ,ow.walkYaw);
+            },'#'+lot.c.toString(16).padStart(6,'0'));
+          }
+        }
         const seen=log.filter(k=>k.startsWith('s:')).length;
-        atlas.insertAdjacentHTML('beforeend','<p style="margin-top:12px;color:#b2c9da">探索護照　'+seen+'/50　·　走進建築物後開啟本頁打卡。集齊所有地點可獲 $150,000。</p>');
-        const n=v.landmarks.findIndex(([a,b])=>Math.abs(x-a)<12&&z<b-6&&z>b-37);
+        atlas.insertAdjacentHTML('beforeend','<p style="margin-top:12px;color:#b2c9da">探索護照　'+seen+'/'+v.landmarks.length+'　·　走進建築物後開啟本頁打卡。集齊所有地點可獲 $150,000。</p>');
+        const n=v.landmarks.findIndex(([a,b])=>Math.abs(x-a)<12&&z<b-6&&z>b-39);
         if(n>=0&&!log.includes('s:'+n)){
           btn(atlas,'打卡　'+v.landmarks[n][2]+'　+$3,000',()=>{
             if(log.includes('s:'+n))return;
-            log.push('s:'+n);state.city.cash+=3000+(seen===49?150000:0);saveProgress();updateCityCashUI();valleyMenu();
+            if(seen===50&&v.landmarks.length>50&&!log.includes('passportV2'))log.push('passportPaid');if(!log.includes('passportV2'))log.push('passportV2');log.push('s:'+n);state.city.cash+=3000+(seen===v.landmarks.length-1&&!log.includes('passportPaid')?150000:0);saveProgress();updateCityCashUI();valleyMenu();
           },'#83ebac');
         }
         if(Math.abs(x+2800)<300&&z<50){
