@@ -14,6 +14,7 @@ const catalog=[
 let item=0,pick=1,library,held,display,preview,view,cam,frame,health=100,shield=0,score=0;
 const ammo=catalog.map(c=>c[3]),pad=document.createElement('div'),sheet=document.createElement('dialog');
 let guard=false,attack=0,reload=0,lift=0,vy=0,lastHit=0,clock=0,bot,round=false,energy=100;
+let sidestep=0,rest=0,landing=0,stagger=0,hand=1,chainUntil=0,blockAt=-1;
 const ctl={};
 function owned(n){return !n||state.city.valley?.includes('vg:'+n)}
 function available(){return state.openWorld.active&&!openWorld.maybach.state.isDriving&&!asphaltRace?.state.active}
@@ -39,10 +40,10 @@ function init(){
  <div class="line"><select aria-label="Equipment" id="vlist"></select><span id="vtype"></span><button id="vbuy" style="margin-left:auto;background:#edbc77;color:#172130"></button></div>
  <div class="line" style="padding-top:0;color:#c2d4dd"><span id="vinfo"></span></div>
  <div class="line" style="background:#0a1119"><button id="vshopgo">09 · 前往商店 / Visit store</button><button id="vspar"></button><button id="vpeace"></button></div>
- <div class="line" style="font-size:12px;color:#bac7d4">Drag to rotate · Scroll to zoom · J strike · K guard · R reload · Space jump · Tab gear<br>拖曳旋轉　攻擊 / 防守 / 換彈 / 跳躍　模擬對手限定</div>`;
+ <div class="line" style="font-size:12px;color:#bac7d4">Drag to rotate · Scroll to zoom · J strike · K guard · X evade · R reload · Space jump · Tab gear<br>拖曳旋轉　攻擊 / 防守 / 換彈 / 跳躍　模擬對手限定</div>`;
  for(const x of sheet.querySelectorAll('[id]'))ctl[x.id]=x;
  pad.id='vgpad';
- pad.innerHTML='<output></output><button data-act="hit">J 攻擊</button><button data-act="guard">K 防守</button><br><button data-act="reload">R 換彈</button><button data-act="jump">↑ 跳躍</button><button data-act="menu">裝備</button>';
+ pad.innerHTML='<output></output><button data-act="hit">J 攻擊</button><button data-act="guard">K 防守</button><button data-act="evade">X 閃避</button><br><button data-act="reload">R 換彈</button><button data-act="jump">↑ 跳躍</button><button data-act="menu">裝備</button>';
  pad.hidden=true;
  for(const el of pad.querySelectorAll('button')){
   el.onpointerdown=e=>{e.preventDefault();e.stopPropagation();el.setPointerCapture(e.pointerId);action(el.dataset.act)};
@@ -134,7 +135,7 @@ function menu(){
  init();guard=false;state.openWorld.modalOpen=true;sheet.showModal();refresh()
 }
 function stop(){round=false;guard=false;if(bot)bot.visible=false}
-function reset(){if(sheet.open)sheet.close();stop();item=0;attack=reload=lift=vy=shield=0;health=energy=100;equip();if(pad.isConnected)pad.hidden=true}
+function reset(){if(sheet.open)sheet.close();stop();item=0;attack=reload=lift=vy=shield=sidestep=rest=landing=stagger=chainUntil=0;hand=1;health=energy=100;equip();if(pad.isConnected)pad.hidden=true}
 function start(){
  if(AIValley.above)return showBanner('請先返回大堂','Return to ground level');
  if(!bot){
@@ -163,7 +164,7 @@ function start(){
   part(0,.16,.38,.35,.27,.09,0x061224);
   for(const s of [-1,1]){part(s*.55,.154,0,.26,.34,.41,0xe9bc73);part(.23*s,-.39,0,.19,.12,.35,0x111a33)}
  }
- round=true;score=0;health=100;shield=owned(13)?60:0;lastHit=clock+1.9;bot.visible=true;spawn();
+ round=true;score=0;stagger=0;health=100;shield=owned(13)?60:0;lastHit=clock+1.9;bot.visible=true;spawn();
 }
 function spawn(){
  const o=state.openWorld;bot.position.set(o.walkX,0,o.walkZ);bot.userData.hp=100;
@@ -177,13 +178,19 @@ function spawn(){
 function action(key){
  if(!available()||state.openWorld.modalOpen||skyline||valleyView)return;
  if(key==='menu')return menu();
+ if(key==='evade'&&!rest&&!lift&&!reload&&energy>=18){
+  energy-=18;sidestep=.32;rest=.83;guard=false;attack=0;return
+ }
+ if(sidestep)return;
  if(key==='jump'&&lift===0&&energy>=12){vy=4.9;energy-=12}
- if(key==='guard')guard=true;
+ if(key==='guard'&&!guard){blockAt=clock;guard=true}
  const [, , ,cap,range,power]=catalog[item];
  if(key==='reload'&&cap&&ammo[item]<cap&&!reload)reload=1.05;
  if(key!=='hit'||attack||reload||energy<4)return;
  if(cap&&!ammo[item]){reload=1.05;return}
- if(cap)ammo[item]--;attack=.36;energy-=4;
+ if(cap)ammo[item]--;
+ hand=item===0&&clock<chainUntil?-hand:1;chainUntil=clock+.87;
+ attack=.36;energy-=4;guard=false;
  if(!round)return;
  const o=state.openWorld,dx=bot.position.x-o.walkX,dz=bot.position.z-o.walkZ,D=Math.hypot(dx,dz);
  if(D>range||dx*Math.sin(o.camYaw)+dz*Math.cos(o.camYaw)<D*(cap?.93:.42))return;
@@ -197,12 +204,16 @@ function action(key){
 }
 function update(dt,paused){
  init();const ow=state.openWorld;
- if(!available()){stop();if(held)held.visible=false;pad.hidden=true;lift=vy=0;return}
- pad.hidden=paused||!(round||item||shield||state.isTouch);
+ if(!available()){stop();if(held)held.visible=false;pad.hidden=true;lift=vy=sidestep=stagger=rest=0;return}
+ pad.hidden=paused||!(round||item||shield||state.isTouch||sidestep||guard||attack);
  if(paused){guard=false;return}
  clock+=dt;attack=Math.max(0,attack-dt);energy=Math.min(100,energy+dt*8);
  if(reload){reload=Math.max(0,reload-dt);if(!reload)ammo[item]=catalog[item][3]}
- vy-=12*dt;lift=Math.max(0,lift+vy*dt);if(!lift)vy=0;
+ sidestep=Math.max(0,sidestep-dt);rest=Math.max(0,rest-dt);
+ landing=Math.max(0,landing-dt);stagger=Math.max(0,stagger-dt);
+ const prev=lift;
+ vy-=12*dt;lift=Math.max(0,lift+vy*dt);
+ if(!lift){vy=0;if(prev)landing=.22}
  if(round){
   const p=bot.position,dx=ow.walkX-p.x,dz=ow.walkZ-p.z,D=Math.hypot(dx,dz);
   if(D>28||AIValley.above){stop();return}
@@ -217,14 +228,22 @@ function update(dt,paused){
   a.halo.position.y=openWorld.surfaceHeight(p.x,p.z)+.023-p.y;
   a.eye.material.color.setHex(a.flash?0xffffff:D<2&&clock>lastHit-.55?0xff4526:0x54e5ff);
   a.eye.scale.setScalar(1+a.flash*2);
-  if(D<2&&clock>lastHit){
+  if(D<2&&clock>lastHit&&!openWorld.resolveWorldCollision((p.x+ow.walkX)*.5,(p.z+ow.walkZ)*.5,.2).hit){
    lastHit=clock+1.45;
+   const parry=guard&&clock-blockAt<.24;
+   if(parry||sidestep){
+    lastHit+=.68;a.flash=.25;
+    showBanner(parry?'Perfect guard':'Evade','+ Energy',.66);
+    energy=Math.min(100,energy+7);
+   }else{
+   stagger=guard?.09:.27;
    let harm=guard?2:13,absorb=Math.min(harm,shield);shield-=absorb;health=Math.max(0,health-harm+absorb);
    if(!health){stop();health=100;showBanner('休息 / Recovery','Spar complete · '+score)}
+   }
   }
  }
  if(!pad.hidden){
-  const msg='HP '+health+'   ◈ '+shield+'   •   '+catalog[item][0]+(item>1?' '+(reload?'…':ammo[item]):'')+(round?'   /   BOT '+bot.userData.hp+'   ×'+score:'');
+  const msg='HP '+health+'   ◈ '+shield+'   ⚡ '+Math.floor(energy)+'   •   '+catalog[item][0]+(item>1?' '+(reload?'…':ammo[item]):'')+(round?'   /   BOT '+bot.userData.hp+'   ×'+score:'');
   if(pad.firstChild.textContent!==msg)pad.firstChild.textContent=msg;
  }
 }
@@ -240,5 +259,5 @@ function restore(amount,label){
  health=Math.min(100,health+amount);energy=Math.min(100,energy+amount);
  showBanner(label,'HP '+health+'   •   Energy '+Math.round(energy),2)
 }
-return {restore,menu,action,update,pose,reset,load,get item(){return item},get attack(){return Math.sin(attack/.36*Math.PI)},get guard(){return guard},release(){guard=false},get lift(){return lift},get reload(){return reload},get score(){return score}};
+return {restore,menu,action,update,pose,reset,load,get hand(){return hand},get evade(){return Math.sin(sidestep/.32*Math.PI)},get recoil(){return Math.sin(stagger/.27*Math.PI)},get land(){return Math.sin(landing/.22*Math.PI)},get item(){return item},get attack(){return Math.sin(attack/.36*Math.PI)},get guard(){return guard},release(){guard=false},get lift(){return lift},get reload(){return reload},get score(){return score}};
 })(window.THREE);

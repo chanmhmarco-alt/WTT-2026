@@ -111,7 +111,7 @@
   <script src="./assets/openworld_la/la_post_fx.js?v=20261230s4"></script>
   <script src="./assets/openworld_la/la_fx_particles.js?v=20261230s4"></script>
   <script src="./assets/openworld_la/infinity.js?v=facets1"></script>
-  <script src="./assets/openworld_la/vanguard.js?v=5"></script>
+  <script src="./assets/openworld_la/vanguard.js?v=6"></script>
   <script src="./assets/openworld_la/ai_valley.js?v=atelier3"></script>
   <script src="./assets/openworld_la/la_openworld.js?v=west2"></script>
   <script src="./assets/openworld_la/la_racing_mode.js?v=valley1"></script>
@@ -6108,7 +6108,10 @@
         headPitchOverride = -.8*torsoPitch;
         kneeDropWeight = backFootLiftY = backFootYawPivot = backFootPitch = 0;
         if(state.openWorld.active&&rig===playerRig){
-          torsoTwist+=Vanguard.attack*.38*(rig.leftHanded?-1:1);
+          torsoTwist+=Vanguard.attack*.38*Vanguard.hand*(rig.leftHanded?-1:1);
+          torsoPitch+=.12*Vanguard.land-.23*Vanguard.recoil+.24*Vanguard.evade;
+          basePelY-=.115*Vanguard.land+.16*Vanguard.evade;
+          stanceStaggerZ+=Vanguard.guard?.19:0;
           torsoPitch+=Vanguard.guard?.17:0;
           basePelY-=Vanguard.guard?.115:Math.min(.09,Vanguard.lift*.17);
           stanceW+=Vanguard.guard?.19:0;
@@ -6803,6 +6806,12 @@
             playWrist.y+=guard?.19:Vanguard.reload?-.25:attack*.16-.13;
             offWrist.copy(offSh).addScaledVector(fwdXZ,guard?.23:braced?.53:.27).addScaledVector(offW,braced?-.36:-.1);
             offWrist.y+=guard?.18:braced?-.054:.012;
+            if(!carry&&!guard&&Vanguard.hand<0){
+              offWrist.copy(offSh).addScaledVector(fwdXZ,.32+.28*attack).addScaledVector(offW,-.12);
+              offWrist.y+=.09*attack;
+              playWrist.copy(playSh).addScaledVector(fwdXZ,.23).addScaledVector(playW,-.11);
+              playWrist.y+=.11;
+            }
           }
         }
         forearmRoll=wristCock=bladeClose=0;
@@ -8721,7 +8730,7 @@
         return;
       }
       if(!openWorld.maybach.state.isDriving){
-        const act={Tab:'menu',Space:'jump',KeyJ:'hit',KeyK:'guard',KeyR:'reload'}[e.code];
+        const act={Tab:'menu',Space:'jump',KeyJ:'hit',KeyK:'guard',KeyR:'reload',KeyX:'evade'}[e.code];
         if(act){e.preventDefault();if(!e.repeat)Vanguard.action(act);return}
       }
       if (e.code === 'KeyG') {
@@ -8852,7 +8861,9 @@
         if (mag > 1) { inFwd /= mag; inRight /= mag; }
 
         const sprint = (!pausedByModal && (k.ShiftLeft || k.ShiftRight)) ? 1.65 : 1.0;
-        const speed = Vanguard.guard ? 1.9 : 5.4 * sprint;
+        const evade=Vanguard.evade;
+        if(evade>0&&mag<.15){inFwd=-1;inRight=0}
+        const speed = evade>0?9.3*evade:Vanguard.guard ? 1.9 : 5.4 * sprint;
         const fwdX = Math.sin(ow.camYaw), fwdZ = Math.cos(ow.camYaw);
         const rgtX = -fwdZ, rgtZ = fwdX;
         const vx = (fwdX * inFwd + rgtX * inRight) * speed;
@@ -8876,7 +8887,7 @@
         playerRig.pos.set(ow.walkX, 0, ow.walkZ);
         playerRig.vel.set(actualVx, 0, actualVz);
         playerRig.exploreMode = true;
-        if(Vanguard.attack||Vanguard.guard)ow.walkYaw=ow.camYaw;
+        if(Vanguard.attack||Vanguard.guard||evade)ow.walkYaw=ow.camYaw;
         playerRig.exploreYaw=ow.walkYaw;
         playerRig.exploreFloorY = ow.walkY+Vanguard.lift;
         if (playerRig.activeVis && playerRig.activeVis.rootGroup) {
