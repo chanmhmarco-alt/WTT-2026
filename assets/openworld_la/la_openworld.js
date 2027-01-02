@@ -927,6 +927,8 @@
 
     const teslaPaintTextures = {};
     const displayTurntables = [];
+    const cityDetails = [];
+    let distant = false;
     let autoCityRingMesh = null;
     let fxParticles = null;
 
@@ -3797,6 +3799,13 @@
         owState.fxParticles = fxParticles;
       }
 
+      root.traverse(m=>{
+        if(m.isInstancedMesh && m.visible && m.instanceMatrix.usage===THREE.StaticDrawUsage &&
+           /Oaks|Jacarandas|Sakura|Willows|Maples|Ginkgos|Azaleas|Sunflowers|Purple_Flowers|StreetLamps|Benches/.test(m.name+' '+m.parent?.name) &&
+           (m.geometry.index?.count||m.geometry.attributes.position.count)*m.count>12000 &&
+           (m.geometry.boundingSphere?.radius||0)<260)
+          cityDetails.push(m);
+      });
       owState.loaded = true;
       owState.loading = false;
     }
@@ -4082,6 +4091,10 @@
     function update(dt, nowSec, actorPos, actorVel, carInput) {
       if (!owState.active) return null;
 
+      if(distant ? actorPos.x>-1070 : actorPos.x<-1150){
+        distant=!distant;
+        for(const m of cityDetails)m.visible=!distant;
+      }
       // 1. Update Sky, Sun/Moon, Clouds, Searchlights, Rain & Wet Asphalt!
       const weatherInfo = skyWeather.update(dt, nowSec, actorPos);
 

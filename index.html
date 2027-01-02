@@ -111,8 +111,9 @@
   <script src="./assets/openworld_la/la_post_fx.js?v=20261230s4"></script>
   <script src="./assets/openworld_la/la_fx_particles.js?v=20261230s4"></script>
   <script src="./assets/openworld_la/infinity.js?v=facets1"></script>
+  <script src="./assets/openworld_la/vanguard.js?v=4"></script>
   <script src="./assets/openworld_la/ai_valley.js?v=venues3"></script>
-  <script src="./assets/openworld_la/la_openworld.js?v=hq1"></script>
+  <script src="./assets/openworld_la/la_openworld.js?v=west2"></script>
   <script src="./assets/openworld_la/la_racing_mode.js?v=valley1"></script>
   <style>
     @import url('https://fonts.googleapis.com/css2?family=Inter:wght@500;700;900&family=Noto+Sans+TC:wght@500;700;900&family=Orbitron:wght@600;800;900&display=swap');
@@ -458,6 +459,7 @@
             class="w-16 accent-amber-400 cursor-pointer" />
         </div>
         <div class="flex items-center gap-1 border-l border-white/15 pl-1 sm:pl-1.5 shrink-0 order-2 lg:order-4">
+          <button type="button" onclick="Vanguard.menu()" style="background:#362a20;color:#ffd095;border-radius:12px;padding:5px 9px;font:bold 11px system-ui">裝備 / Gear</button>
           <button id="valleyGo" type="button" style="border:1px solid #6be6c5;background:#103b42;border-radius:14px;padding:5px 10px;font:bold 11px sans-serif;color:#a7ffe4;white-space:nowrap">AI VALLEY ↗</button>
           <button type="button" id="ow-btn-racing-lobby" onclick="openAutoCityModal('racing')" class="px-1.5 sm:px-2 py-0.5 rounded-xl bg-gradient-to-r from-fuchsia-600 via-purple-600 to-indigo-600 hover:brightness-115 border border-fuchsia-300/80 text-[9px] sm:text-[10px] font-black text-white shadow-[0_0_12px_rgba(217,70,239,0.5)] transition whitespace-nowrap">
             🏁 極速賽車
@@ -6105,6 +6107,12 @@
         headYawOverride = .09*gait.swing;
         headPitchOverride = -.8*torsoPitch;
         kneeDropWeight = backFootLiftY = backFootYawPivot = backFootPitch = 0;
+        if(state.openWorld.active&&rig===playerRig){
+          torsoTwist+=Vanguard.attack*.38*(rig.leftHanded?-1:1);
+          torsoPitch+=Vanguard.guard?.17:0;
+          basePelY-=Vanguard.guard?.115:Math.min(.09,Vanguard.lift*.17);
+          stanceW+=Vanguard.guard?.19:0;
+        }
         rig.splitStepTimer = 0;
       } else rig.gait = null;
 
@@ -6787,6 +6795,16 @@
         }
         swingArm(playSh,playW,playWrist,playPole,playLocalX);
         swingArm(offSh,offW,offWrist,offPole,-playLocalX);
+        if(state.openWorld.active&&rig===playerRig){
+          const attack=Vanguard.attack,guard=Vanguard.guard;
+          const carry=Vanguard.item>0,braced=carry&&Vanguard.item>=5&&Vanguard.item<=10;
+          if(guard||carry||attack>0){
+            playWrist.copy(playSh).addScaledVector(fwdXZ,guard?.23:Vanguard.reload?.23:.34+.25*attack).addScaledVector(playW,-.12);
+            playWrist.y+=guard?.19:Vanguard.reload?-.25:attack*.16-.13;
+            offWrist.copy(offSh).addScaledVector(fwdXZ,guard?.23:braced?.53:.27).addScaledVector(offW,braced?-.36:-.1);
+            offWrist.y+=guard?.18:braced?-.054:.012;
+          }
+        }
         forearmRoll=wristCock=bladeClose=0;
       }
       // Auto-elevate & protract each clavicle from the actual target arm height & forward reach so shoulders NEVER pinch!
@@ -6915,6 +6933,7 @@
       } else {
         rig.paddleGroup.position.copy(handWorldPos);
       }
+      if(state.openWorld.active&&rig===playerRig)Vanguard.pose(rig,handWorldPos);
       if (isWin5s) poseSaluteHand(rig,playHandBone,handWorldPos,offArmIK.endPos,fwdW,playW,p);
       else clearSaluteHand(rig);
 
@@ -8243,6 +8262,8 @@
       const grid=row();
       for(const d of v.zones)btn(grid,String(d.i+1).padStart(2,'0')+'　'+d.name,()=>visit(d.i),'#'+d.color.toString(16).padStart(6,'0'));
       const local=row();
+      if(near?.i===6&&!driving&&!v.above&&!valleyView&&!skyline)
+        btn(local,'09   /   Vanguard  ·  裝備',()=>{closeValley();Vanguard.menu()},'#efca91');
       if(!driving&&!skyline&&!valleyView&&near&&near.i!==0){
         const section=document.createElement('details'),title=document.createElement('summary');
         title.textContent=near.name+'   /   '+near.lots.length+' entrances ・ 建築導覽';
@@ -8565,6 +8586,7 @@
     async function exitOpenWorld(goToArenaInside = false) {
       const ow = state.openWorld;
       if (!ow.active) return;
+      Vanguard.reset();
       ow.active = false;
       ow.activePhotoSpot = null;
       ow.modalOpen = false;
@@ -8641,7 +8663,9 @@
       exitOpenWorld(true);
     }
 
+    window.addEventListener('keyup',e=>{if(e.code==='KeyK')Vanguard.release()});
     function handleOpenWorldKeyDown(e) {
+      if(document.getElementById('vgshop')?.open)return;
       if(atlas.open){if(e.code==='Escape'){e.preventDefault();closeValley()}return}
       if((valleyView||skyline) && state.openWorld.active){valleyView=false;skyline=null;if(e.code==='Escape')return}
       if(e.code==='KeyV' && state.openWorld.active){valleyMenu();return}
@@ -8672,6 +8696,10 @@
         if (e.code === 'KeyC') { cycleOpenWorldCamera(); return; }
         if (e.code === 'KeyM') { toggleOpenWorldMusic(); return; }
         return;
+      }
+      if(!openWorld.maybach.state.isDriving){
+        const act={Tab:'menu',Space:'jump',KeyJ:'hit',KeyK:'guard',KeyR:'reload'}[e.code];
+        if(act){e.preventDefault();if(!e.repeat)Vanguard.action(act);return}
       }
       if (e.code === 'KeyG') {
         openAutoCityModal('garage');
@@ -8769,6 +8797,7 @@
       const isDrv = car.state.isDriving;
       if((valleyView||skyline) && (k.KeyW||k.KeyA||k.KeyS||k.KeyD||ti.gas||Math.abs(state.input.joyY)>.1||Math.abs(state.input.joyX)>.1||asphaltRace?.state.active)){valleyView=false;skyline=null}
       const pausedByModal = !!ow.modalOpen || valleyView || !!skyline;
+      Vanguard.update(dt,pausedByModal);
 
       const isRacing = !!(asphaltRace && asphaltRace.state.active);
       // 1. Gather Driving or Walking Inputs (During Racing: SHIFT = Drift-to-Charge, SPACE = 4-Tier Nitro!)
@@ -8800,7 +8829,7 @@
         if (mag > 1) { inFwd /= mag; inRight /= mag; }
 
         const sprint = (!pausedByModal && (k.ShiftLeft || k.ShiftRight)) ? 1.65 : 1.0;
-        const speed = 5.4 * sprint;
+        const speed = Vanguard.guard ? 1.9 : 5.4 * sprint;
         const fwdX = Math.sin(ow.camYaw), fwdZ = Math.cos(ow.camYaw);
         const rgtX = -fwdZ, rgtZ = fwdX;
         const vx = (fwdX * inFwd + rgtX * inRight) * speed;
@@ -8824,10 +8853,11 @@
         playerRig.pos.set(ow.walkX, 0, ow.walkZ);
         playerRig.vel.set(actualVx, 0, actualVz);
         playerRig.exploreMode = true;
-        playerRig.exploreYaw = ow.walkYaw;
-        playerRig.exploreFloorY = ow.walkY;
+        if(Vanguard.attack||Vanguard.guard)ow.walkYaw=ow.camYaw;
+        playerRig.exploreYaw=ow.walkYaw;
+        playerRig.exploreFloorY = ow.walkY+Vanguard.lift;
         if (playerRig.activeVis && playerRig.activeVis.rootGroup) {
-          playerRig.activeVis.rootGroup.position.y = ow.walkY;
+          playerRig.activeVis.rootGroup.position.y = playerRig.exploreFloorY;
           playerRig.activeVis.rootGroup.visible = true;
         }
         updateBiomechanicalRig(playerRig, dt, nowSec);
