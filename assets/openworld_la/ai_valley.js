@@ -29,6 +29,73 @@ const tenantNames=[
  'Atelier 08','Aurum Jewellers','Vanguard Armory','Panorama Cinema','Forma Fitness',
  'Alta Restaurant','Circuit Electronics','Harbour Market','Metro Central','Nocturne Club'
 ];
+// Side rooms on the terracotta court. Keep the middle aisle clear.
+function salon(d,o,group){
+ const g=cluster(o.x,o.z,group),b=batch(g),F=o.l/2;
+ (group.userData.fitouts ||= []).push(g);
+ const idx=d.lots.indexOf(o)-1,colors=[0xda8966,0x657364,0xa94f36,0xbf8236],color=colors[idx];
+ const title=['STUDIO   /   01','THE STACKS','FORM + LIGHT','COPPER CAFÉ'][idx];
+ b(0,4.95,-F+1.52,59.4,9.8,.37,bronze);
+ for(let k=-3;k<=3;k++){
+  const x=k*8.24;
+  arcade(b,x,-F+1.92,.15,3.93,5.1,.41,bisque);
+  arcade(b,x,-F+2.16,.15,3.66,5.1,.14,color);
+  if(!k)continue;
+  if(idx===1){
+   for(let j=0;j<7;j++){
+    b(x,.47+j*.86,-F+2.4,6.9,.1,.85,wood);
+    for(let m=-8;m<=8;m++){
+     const h=.42+Math.abs(Math.sin(j*5+k*14+m))*.3;
+     b(x+m*.395,.52+h/2+j*.86,-F+2.46,.36,h,.61,[bisque,rust,0x405848,0xbdb0a2,0x7e522d][(m+30+j+k)%5]);
+    }
+   }
+  }else if(idx===2){
+   b(x,3.99,-F+1.92,5.06,6.25,.14,cream);
+   for(let j=0;j<9;j++){
+    const t=j*.66+k;
+    b(x+1.25*Math.cos(t),4+1.62*Math.sin(t),-F+2.07+.075*j,.62,2.37,.11,[bronze,color,clay,bisque][j%4],'solid','box',t);
+   }
+  }else if(idx===0){
+   for(let j=-2;j<=2;j++)for(let m=-2;m<=2;m++)
+    b(x+j*1.12,4+m*1.12,-F+2,1.04,1.04,.33,[ink,cream,clay,bronze,color,bisque][Math.abs(j+2*m+k)%6],'solid','box',j*.038);
+  }else{
+   b(x,3.9,-F+2.01,5.4,5.3,.19,0x302f29);
+   for(let j=0;j<6;j++){
+    b(x-.61,5.89-j*.75,-F+2.14,2.3+Math.cos(k+j),.045,.05,cream,'light');
+    b(x+1.95,5.89-j*.75,-F+2.14,.61,.045,.05,cream,'light');
+   }
+  }
+ }
+ panel(g,title,0,4.8,-F+2.35,6.9,1.63,'#ffe1b7');
+ // Suspended oak ribs, cast terra-cotta floor borders and spun copper pendants.
+ for(let k=-12;k<=12;k++)b(k*2.32,9.13,0,.42,.64,o.l-.6,k%2?bronze:wood);
+ for(const s of [-1,1]){
+  for(let j=0;j<2;j++)b(s*(4.2+j*.33),.128,0,.11,.009,o.l-.3,j?bronze:color);
+  for(let j=0;j<7;j++){
+   const X=s*(6.2+j*3.15),y=5.4+.83*Math.sin(j*.93+idx);
+   for(const Z of [-8.8,8.8]){
+    b(X,(y+9.51)/2,Z,.039,9.51-y,.039,bronze);
+    b(X,y,Z,.98,.57,.98,clay,'metal','round');
+    b(X,y-.31,Z,.92,.14,.92,cream,'light','round');
+   }
+  }
+  for(const r of [2.9,3.34,3.73]){
+   b(s*6,5.7,0,r,r,4.3,cream,'light','ring',0,0,pi*.5);
+  }
+  if(idx===3){
+   for(let j=-2;j<=2;j++){
+    const x=s*16.2+j*2.27;
+    b(x,1.39,2.97,.39,.21,.39,cream,'solid','round');
+    b(x,1.50,2.97,.33,.016,.33,bronze,'solid','round');
+    b(x+.194,1.405,2.97,.16,.16,.97,cream,'solid','ring');
+    b(x,1.54,-1.9,1.46,.52,.9,ink);
+    b(x,1.88,-1.87,1.53,.13,1,bisque,'metal');
+    for(let m=-2;m<=2;m++)b(x+m*.25,1.62,-1.43,.12,.13,.05,cream,'light');
+   }
+  }
+ }
+ b.flush();
+}
 function fitout(d,o,group){
  const {w,l,x,z,id}=o,F=l/2,A=w/2;
  const g=cluster(x,z,group),b=batch(g),n=tenantNames.indexOf(id);
@@ -138,7 +205,77 @@ function fitout(d,o,group){
  }
  if(n===9||n===15||d.i===2){
   b(0,5,-F+1.55,26,8,.45,dark);
-  panel(g,n===9?'CINEMA   /   01':n===15?'NOCTURNE':'BAY VIEW',0,5,-F+1.8,23,5,accent);
+  panel(g,n===9?'CINEMA   /   01':n===15?'NOCTURNE':id.toUpperCase(),0,5,-F+1.8,23,5,accent);
+ }
+ // Store identities use the existing counter footprints to keep the exits open.
+ if(d.i===6 || d.i===2){
+  const bay=d.i===2,lot=d.lots.indexOf(o);
+  const palette=[0xdfb970,0xffac9b,0xe1b78f,0x64ecdb,0x80adfc,0xff7664,0xf0cba3,0xf4d484,0xedb66b,0xff8c7a,0xe7f384,0xffaf6a,0x99d2ff,0x95cf91,0x96bff7,0xce91ff];
+  const col=bay?[0x5594ff,0xf6634c,0xffc138,0x4fc490,0xff9858][lot]:palette[n],back=-F+2.65;
+  const shade='#'+col.toString(16);
+  for(const s of [-1,1]){
+   const X=s*w*.27;
+   b(s*3.55,.135,0,.09,.012,l-.8,col,'metal');
+   b(s*3.82,.135,0,.027,.012,l-.8,dark);
+   // Offset illuminated hanging signs at the near end of the counters.
+   const label=bay?['FORUM','EXHIBITS','LABS','PLAY','BAY DINING'][lot]:
+    ['TELLER','CONCIERGE','RECEPTION','TRIAGE','FRONT DESK','ENGINE CO.','FITTING','COLLECTION','GEAR','TICKETS','TRAINING','DINING','DEVICES','PRODUCE','PLATFORMS','SOUND'][n];
+   const u=s*(w*.165+3.5),v=l*.16;
+   for(const k of [-1,1])b(u+k*2.1,7.25,v,.048,4.7,.048,steel);
+   b(u,4.98,v,6.65,1.27,.24,dark);
+   panel(g,label,u,4.98,v+.135,6.51,1.21,shade);
+   for(let j=-2;j<=2;j++){
+    const px=X+j*1.81;
+    if(n===3){
+     b(px,2.17,2,.25,1.37,.24,col,'light');b(px,2.17,2,1.38,.25,.24,col,'light');
+    }else if(n===6){
+     b(px,2.17,2,.32,1.79,.32,oak,'metal','round');
+     b(px,3,2,1.21,1.66,.63,j%2?clay:paper,'solid','leaf');
+     b(px,3.89,2,.32,.38,.32,gold,'metal','round');
+    }else if(n===11||bay&&lot===4){
+     for(let k=0;k<3;k++){
+      b(px,1.35,2+k,.7,.055,.7,paper,'solid','round');
+      b(px,1.47,2+k,.39,.21,.39,[0xb45a3e,0x689c4f,0xffc162][k],'solid','leaf');
+     }
+    }else if(n===13){
+     for(let k=0;k<6;k++)b(px+.24*(k%3-1),2.15,1.8+.27*Math.floor(k/3),.27,.3,.27,[clay,0x96bd62,gold][(j+5)%3],'solid','ball');
+    }else if(n===5){
+     b(px,1.88,1.5,.77,1.2,.77,0xc34330,'metal','round');
+     b(px,2.58,1.5,.22,.24,.22,steel,'metal','round');
+     b(px,2.78,1.5,.54,.1,.14,dark);
+    }else if(n===7){
+     b(px,2.55,2,1,1,5,col,'metal','ring');
+     b(px,2.08,2,.32,.42,.31,0x40ae97,'metal','leaf');
+    }
+   }
+   if(n===15||bay){
+    for(let k=0;k<10;k++){
+     const yy=2.4+1.4*Math.cos(k*.5+lot);
+     b(s*(14+k*1.04),yy+1,back,.6,yy*2,.24,k%2?col:steel,'light');
+    }
+   }
+  }
+  if(![8,9,15].includes(n)&&!bay){
+   b(0,4.59,back,18,8.97,.44,dark);
+   for(let k=-13;k<=13;k++){
+    const h=3+Math.cos(.61*k+lot)*1.33;
+    b(k*.63,4.61,back+.31,.43,h*1.93,.21,k%3===1?col:bronze,'metal');
+   }
+   panel(g,id.toUpperCase(),0,5.2,back+.52,15,2.54,shade);
+   if(n===0){
+    for(const k of [5,5.72])b(0,4.6,back+.48,k,k,4,col,'metal','ring');
+   }
+   if(n===14)for(let k=0;k<4;k++){
+    b(0,1.27+k*.53,back+.31,15,.21,.06,[0xf47e6c,0x6ec4b1,0x96bff7,0xfeb953][k],'light');
+    for(let m=-4;m<=4;m++)b(m*1.67,1.27+k*.53,back+.39,.34,.34,.13,ice,'light','ball');
+   }
+  }
+  if(n===15||n===9||bay){
+   for(let k=-7;k<=7;k++){
+    b(k*1.72,8.31,back+2,.51,.78,.88,dark);
+    b(k*1.72,8.17,back+2.45,.45,.26,.12,k%2?col:cream,'light');
+   }
+  }
  }
  b.flush();
 }
@@ -938,6 +1075,7 @@ function precinct(d,detail){
   if(lot.store||([2,3,6].includes(i)&&lot.x))storefront(d,lot,b,group,detail);
   else if(detail||!lot.x){
    pavilion(d,b,lot,detail,group);
+   if(detail&&i===1&&lot.x)salon(d,lot,group);
    if(detail&&[2,3,6].includes(i))fitout(d,lot,group);
   }
   else {b(lot.x,5,lot.z,lot.w,10,lot.l,steel,'face');b(lot.x,10,lot.z,lot.w+3,.7,lot.l+3,ice)}
